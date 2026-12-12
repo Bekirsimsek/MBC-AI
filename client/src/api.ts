@@ -108,6 +108,14 @@ export function createAnalysis(input: Pick<Analysis, 'location' | 'mode' | 'goal
   return sendJson<Analysis>('/api/analyses', 'POST', input);
 }
 
+/** A saved demo read from the local server's disk; no outside service is called. */
+export async function getDemo(name: string): Promise<Analysis> {
+  const analysis = await getJson<Analysis>(`/api/demo/${encodeURIComponent(name)}`);
+  // Never show a non-demo record under the demo badge.
+  if (analysis.is_demo !== true) throw new Error('Bu kayıt bir demo değil.');
+  return analysis;
+}
+
 export function getAnalysis(id: string): Promise<Analysis> {
   return getJson<Analysis>(`/api/analyses/${encodeURIComponent(id)}`);
 }

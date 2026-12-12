@@ -22,6 +22,7 @@ import { PhotoComment } from './PhotoStep';
 import { explainResult, keyFacts } from './results/explain';
 import { ScenarioStories } from './results/ScenarioStories';
 import { climateAdvice, climateSentences } from './results/plain';
+import { DEMO_BADGE_TR, demoNotice, type DemoEntry } from './demos';
 
 function choiceLabel(analysis: Analysis): string | null {
   const landUse = analysis.mode === 'polygon' ? analysis.params.land_use : null;
@@ -31,7 +32,7 @@ function choiceLabel(analysis: Analysis): string | null {
   return LAND_USE_TR[landUse];
 }
 
-export function ResultsStep({ analysis, placeLabel = null, streetLabel = null, streetUseEvidence = null }: { analysis: Analysis; placeLabel?: string | null; streetLabel?: string | null; streetUseEvidence?: string | null }) {
+export function ResultsStep({ analysis, placeLabel = null, streetLabel = null, streetUseEvidence = null, demoEntry = null }: { analysis: Analysis; placeLabel?: string | null; streetLabel?: string | null; streetUseEvidence?: string | null; demoEntry?: DemoEntry | null }) {
   const summary = resultSummary(analysis);
   const landUse = analysis.mode === 'polygon' ? analysis.params.land_use : null;
   const facts = keyFacts(analysis);
@@ -53,9 +54,10 @@ export function ResultsStep({ analysis, placeLabel = null, streetLabel = null, s
       <div className="summary-head">
         <h2 id="result-heading">Sonuç</h2>
         {choice && <span className="pill">{choice}</span>}
-        {analysis.is_demo && <span className="badge">Kayıtlı demo</span>}
+        {analysis.is_demo && <span className="badge">{DEMO_BADGE_TR}</span>}
         <button type="button" className="print-button" onClick={() => window.print()}>Yazdır / PDF kaydet</button>
       </div>
+      {analysis.is_demo && <div className="demo-notice" role="note" aria-label={DEMO_BADGE_TR}>{demoNotice(analysis, demoEntry).map((line) => <p key={line}>{line}</p>)}</div>}
       <p className={headlineOk ? 'headline ok' : 'headline bad'} role={headlineOk ? 'status' : 'alert'}><span aria-hidden="true">{headlineOk ? '✓ ' : '✗ '}</span>{headline}</p>
       {explain.map((line) => <p key={line} className="explain">{line}</p>)}
       {facts.length > 0 && <dl className="fact-row">{facts.map((item) => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd><small>{item.note}</small></div>)}</dl>}
@@ -63,7 +65,8 @@ export function ResultsStep({ analysis, placeLabel = null, streetLabel = null, s
     <PageNav />
     {(sidewalk || landUse) && <StreetDesignTable analysis={analysis} />}
     {landUse && <LotPlanSvg analysis={analysis} />}
-    {landUse && <SatelliteCheck analysis={analysis} landUseTr={choiceLabel(analysis)} />}
+    {/* The satellite check calls outside services; a saved demo stays offline. */}
+    {landUse && !analysis.is_demo && <SatelliteCheck analysis={analysis} landUseTr={choiceLabel(analysis)} />}
     {landUse && analysis.photo?.status === 'ok' && <section className="result-card" aria-label="Fotoğraf yorumu"><PhotoComment photo={analysis.photo} /></section>}
     {sidewalk && <StreetPlanSvg analysis={analysis} />}
     {!landUse && !noPlanting && !designMode && <AlternativeCompare analysis={analysis} />}
