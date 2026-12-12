@@ -33,6 +33,23 @@ describe('satellite service', () => {
     await service.check(req);
     expect(urls).toHaveLength(1);
   });
+  it('gives the model pixel boundaries and distinguishes a future use from existing land cover', async () => {
+    const calls: { prompt: string; facts: string }[] = [];
+    const reader = validatedSatelliteReader('gemini', 'test', async (_image, prompt, facts) => {
+      calls.push({ prompt, facts });
+      return mockSatelliteReading;
+    });
+    const service = createSatelliteService(async () => jpeg, reader, await tmp());
+    const result = await service.check(req);
+    expect(result?.reading_source).toBe('ai');
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.prompt).toContain('gelecekteki hedefidir');
+    expect(calls[0]!.prompt).toContain('cannot_tell');
+    expect(calls[0]!.facts).toContain('İncelenecek sınırın piksel köşeleri');
+    expect(calls[0]!.facts).toContain('512 x 512');
+    expect(calls[0]!.facts).toContain('Görüntü ayrıntısı: düşük');
+    expect(calls[0]!.facts).toContain('Ağaçlandırma');
+  });
   it('shows the image without a reading when no AI key is set', async () => {
     const service = createSatelliteService(async () => jpeg, createSatelliteReader({ AI_PROVIDER: 'gemini' }), await tmp());
     expect(await service.check(req)).toMatchObject({ status: 'ok', reading: null, reading_source: 'off' });

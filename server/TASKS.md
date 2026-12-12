@@ -53,3 +53,5 @@ Her görev tek bir branch ve tek bir PR'dır. Bitince kutuyu işaretle ve `REPOR
 ## Ek işler
 
 Geliştirme sırasında ortaya çıkan işler buraya eklenir (`- [ ] açıklama — neden`).
+
+- [ ] Görsel AI kanıta bağlı yorum iyileştirmesi — `p2/fix-ai-service-grounding`; kod ve mock testler hazır, yerel test/gerçek Gemini ve ekip incelemesi bekleniyor.

@@ -28,10 +28,15 @@ export function rulesAdviceWriter(): AdviceWriter {
 export function validatedAdviceWriter(name: Provider, model: string, generate: Generate, timeoutMs = 30_000): AdviceWriter {
   return { name, async write(facts) {
     const signal = AbortSignal.timeout(timeoutMs);
-    const text = adviceFactLines(facts).join('\n');
+    const text = [
+      ...adviceFactLines(facts),
+      `Kaldırımın mevcut genişliği: ${facts.sidewalk.sidewalk_min_m === null ? 'bilinmiyor; ölçüye dayalı uygunluk kararı verilemez' : 'değer var; kaynağı ve belirsizliği yukarıda'}.`,
+      `Bölge standardının kaynak doğrulaması: ${facts.street_use_verified ? 'doğrulanmış bölge kategorisi' : 'resmi ek ile karşılaştırılmamış bölge kategorisi'}.`,
+      ...(facts.photo.unknowns.length ? [`Fotoğraftan anlaşılamayanlar: ${facts.photo.unknowns.join('; ')}.`] : []),
+    ].join('\n');
     for (let attempt = 0; attempt < 2 && !signal.aborted; attempt++) {
       try {
-        const prompt = ADVICE_PROMPT + (attempt ? '\nÖnceki yanıtta rakam vardı veya şemaya uymuyordu; hiç rakam yazmadan şemaya tam uy.' : '');
+        const prompt = ADVICE_PROMPT + '\nMevcut genişlik bilinmiyorsa kaldırımın uygun veya uygunsuz olduğunu kesin söyleme; yenileme hedefini mevcut durumdan ayır. Fotoğraftaki dar görünümü ölçüm sayma. Görünür hasar, duvar, yamaç, elektrik hattı ve mevcut bitki örtüsü varsa bunların korunması veya yerinde incelenmesini öncele; doğrulanmamış bölgelerde kesin dikim, genişletme veya altyapı müdahalesi önerme. Bölge standardı doğrulanmamışsa kesin mevzuat uygunluğu iddia etme. Verilen bilinmeyenleri koru.' + (attempt ? '\nÖnceki yanıtta rakam vardı veya şemaya uymuyordu; hiç rakam yazmadan şemaya tam uy.' : '');
         const output = await generate(prompt, text, signal);
         if (signal.aborted) break;
         const parsed = AiAdviceSchema.safeParse(typeof output === 'string' ? JSON.parse(output) : output);

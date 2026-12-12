@@ -1,7 +1,7 @@
 import {
   AiSatelliteReadingSchema, SATELLITE_ATTRIBUTION_TR, SATELLITE_PROMPT, aiSatelliteReadingJsonSchema, readingHasNoDigits,
   satelliteDetail, satelliteFactLines, satelliteFrame, satelliteImageUrl,
-  type AiSatelliteReading, type SatelliteRequest, type SatelliteResult,
+  type AiSatelliteReading, type SatelliteRequest, type SatelliteResult, type SatelliteFrame,
 } from '@urban2053/shared';
 import { cacheDirectory, cacheKey, readCache, writeCache } from './cache.js';
 import { postJson } from './ai/index.js';
@@ -17,6 +17,20 @@ export interface SatelliteReader {
 type Generate = (image: SatelliteImage, prompt: string, facts: string, signal: AbortSignal) => Promise<unknown>;
 const { $schema: _dialect, ...responseSchema } = aiSatelliteReadingJsonSchema();
 const MAX_IMAGE_BYTES = 2_000_000;
+const SATELLITE_GROUNDING = 'Görüntüde çizilmiş bir sınır yoktur; bilgi metninde verilen piksel köşeleri kullanıcı alanını tarif eder. Alan dışındaki çevreyi yalnız bağlam olarak kullan, parsel içi ile karıştırma. Sınırı güvenilir ayırt edemiyorsan cannot_tell ve unclear kullan. Kullanıcının seçtiği kullanım gelecekteki hedefidir, mevcut arazi örtüsü veya geçmişte yapılmış bir işlem değildir. Hedefin gerçekleşip gerçekleşmediğini değil, görünür örtüyle olası çelişkileri değerlendir; uygunluk, toprak türü, eğim, mülkiyet veya dikim kapasitesi hakkında kesin hüküm verme. Rakam yasağı yalnız çıktıya ilişkindir; verilen piksel koordinatlarını çıktıda tekrarlama.';
+
+function satelliteBoundaryFacts(frame: SatelliteFrame, detail: 'low' | 'medium'): string[] {
+  const [x0, y0, x1, y1] = frame.bbox;
+  const rings = frame.outline.map(ring => ring.map(([x, y]) => [
+    Math.round((x - x0) / (x1 - x0) * frame.width_px),
+    Math.round((y1 - y) / (y1 - y0) * frame.height_px),
+  ]));
+  return [
+    `Görüntü boyutu: ${frame.width_px} x ${frame.height_px} piksel; başlangıç sol üst, x sağa, y aşağı, kuzey üstte.`,
+    `İncelenecek sınırın piksel köşeleri (ilk halka dış sınır, sonraki halkalar iç boşluk): ${JSON.stringify(rings)}.`,
+    `Görüntü ayrıntısı: ${detail === 'low' ? 'düşük' : 'orta'}; kesin sınır içi tespit yapamıyorsan belirsizliği belirt.`,
+  ];
+}
 
 /** One image per lot from EOX; nothing is pre-fetched or tiled in bulk. */
 export function eoxImageFetcher(fetcher: typeof fetch = fetch, timeoutMs = 15_000): FetchImage {
@@ -42,7 +56,7 @@ export function validatedSatelliteReader(name: Provider, model: string, generate
     const signal = AbortSignal.timeout(timeoutMs);
     for (let attempt = 0; attempt < 2 && !signal.aborted; attempt++) {
       try {
-        const prompt = SATELLITE_PROMPT + (attempt ? '\nÖnceki yanıtta rakam vardı veya şemaya uymuyordu; hiç rakam yazmadan şemaya tam uy.' : '');
+        const prompt = SATELLITE_PROMPT + '\n' + SATELLITE_GROUNDING + (attempt ? '\nÖnceki yanıtta rakam vardı veya şemaya uymuyordu; hiç rakam yazmadan şemaya tam uy.' : '');
         const output = await generate(image, prompt, facts.join('\n'), signal);
         if (signal.aborted) break;
         const parsed = AiSatelliteReadingSchema.safeParse(typeof output === 'string' ? JSON.parse(output) : output);
@@ -106,7 +120,7 @@ export function createSatelliteService(fetchImage: FetchImage, reader: Satellite
     const frame = satelliteFrame(req.polygon);
     if (!frame) return null;
     const { detail, note_tr } = satelliteDetail(req.polygon);
-    const key = cacheKey(JSON.stringify(['satellite-v1', reader.name, reader.model, req]));
+    const key = cacheKey(JSON.stringify(['satellite-v2', reader.name, reader.model, req]));
     const cached = await readCache(directory, key);
     if (cached) return cached as SatelliteResult;
     const base = { outline_3857: frame.outline, attribution_tr: SATELLITE_ATTRIBUTION_TR, detail, detail_note_tr: note_tr, model: reader.model };
@@ -115,7 +129,7 @@ export function createSatelliteService(fetchImage: FetchImage, reader: Satellite
       return { ...base, status: 'failed', image: null, reading: null, reading_source: 'off',
         message_tr: 'Uydu görüntüsü şu an alınamadı. Harita, fotoğraf ve iklimle sonuç geçerli kalır.' };
     }
-    const { reading, source } = await reader.read(image, satelliteFactLines(req));
+    const { reading, source } = await reader.read(image, [...satelliteFactLines(req), ...satelliteBoundaryFacts(frame, detail)]);
     const result: SatelliteResult = { ...base, status: 'ok', reading, reading_source: source,
       image: { data_url: `data:${image.mime};base64,${image.bytes.toString('base64')}`, bbox_3857: frame.bbox, width_px: frame.width_px, height_px: frame.height_px },
       message_tr: source === 'off' ? 'Yapay zekâ anahtarı tanımlı olmadığı için görüntü yorumlanmadı; yalnız uydu görünümü gösteriliyor.'
