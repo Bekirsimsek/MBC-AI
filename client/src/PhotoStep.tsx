@@ -59,7 +59,7 @@ function PhotoResult({ photo, onAreaTypeChange, onObstacleChange }: { photo: Ext
     </select>
     {photo.model === 'mock' ? <p><span className="badge">Deneme verisi</span> Gerçek görsel analizi yapılmadı; sonuç örnektir.</p> : <p>Model: {photo.model} · AI gözlemi, ölçüm değildir.</p>}
     <fieldset><legend>Engeller (yanlış tespit edileni işaretleyip çıkarın)</legend>
-      {photo.obstacles.length === 0 ? <p>Engel bulunmadı.</p> : photo.obstacles.map((obstacle) => <label key={obstacle.description}>
+      {photo.obstacles.length === 0 ? <p>Engel bulunmadı.</p> : photo.obstacles.map((obstacle, index) => <label key={`${index}-${obstacle.description}`}>
         <input type="checkbox" checked={photo.user_corrections.obstacles_removed.includes(obstacle.description)} onChange={(event) => void onObstacleChange(obstacle.description, event.target.checked)} />
         Çıkar: {obstacle.description}
       </label>)}

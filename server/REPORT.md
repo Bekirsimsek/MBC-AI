@@ -21,6 +21,13 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 18:15 · Düzeltme · Bayat uyarılar ve senaryo simülasyon matrisi
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** claude/project-thread-e4cd7j
+- **Ne yapıldı:** Uyarılar adım başına (çizim, fotoğraf, iklim, senaryo) ayrı tutulup her seferinde yeniden kurulur; düzeltilen çelişki veya "Geçerli senaryo yok" uyarısı artık kalmaz. İklim alınamadığında tek bir iklim uyarısı gösterilir. Geometri isteği şemadan geçmezse hangi parçanın hatalı olduğunu söyleyen Türkçe mesaj döner.
+- **Değişen dosyalar:** `server/src/store.ts`, `server/src/routes/analyses.ts`, `server/src/__tests__/scenarioMatrix.test.ts`.
+- **Testler:** `scenarioMatrix.test.ts` 45 uçtan uca durum (sentetik iklim ve AI), her durumda ortak değişmezler: aday alan aşılmaz, korunan alan ve yaya + tampon korunur, çift sayım yok, elenmiş bitkiyle bitki/yağmur bahçesi yok, küçük dilim yok, Türkçe metin, bayat uyarı yok. Eski main'de 30/45 başarısız, yeni kodla 45/45.
+- **Sözleşme etkisi:** yok.
 ### 12 Ara 17:30 · C10 ek · İklim yarışı düzeltmesi
 - **Yapan:** Claude Code (Bekir'in onayıyla, entegrasyon)
 - **PR / branch:** — / p2/fix-iklim-yarisi

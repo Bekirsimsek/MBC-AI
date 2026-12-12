@@ -29,16 +29,19 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [savedWarnings, setSavedWarnings] = useState<string[]>([]);
   const params = DESIGN_PARAM_DEFAULTS;
+  const hasFieldWidth = fieldMeasurements.some((item) => item.key === 'sidewalk_width_min');
   const geometryResult = useMemo(
-    () => geometryForMode(mode, layers, validObstacles(obstacles)),
-    [mode, layers, obstacles],
+    () => geometryForMode(mode, layers, validObstacles(obstacles), hasFieldWidth),
+    [mode, layers, obstacles, hasFieldWidth],
   );
   const preview = useMemo(
     () => previewMeasurements(mode, geometryResult.geometry, params, fieldMeasurements),
     [mode, geometryResult.geometry, params, fieldMeasurements],
   );
   const measurements = preview?.ok ? preview.value.measurements : [];
+  const previewWarnings = preview?.ok ? preview.warnings : [];
   const pendingError = geometryResult.error ?? (preview && !preview.ok ? preview.errors[0]?.message_tr ?? 'Ölçüm hesaplanamadı.' : null);
   const hasInvalidObstacle = validObstacles(obstacles).length !== obstacles.length;
 
@@ -62,6 +65,7 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
   async function handleSave() {
     setError(null);
     setSaved(false);
+    setSavedWarnings([]);
     if (pendingError || !geometryResult.geometry) {
       setError(pendingError ?? 'Geometri eksik.');
       return;
@@ -82,6 +86,7 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
         field_measurements: fieldMeasurements,
       });
       setSaved(true);
+      setSavedWarnings(result.warnings);
       onSaved?.(result.measurements, result.warnings, geometryResult.geometry);
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Geometri kaydedilemedi.');
@@ -104,6 +109,7 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
       {mode === 'corridor' && (
         <div className="field-measurements">
           <h3>Saha ölçüleri</h3>
+          <p>Şerit metreyle ölçtüyseniz girin; saha ölçüsü haritadaki enkesitten önceliklidir ve girildiğinde enkesit çizmek zorunlu değildir.</p>
           <label>En dar kaldırım genişliği (m)<input type="number" min="0" step="0.1" onChange={(event) => updateFieldMeasurement('sidewalk_width_min', event.target.value)} /></label>
           <label>En geniş kaldırım genişliği (m)<input type="number" min="0" step="0.1" onChange={(event) => updateFieldMeasurement('sidewalk_width_max', event.target.value)} /></label>
           <h3>Engel aralıkları</h3>
@@ -123,7 +129,9 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
       <div className="measurement-preview" aria-live="polite">
         <h3>Anlık ölçüm önizlemesi</h3>
         {measurements.length === 0 ? <p>{pendingError ?? 'Geçerli bir çizim tamamlandığında ölçümler burada görünür.'}</p> : measurements.map((measurement) => <p key={measurement.key}>{MEASUREMENT_LABEL_TR[measurement.key]}: {formatMeasurement(measurement)} · {measurement.source}</p>)}
+        {measurements.length > 0 && mode === 'corridor' && <p className="prototype-note">Önizleme varsayılan yaya geçişi 1,8 m ve tampon 0,2 m ile hesaplanır; Tercihler adımında değiştirirseniz sonuç yeniden hesaplanır.</p>}
       </div>
+      {(saved ? savedWarnings : previewWarnings).length > 0 && <div role="status" className="measurement-warnings"><h3>Ölçüm uyarıları</h3><ul>{(saved ? savedWarnings : previewWarnings).map((warning) => <li key={warning}>{warning}</li>)}</ul></div>}
       {error && <p role="alert">{error}</p>}
       {saved && <p role="status">Geometri kaydedildi.</p>}
       <button type="button" onClick={() => void handleSave()} disabled={saving}>{saving ? 'Kaydediliyor…' : 'Geometriyi kaydet'}</button>

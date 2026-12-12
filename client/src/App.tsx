@@ -1,11 +1,11 @@
-import { CONTRACT_VERSION, type GeometryMode } from '@urban2053/shared';
+import { CONTRACT_VERSION, GOAL_TR, type GeometryMode } from '@urban2053/shared';
 import { useReducer } from 'react';
 import { createAnalysis, getAnalysis, requestClimate, saveScenarios } from './api';
 import { LocationStep } from './LocationStep';
 import { DrawStep } from './DrawStep';
 import { PhotoStep } from './PhotoStep';
 import { PreferencesStep } from './PreferencesStep';
-import { CLIMATE_STATUS_TR, STEP_LABELS, initialWizardState, resultSummary, wizardReducer, type Step } from './wizardState';
+import { CLIMATE_STATUS_TR, STEP_LABELS, canReuseAnalysis, initialWizardState, resultSummary, wizardReducer, type Step } from './wizardState';
 
 export function App() {
   const [state, dispatch] = useReducer(wizardReducer, initialWizardState);
@@ -27,6 +27,11 @@ export function App() {
   async function next() {
     if (state.step === 0) {
       if (!state.location) { dispatch({ type: 'error', error: 'Devam etmek için haritada bir konum seçin.' }); return; }
+      // Coming back to this step without changing location or mode keeps the analysis (drawing, photo, climate).
+      if (canReuseAnalysis(state)) {
+        dispatch({ type: 'step', step: 1 });
+        return;
+      }
       dispatch({ type: 'loading', loading: true });
       try {
         const analysis = await createAnalysis({ location: { lat: state.location.lat, lon: state.location.lng, label: null }, mode: state.mode, goal: state.goal });
@@ -65,7 +70,7 @@ export function App() {
       <h2 id="result-heading">Sonuç</h2>
       <p role={summary.valid === 0 ? 'alert' : 'status'}>{summary.headline}</p>
       <p>Ölçüm sayısı: {state.analysis?.measurements.length ?? 0}. Ayrıntılı sonuç ekranı C9 görevinde gelecek.</p>
-      {summary.total > summary.valid && <ul aria-label="Geçersiz senaryolar">{state.analysis?.scenarios.filter((scenario) => !scenario.valid).map((scenario) => <li key={scenario.id}>{scenario.id}: {scenario.invalid_reasons.join(' ') || 'neden belirtilmedi'}</li>)}</ul>}
+      {summary.total > summary.valid && <ul aria-label="Geçersiz senaryolar">{state.analysis?.scenarios.filter((scenario) => !scenario.valid).map((scenario) => <li key={scenario.id}>{GOAL_TR[scenario.goal]} senaryosu: {scenario.invalid_reasons.join(' ') || 'neden belirtilmedi'}</li>)}</ul>}
       {summary.warnings.length > 0 && <><h3>Uyarılar</h3><ul>{summary.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul></>}
     </section>}
     {state.error && <p role="alert">{state.error}</p>}

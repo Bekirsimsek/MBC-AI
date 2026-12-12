@@ -54,8 +54,19 @@ export function geometryForMode(
   mode: GeometryMode,
   layers: readonly DrawnGeometry[],
   excludedIntervals: readonly ExcludedInterval[],
+  /** A tape-measured narrowest sidewalk width makes cross-sections optional (field > map priority). */
+  hasFieldWidth = false,
 ): { geometry: SiteGeometry | null; error: string | null } {
-  const site = layers.find((layer) => layer.role === `${mode}-site`);
+  const sites = layers.filter((layer) => layer.role === `${mode}-site`);
+  if (sites.length > 1) {
+    return {
+      geometry: null,
+      error: mode === 'corridor'
+        ? 'Birden fazla merkez çizgisi var. Fazla olanı "Sil" aracıyla kaldırın.'
+        : 'Birden fazla saha sınırı var. Fazla olanı "Sil" aracıyla kaldırın.',
+    };
+  }
+  const site = sites[0];
   if (!site) {
     return { geometry: null, error: mode === 'corridor' ? 'Önce merkez çizgisini çizin.' : 'Önce saha sınırını çizin.' };
   }
@@ -65,7 +76,9 @@ export function geometryForMode(
     const sections = layers
       .filter((layer) => layer.role === 'corridor-section' && layer.geometry.type === 'LineString')
       .map((layer) => layer.geometry as LineString);
-    if (sections.length < 2) return { geometry: null, error: 'Koridor için en az 2 enkesit çizgisi gereklidir.' };
+    if (sections.length < 2 && !hasFieldWidth) {
+      return { geometry: null, error: 'Koridor için en az 2 enkesit çizgisi çizin veya en dar kaldırım genişliğini saha ölçüsü olarak girin.' };
+    }
     return {
       geometry: { site: site.geometry, sections, protected: [], excluded_intervals: [...excludedIntervals] },
       error: null,
