@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { DESIGN_PARAM_DEFAULTS, type FieldMeasurement, type GeometryMode, type Measurement } from '@urban2053/shared';
+import { DESIGN_PARAM_DEFAULTS, type FieldMeasurement, type GeometryMode, type Measurement, type SiteGeometry } from '@urban2053/shared';
 import type { LatLngLiteral } from 'leaflet';
 import { saveGeometry } from './api';
 import { formatMeasurement, MEASUREMENT_LABEL_TR } from './measurementFormat';
 import { DrawingMap } from './map/DrawingMap';
-import { geometryForMode, previewMeasurements, validObstacles, type DrawnGeometry, type ObstacleDraft } from './map/drawTools';
+import { geometryForMode, layersFromGeometry, obstaclesFromGeometry, previewMeasurements, validObstacles, type DrawnGeometry, type ObstacleDraft } from './map/drawTools';
 
 type DrawStepProps = {
   analysisId?: string | null;
@@ -13,16 +13,18 @@ type DrawStepProps = {
   onSaved?: (measurements: Measurement[], warnings: string[], geometry: ReturnType<typeof geometryForMode>['geometry']) => void;
   onModeChange?: (mode: GeometryMode) => void;
   lockedMode?: boolean;
+  /** Geometry already saved on the server; shown again when the user comes back to this step. */
+  savedGeometry?: SiteGeometry | null;
 };
 
 /** Empty input is NaN (unknown), never 0. */
 const parseNumberInput = (value: string): number => (value.trim() === '' ? Number.NaN : Number(value));
 const numberInputValue = (value: number): string | number => (Number.isFinite(value) ? value : '');
 
-export function DrawStep({ analysisId = null, initialMode = 'polygon', center = null, onSaved, onModeChange, lockedMode = false }: DrawStepProps) {
+export function DrawStep({ analysisId = null, initialMode = 'polygon', center = null, onSaved, onModeChange, lockedMode = false, savedGeometry = null }: DrawStepProps) {
   const [mode, setMode] = useState<GeometryMode>(initialMode);
-  const [layers, setLayers] = useState<DrawnGeometry[]>([]);
-  const [obstacles, setObstacles] = useState<ObstacleDraft[]>([]);
+  const [layers, setLayers] = useState<DrawnGeometry[]>(() => layersFromGeometry(initialMode, savedGeometry));
+  const [obstacles, setObstacles] = useState<ObstacleDraft[]>(() => obstaclesFromGeometry(savedGeometry));
   const [fieldMeasurements, setFieldMeasurements] = useState<FieldMeasurement[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -96,6 +98,7 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
         <button type="button" aria-pressed={mode === 'polygon'} onClick={() => changeMode('polygon')}>Çokgen</button>
       </div>}
       <p>Çizimleri düzenlemek veya silmek için harita araçlarını kullanın.</p>
+      {savedGeometry && <p role="note">Kaydedilmiş çizim haritada gösteriliyor. Değiştirirseniz yeniden kaydedin; saha ölçülerini yeniden girmeniz gerekir.</p>}
       <DrawingMap mode={mode} layers={layers} onLayersChange={setLayers} center={center} />
 
       {mode === 'corridor' && (

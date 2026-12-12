@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MapContainer, TileLayer, useMap } from 'react-leaflet';
-import type { Layer, LatLngLiteral, Map as LeafletMap } from 'leaflet';
+import L, { type Layer, type LatLngLiteral, type Map as LeafletMap } from 'leaflet';
 import '@geoman-io/leaflet-geoman-free';
 import '@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css';
 import 'leaflet/dist/leaflet.css';
@@ -58,6 +58,7 @@ type GeomanControllerProps = Omit<DrawingMapProps, 'mode' | 'center'> & {
 function GeomanController({ layers, onLayersChange, pendingRole, onMapReady }: GeomanControllerProps) {
   const map = useMap();
   const leafletLayers = useRef(new Map<string, Layer>());
+  const initialLayers = useRef(layers);
 
   useEffect(() => onMapReady(map), [map, onMapReady]);
 
@@ -85,12 +86,24 @@ function GeomanController({ layers, onLayersChange, pendingRole, onMapReady }: G
       event.layer.on('pm:remove', () => { leafletLayers.current.delete(id); sync(); });
       sync();
     };
+    // Layers that already exist when the map mounts (a saved geometry) are drawn so they can be edited again.
+    for (const drawn of initialLayers.current) {
+      const layer = L.geoJSON(drawn.geometry).getLayers()[0];
+      if (!layer) continue;
+      (layer as Layer & { c4Role?: DrawRole }).c4Role = drawn.role;
+      layer.addTo(map);
+      leafletLayers.current.set(drawn.id, layer);
+      layer.on('pm:edit', sync);
+      layer.on('pm:remove', () => { leafletLayers.current.delete(drawn.id); sync(); });
+    }
     map.on('pm:create', handleCreate as never);
     map.on('pm:globaleditmodetoggled', sync as never);
     return () => {
       map.off('pm:create', handleCreate as never);
       map.off('pm:globaleditmodetoggled', sync as never);
       map.pm.removeControls();
+      // Remove what this effect put on the map, so a re-run (React StrictMode) does not draw layers twice.
+      for (const layer of leafletLayers.current.values()) layer.remove();
       leafletLayers.current.clear();
     };
   }, [map, onLayersChange]);
