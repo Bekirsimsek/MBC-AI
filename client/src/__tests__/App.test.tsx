@@ -52,13 +52,17 @@ describe('alan tercihleri', () => {
 
 describe('haritadan seçilen konum', () => {
   it.each([
-    [null, '41.196457, 32.625267'],
-    ['Merkez, Karabük', 'Merkez, Karabük'],
-  ])('arama alanında yer adını veya koordinatları gösterir (%s)', async (label, expected) => {
+    [undefined, '', 'Adres aranıyor…'],
+    [null, '', 'Konum seçildi. Adres bilgisi alınamadı.'],
+    ['Merkez, Karabük', 'Karabük / Merkez', 'Seçilen konum: Karabük / Merkez'],
+    ['Caferağa Mahallesi, Kadıköy, İstanbul', 'İstanbul / Kadıköy / Caferağa Mahallesi',
+      'Seçilen konum: İstanbul / Kadıköy / Caferağa Mahallesi'],
+  ])('koordinat göstermeden adresi veya sorgu durumunu gösterir (%s)', async (label, expected, status) => {
     const { LocationStep } = await import('../LocationStep');
     const html = renderToString(<LocationStep selectedPosition={{ lat: 41.1964572, lng: 32.6252671 }}
       placeLabel={label} onPositionSelect={() => {}} />);
     expect(html).toContain(`value="${expected}"`);
-    expect(html).toContain('Seçilen konum: 41.196457, 32.625267');
+    expect(html).toContain(status);
+    expect(html).not.toContain('41.196457');
   });
 });

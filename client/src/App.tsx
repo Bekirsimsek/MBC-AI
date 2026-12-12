@@ -102,7 +102,7 @@ export function App() {
         {state.step === 1 && state.analysis && <DrawStep key={state.analysis.id} analysisId={state.analysis.id} initialMode={state.mode} lockedMode center={state.location} savedGeometry={state.analysis.geometry} savedMeasurements={state.analysis.measurements} onModeChange={(mode) => dispatch({ type: 'mode', mode })} onSaved={() => { void refresh(state.analysis!.id); }} />}
         {state.step === 2 && state.analysis && <PhotoStep analysis={state.analysis} onAnalysisChange={(analysis) => dispatch({ type: 'analysis', analysis })} />}
         {state.step === 3 && <PreferencesStep mode={state.mode} goal={state.goal} params={state.params} onGoalChange={(goal) => dispatch({ type: 'goal', goal })} onParamsChange={(params) => dispatch({ type: 'params', params })} onValidityChange={(valid) => dispatch({ type: 'prefsValid', valid })} suitability={suitability} />}
-        {state.step === 4 && state.analysis && <ResultsStep analysis={state.analysis} placeLabel={state.placeLabel} />}
+        {state.step === 4 && state.analysis && <ResultsStep analysis={state.analysis} placeLabel={state.placeLabel ?? null} />}
         {state.error && <p role="alert" className="error-banner">{state.error}</p>}
         {state.loading && <p role="status" className="loading-note">İşlem sürüyor…</p>}
       </div>

@@ -6,7 +6,7 @@ export type ClimateStatus = 'idle' | 'loading' | 'ready' | 'failed';
 export type WizardState = {
   step: Step; location: LatLngLiteral | null; mode: GeometryMode; goal: Goal; params: DesignParams;
   analysis: Analysis | null; climate: ClimateStatus; prefsValid: boolean; loading: boolean; error: string | null;
-  placeLabel: string | null;
+  placeLabel: string | null | undefined; // undefined while resolving the selected point
 };
 export type WizardAction =
   | { type: 'location'; location: LatLngLiteral } | { type: 'mode'; mode: GeometryMode }
@@ -59,7 +59,7 @@ export const initialWizardState: WizardState = {
 
 export function wizardReducer(state: WizardState, action: WizardAction): WizardState {
   switch (action.type) {
-    case 'location': return { ...state, location: action.location, placeLabel: null, error: null };
+    case 'location': return { ...state, location: action.location, placeLabel: undefined, error: null };
     case 'place': return { ...state, placeLabel: action.label };
     case 'mode': return { ...state, mode: action.mode };
     case 'analysis': {

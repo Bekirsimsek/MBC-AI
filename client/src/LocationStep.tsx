@@ -4,17 +4,17 @@ import { geocode, type GeocodeResult } from './api';
 import { MapView } from './map/MapView';
 
 type LocationStepProps = {
-  placeLabel: string | null;
+  placeLabel: string | null | undefined;
   selectedPosition: LatLngLiteral | null;
   onPositionSelect: (position: LatLngLiteral) => void;
 };
 
 export function LocationStep({ placeLabel, selectedPosition, onPositionSelect }: LocationStepProps) {
   const [draft, setDraft] = useState<string | null>(null);
-  const coordinates = selectedPosition
-    ? `${selectedPosition.lat.toFixed(6)}, ${selectedPosition.lng.toFixed(6)}`
-    : '';
-  const query = draft ?? (placeLabel?.trim() || coordinates);
+  // The API returns neighbourhood, district, province in that order.
+  const address = placeLabel?.split(',').map(part => part.trim()).filter(Boolean).reverse().join(' / ');
+  const resolving = selectedPosition && placeLabel === undefined;
+  const query = draft ?? address ?? '';
   const searchId = useRef(0);
   const [results, setResults] = useState<GeocodeResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -71,7 +71,7 @@ export function LocationStep({ placeLabel, selectedPosition, onPositionSelect }:
             onKeyDown={(event) => {
               if (event.key === 'Enter') void handleSearch();
             }}
-            placeholder="İlçe veya adres"
+            placeholder={resolving ? 'Adres aranıyor…' : 'İlçe veya adres'}
           />
           <button type="button" onClick={() => void handleSearch()} disabled={loading}>
             {loading ? 'Aranıyor…' : 'Ara'}
@@ -91,9 +91,10 @@ export function LocationStep({ placeLabel, selectedPosition, onPositionSelect }:
       )}
       <MapView selectedPosition={selectedPosition} onPositionSelect={selectPosition} />
       <p aria-live="polite">
-        {selectedPosition
-          ? `Seçilen konum: ${coordinates}`
-          : 'Henüz yer seçilmedi. Haritaya tıklayın.'}
+        {!selectedPosition ? 'Henüz yer seçilmedi. Haritaya tıklayın.'
+          : resolving ? 'Adres aranıyor…'
+          : address ? `Seçilen konum: ${address}`
+          : 'Konum seçildi. Adres bilgisi alınamadı.'}
       </p>
     </section>
   );

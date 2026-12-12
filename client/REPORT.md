@@ -21,6 +21,12 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara · C3 · İl / ilçe / mahalle gösterimi
+- **Yapan:** Codex (p1/c3-konum-cubugu)
+- **Değişiklik:** LocationStep.tsx, App.tsx ve wizardState.ts içinde adres beklenirken ve alınamadığında koordinatlar yerine durum metni gösterildi.
+- **Testler:** App.test.tsx tam ve kısmi adres, bekleme ve hata durumlarını kapsıyor. Chromium ile geç gelen yanıtlar denendi.
+- **Sözleşme etkisi:** Yok. Servisin eksik döndürdüğü adres parçaları gösterilmez.
+
 ### 12 Ara · C3 · Seçilen konumu arama alanında gösterme
 - **Yapan:** Codex
 - **Branch:** p1/c3-konum-cubugu
