@@ -21,6 +21,16 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 15:58 · C5 · Genişletilmiş testler yeşil (PR öncesi)
+- **Yapan:** P2 (Windows PowerShell) + ChatGPT (rapor)
+- **PR / branch:** p2/c5-server; test edilen commit 1cef41a.
+- **Ne yapıldı:** 9 ek HTTP kabul testi dahil tüm workspace kontrolleri tamamlandı.
+- **Değişen dosyalar:** server/REPORT.md, server/TASKS.md (yalnız kayıt).
+- **Testler:** server 25/25; npm test toplam 58/58 (shared 32, server 25, client 1); npm run typecheck ve npm run build tüm workspace'lerde başarılı. Ekip üyesinin terminal çıktısı esas alındı.
+- **Elle doğrulama:** git status temiz, HEAD ve origin/p2/c5-server 1cef41a (rapor öncesi). DNS sorunu giderildi.
+- **Sözleşme etkisi:** yok.
+- **Açık işler / riskler:** main bu sırada ilerledi; güncel main ile uyum ve testler tekrar kontrol edilmeli. Native fetch/Vitest kullanımının Supertest yerine kabulü, insan diff incelemesi ve başka parçadan PR onayı bekleniyor. Canlı dış servisler ve gerçek hesap motorları henüz doğrulanmadı. C5 kutusu açık bırakıldı.
+
 ### 12 Ara · C5 · HTTP kabul testleri genişletildi (yerel doğrulama bekliyor)
 - **Yapan:** P2 + ChatGPT
 - **PR / branch:** p2/c5-server

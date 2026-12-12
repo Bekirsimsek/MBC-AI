@@ -6,7 +6,7 @@ Her görev tek bir branch ve tek bir PR'dır. Bitince kutuyu işaretle ve `REPOR
 
 ### [ ] C5 · Sunucu çekirdeği ve endpointler
 
-- **Durum (12 Ara 15:45):** Kod branch'e pushlandı (e0c77bb); server 16/16, repo 49/49, server typecheck ve tüm build başarılı. Ekip incelemesi, kabul kapsamı (native fetch/Supertest kararı ve eksik endpoint testleri) ve entegrasyon bekliyor. Ayrıntı REPORT.md.
+- **Durum (12 Ara 15:58):** 1cef41a üzerinde server 25/25, repo 58/58, tüm typecheck/build başarılı. Güncel main ile uyum kontrolü, native fetch/Supertest ekip kararı, insan diff incelemesi ve PR onayı bekleniyor. Ayrıntı REPORT.md.
 
 - **Faz / hedef:** F1 · 15:30–19:30 — kontrol: G1
 - **Bağımlılık:** C1 (S2 stub'ları yeterli)
