@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 23:14 · Uydu görüntüsüyle arazi kontrolü (şema ve çerçeve)
+- **Yapan:** Bekir (+ Claude Code)
+- **PR/branch:** claude/project-thread-80djbf
+- **Ne yapıldı:** Yeni `satellite.ts`: çizilen alanın Web Mercator görüntü penceresi (en az 300 m, kare, ortalı), tek WMS GetMap adresi (EOX Sentinel-2 cloudless 2024), 10 m çözünürlüğe göre görüntü ayrıntısı (düşük/orta), yapay zekâ okuma şeması (arazi örtüsü, kullanıcı bilgileriyle uyum, güven low/medium/high; sayısal alan yok, rakam içeren yanıt reddedilir) ve istek/yanıt şemaları.
+- **Değişen dosyalar:** shared/src/satellite.ts (yeni), shared/src/index.ts, shared/src/__tests__/satellite.test.ts
+- **Testler:** satellite.test.ts (6); shared 211/211
+- **Elle doğrulama:** Arazi akışında uydu kontrolü (EOX test ortamında taklit edildi)
+- **Sözleşme etkisi:** Analysis şeması değişmedi; yeni bağımsız şemalar ve yeni uç nokta (`POST /api/satellite`) eklendi.
+- **Varsayımlar:** Lisans CC BY-NC-SA 4.0 (ticari olmayan kullanım), atıf her görüntünün altında.
+- **Açık işler:** Ticari kullanımda EOX lisansı gerekir.
+
 ### 12 Ara 22:39 · Son kullanıcı testi düzeltmeleri (hesap çekirdeği)
 - **Yapan:** Bekir (+ Claude Code)
 - **PR/branch:** claude/project-thread-80djbf

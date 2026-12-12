@@ -142,3 +142,4 @@ export function validateCatalog(
   if (errors.length > 0 || !plantResult.success || !interventionResult.success) return { ok: false, errors };
   return { ok: true, value: { plants: plantResult.data, interventions: interventionResult.data }, warnings: [] };
 }
+export * from './satellite.js';

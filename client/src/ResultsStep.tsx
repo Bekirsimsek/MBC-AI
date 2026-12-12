@@ -16,6 +16,7 @@ import { StreetDesignTable } from './results/StreetDesignTable';
 import { StreetPlanSvg } from './results/StreetPlanSvg';
 import { AlternativeCompare } from './results/AlternativeCompare';
 import { LotPlanSvg } from './results/LotPlanSvg';
+import { SatelliteCheck } from './results/SatelliteCheck';
 import { PhotoComment } from './PhotoStep';
 import { explainResult, keyFacts } from './results/explain';
 import { ScenarioStories } from './results/ScenarioStories';
@@ -60,6 +61,7 @@ export function ResultsStep({ analysis, placeLabel = null, streetLabel = null, s
     </div>
     {(sidewalk || landUse) && <StreetDesignTable analysis={analysis} />}
     {landUse && <LotPlanSvg analysis={analysis} />}
+    {landUse && <SatelliteCheck analysis={analysis} landUseTr={choiceLabel(analysis)} />}
     {landUse && analysis.photo?.status === 'ok' && <section className="result-card" aria-label="Fotoğraf yorumu"><PhotoComment photo={analysis.photo} /></section>}
     {sidewalk && <StreetPlanSvg analysis={analysis} />}
     {!landUse && !noPlanting && !designMode && <AlternativeCompare analysis={analysis} />}
