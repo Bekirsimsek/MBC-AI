@@ -87,16 +87,16 @@ export function createGeocoder(contact: string | undefined, fetcher: typeof fetc
     queue = task.catch(() => null);
     return task;
   };
-  /** Short place name ("Kadıköy, İstanbul") for one picked point; cached by the point rounded to ~100 m. */
+  /** Short place name ("Kadıköy, İstanbul") for one picked point; keep nearby buildings in separate cache entries. */
   const reverse = async (lat: number, lon: number): Promise<string | null> => {
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-    const key = 'reverse-' + cacheKey(`${lat.toFixed(3)},${lon.toFixed(3)}`);
+    const key = 'reverse-v2-' + cacheKey(`${lat.toFixed(5)},${lon.toFixed(5)}`);
     const cached = await readCache(directory, key);
     if (typeof cached === 'string') return cached;
     if (!contact?.trim()) return null;
     return enqueue(async () => {
       try {
-        const params = new URLSearchParams({ lat: String(lat), lon: String(lon), format: 'jsonv2', zoom: '14', 'accept-language': 'tr' });
+        const params = new URLSearchParams({ lat: String(lat), lon: String(lon), format: 'jsonv2', zoom: '18', 'accept-language': 'tr' });
         const response = await fetcher('https://nominatim.openstreetmap.org/reverse?' + params, {
           headers: { 'User-Agent': 'URBAN2053/0.1 (' + contact + ')' },
           signal: AbortSignal.timeout(timeoutMs),
@@ -112,11 +112,17 @@ export function createGeocoder(contact: string | undefined, fetcher: typeof fetc
   return Object.assign(search, { reverse });
 }
 
-/** "Mahalle/semt, ilçe, il" from a Nominatim address block, without street numbers. */
+/** "Yer, mahalle/semt, ilçe, il" from a Nominatim address block, without street numbers. */
 export function placeLabel(address: Record<string, unknown> | undefined): string | null {
   if (!address) return null;
   const pick = (...keys: string[]) => keys.map((k) => address[k]).find((v): v is string => typeof v === 'string' && v.trim() !== '');
-  const parts = [pick('suburb', 'neighbourhood', 'quarter', 'village'), pick('town', 'city_district', 'district', 'county'), pick('province', 'city', 'state')];
+  const province = pick('province', 'state');
+  const parts = [
+    pick('amenity', 'shop', 'tourism', 'leisure', 'office', 'building'),
+    pick('suburb', 'neighbourhood', 'quarter', 'village'),
+    pick('city_district', 'district', 'town', 'county') ?? (province ? pick('city') : undefined),
+    province ?? pick('city'),
+  ];
   const unique = parts.filter((p, i): p is string => Boolean(p) && parts.indexOf(p) === i);
   return unique.length > 0 ? unique.join(', ') : null;
 }

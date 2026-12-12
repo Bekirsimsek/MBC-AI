@@ -20,6 +20,11 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 ```
 
 ## Kayıtlar
+### 12 Ara · C5 · Haritada yapı adı ve ilçe
+- **Yapan:** Codex, p2/c5-konum-detayi (p1/c3-konum-cubugu üzerine)
+- **Dosyalar:** services/nominatim.ts ve __tests__/services.test.ts. Yapı düzeyinde sorgu, ilçe için city desteği ve beş ondalıklı önbellek anahtarı.
+- **Testler:** 320 test ve derleme geçti. Canlı API yanıtı Chromium ile doğrulandı.
+- **Risk:** Nominatim, Uğurlu Cami için Kazancı Mahallesi döndürüyor. API biçimi aynı, docs/api.md içindeki eski 100 m önbellek açıklaması güncellenmeli.
 
 ### 12 Ara · Ek · Adres araması ve AI durumu
 - **Yapan:** Bekir (+ Claude Code)

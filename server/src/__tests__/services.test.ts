@@ -78,10 +78,25 @@ describe('C5 external services (no external network)', () => {
     const fetcher = vi.fn<typeof fetch>(async () => Response.json({ address: { suburb: 'Moda', city_district: 'Kadıköy', province: 'İstanbul', road: 'Bahariye Cd.', house_number: '5' } }));
     const geocode = createGeocoder('demo@example.invalid', fetcher, directory);
     expect(await geocode.reverse(40.98712, 29.02634)).toBe('Moda, Kadıköy, İstanbul');
-    expect(await geocode.reverse(40.98731, 29.02611)).toBe('Moda, Kadıköy, İstanbul');
+    expect(await geocode.reverse(40.987121, 29.026341)).toBe('Moda, Kadıköy, İstanbul');
     expect(fetcher).toHaveBeenCalledOnce();
     expect(String(fetcher.mock.calls[0]?.[0])).toContain('/reverse?');
     expect(await createGeocoder(undefined, vi.fn<typeof fetch>(), directory + '-none').reverse(1, 1)).toBeNull();
+  });
+  it('resolves distinct landmarks in the same neighbourhood without sharing their cache', async () => {
+    const address = { suburb: 'Kazancı Mahallesi', town: 'Ereğli', province: 'Konya' };
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ address: { ...address, amenity: 'Uğurlu Cami' } }))
+      .mockResolvedValueOnce(Response.json({ address: { ...address, amenity: 'Çukur Cami' } }));
+    const geocode = createGeocoder(DEFAULT_APP_CONTACT, fetcher, directory);
+    expect(await geocode.reverse(37.5102613, 34.0521897)).toBe('Uğurlu Cami, Kazancı Mahallesi, Ereğli, Konya');
+    expect(String(fetcher.mock.calls[0]?.[0])).toContain('zoom=18');
+    expect(await geocode.reverse(37.5104, 34.0524)).toBe('Çukur Cami, Kazancı Mahallesi, Ereğli, Konya');
+    expect(await geocode.reverse(37.5102613, 34.0521897)).toContain('Uğurlu Cami');
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+  it('keeps a distinct city as district when province is present', () => {
+    expect(placeLabel({ city: 'Karabük Merkez', province: 'Karabük' })).toBe('Karabük Merkez, Karabük');
   });
   it('builds a place name without street details and without repeats', () => {
     expect(placeLabel({ city: 'Karabük', province: 'Karabük', road: 'X' })).toBe('Karabük');
