@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 15:45 · C5 · Yerel doğrulama (ekip incelemesi bekliyor)
+- **Yapan:** P2 (yerel Windows PowerShell) + ChatGPT (rapor ve GitHub)
+- **PR / branch:** p2/c5-server; doğrulanan kod commit e0c77bb.
+- **Ne yapıldı:** İlk C5 uygulaması ekip üyesinin bilgisayarında kuruldu ve mevcut test/derleme kontrollerinden geçti.
+- **Değişen dosyalar:** Yalnız server/REPORT.md ve server/TASKS.md (durum kaydı).
+- **Testler:** npm ci: 203 paket, 0 raporlanan güvenlik açığı. npm run test -w server: 16/16. npm test: shared 32/32, server 16/16, client 1/1, toplam 49/49. npm run typecheck -w server, npm run build -w server ve npm run build: başarılı. Sonuçlar ekip üyesinin paylaştığı terminal çıktısından doğrulandı.
+- **Elle doğrulama:** git status temiz, p2/c5-server origin ile güncel (rapor commitinden önce).
+- **Sözleşme etkisi:** yok; yalnız belge güncellemesi.
+- **Varsayımlar / bilinmeyenler:** Testler C1 stub'ları ve enjekte edilen test bağımlılıklarıyla çalıştı; canlı Open-Meteo/Nominatim, gerçek C2/C7 motorları ve gerçek AI çağrısı doğrulanmadı.
+- **Açık işler / riskler:** C5 incelemesi ve kabul kontrolü bekliyor. Plan Supertest ve her endpoint için başarı/hata testi istiyor; mevcut testler native fetch kullanıyor, bazı yolların (özellikle demo HTTP ve katalog hata yolları) kapsaması eksik. Ekip kararı veya ek testlerle kapatılmalı. Uydu URL aktarımı ve docs/api.md örnekleri P1/P3 ile netleştirilmeli. C5 checkbox açık bırakıldı; C6 ancak C5 main entegrasyonu sonrası.
+
 ### 12 Ara · C5 · Sunucu çekirdeği (ilk uygulama, doğrulama bekliyor)
 - **Yapan:** P2 (+ ChatGPT)
 - **PR / branch:** PR açılmadı / p2/c5-server
