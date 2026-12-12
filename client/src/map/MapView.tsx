@@ -10,10 +10,15 @@ import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 const OSM_ATTRIBUTION = '© OpenStreetMap contributors';
 const DEFAULT_CENTER: LatLngLiteral = { lat: 41.0082, lng: 28.9784 };
 
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: markerIcon2x,
+// Explicit icon: L.Icon.Default prefixes a CSS-detected path, which breaks bundled URLs in Vite dev.
+const SELECTED_ICON = L.icon({
   iconUrl: markerIcon,
+  iconRetinaUrl: markerIcon2x,
   shadowUrl: markerShadow,
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
+  shadowSize: [41, 41],
 });
 
 type MapViewProps = {
@@ -69,7 +74,7 @@ export function MapView({ selectedPosition, onPositionSelect }: MapViewProps) {
         <CenterOnPosition position={selectedPosition} />
         <ClickHandler onPositionSelect={onPositionSelect} />
         {selectedPosition && (
-          <Marker position={selectedPosition}>
+          <Marker position={selectedPosition} icon={SELECTED_ICON}>
             <Popup>Seçilen konum</Popup>
           </Marker>
         )}
