@@ -4,16 +4,17 @@ export type HealthResponse = {
   satellite_configured?: boolean;
   satellite_tile_url?: string;
   satellite_attribution?: string;
+  satellite_max_native_zoom?: number | null;
 };
 
 import type { LandScan, ScanBBox } from '@urban2053/shared';
-import type { Advice, AdviceRequest, Analysis, LineString, MapStreetFacts, RoadWidthEstimate, DesignParams, PlantRecord, StreetUse, FieldMeasurement, Goal, Location, Measurement, PhotoAnalysis, SiteGeometry, UserCorrections } from '@urban2053/shared';
+import type { SatelliteRequest, SatelliteResult, Advice, AdviceRequest, Analysis, LineString, MapStreetFacts, RoadWidthEstimate, DesignParams, PlantRecord, StreetUse, FieldMeasurement, Goal, Location, Measurement, PhotoAnalysis, SiteGeometry, UserCorrections } from '@urban2053/shared';
 
 export type GeocodeResult = Pick<Location, 'label' | 'lat' | 'lon'>;
 
 export function getSatelliteLayerConfig(health: HealthResponse) {
   if (health.satellite_configured !== true || !health.satellite_tile_url) return null;
-  return { tileUrl: health.satellite_tile_url, attribution: health.satellite_attribution ?? '' };
+  return { tileUrl: health.satellite_tile_url, attribution: health.satellite_attribution ?? '', maxNativeZoom: health.satellite_max_native_zoom ?? undefined };
 }
 
 async function getJson<T>(url: string): Promise<T> {
@@ -176,4 +177,9 @@ export async function saveGeometry(analysisId: string, update: GeometryUpdate): 
 /** Uygun arazi taraması: one scan of a drawn rectangle (map, elevation and climate are fetched by the server). */
 export function requestLandScan(bbox: ScanBBox): Promise<{ scan: LandScan; warnings: string[] }> {
   return sendJson<{ scan: LandScan; warnings: string[] }>('/api/land-scan', 'POST', { bbox });
+}
+
+/** Sentinel-2 view of the drawn lot and, when an AI key is set, the model's land-cover reading (user-triggered, one request). */
+export function checkSatellite(request: SatelliteRequest): Promise<SatelliteResult> {
+  return sendJson<SatelliteResult>('/api/satellite', 'POST', request);
 }

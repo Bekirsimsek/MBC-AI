@@ -1,0 +1,126 @@
+import {
+  AiSatelliteReadingSchema, SATELLITE_ATTRIBUTION_TR, SATELLITE_PROMPT, aiSatelliteReadingJsonSchema, readingHasNoDigits,
+  satelliteDetail, satelliteFactLines, satelliteFrame, satelliteImageUrl,
+  type AiSatelliteReading, type SatelliteRequest, type SatelliteResult,
+} from '@urban2053/shared';
+import { cacheDirectory, cacheKey, readCache, writeCache } from './cache.js';
+import { postJson } from './ai/index.js';
+
+type Provider = 'gemini' | 'groq' | 'mock';
+export type SatelliteImage = { bytes: Buffer; mime: 'image/jpeg' | 'image/png' };
+export type FetchImage = (url: string) => Promise<SatelliteImage | null>;
+export interface SatelliteReader {
+  name: Provider | 'off';
+  model: string | null;
+  read(image: SatelliteImage, facts: string[]): Promise<{ reading: AiSatelliteReading | null; source: 'ai' | 'mock' | 'off' | 'failed' }>;
+}
+type Generate = (image: SatelliteImage, prompt: string, facts: string, signal: AbortSignal) => Promise<unknown>;
+const { $schema: _dialect, ...responseSchema } = aiSatelliteReadingJsonSchema();
+const MAX_IMAGE_BYTES = 2_000_000;
+
+/** One image per lot from EOX; nothing is pre-fetched or tiled in bulk. */
+export function eoxImageFetcher(fetcher: typeof fetch = fetch, timeoutMs = 15_000): FetchImage {
+  return async (url) => {
+    try {
+      const response = await fetcher(url, { signal: AbortSignal.timeout(timeoutMs) });
+      const type = response.headers.get('content-type') ?? '';
+      if (!response.ok || !/^image\/(jpeg|png)/.test(type)) { await response.body?.cancel(); return null; }
+      const bytes = Buffer.from(await response.arrayBuffer());
+      if (bytes.length === 0 || bytes.length > MAX_IMAGE_BYTES) return null;
+      return { bytes, mime: type.startsWith('image/png') ? 'image/png' : 'image/jpeg' };
+    } catch { return null; }
+  };
+}
+
+export function offSatelliteReader(): SatelliteReader {
+  return { name: 'off', model: null, async read() { return { reading: null, source: 'off' }; } };
+}
+
+/** The reading is kept only if it fits the schema and holds no digit. */
+export function validatedSatelliteReader(name: Provider, model: string, generate: Generate, timeoutMs = 45_000): SatelliteReader {
+  return { name, model, async read(image, facts) {
+    const signal = AbortSignal.timeout(timeoutMs);
+    for (let attempt = 0; attempt < 2 && !signal.aborted; attempt++) {
+      try {
+        const prompt = SATELLITE_PROMPT + (attempt ? '\nÖnceki yanıtta rakam vardı veya şemaya uymuyordu; hiç rakam yazmadan şemaya tam uy.' : '');
+        const output = await generate(image, prompt, facts.join('\n'), signal);
+        if (signal.aborted) break;
+        const parsed = AiSatelliteReadingSchema.safeParse(typeof output === 'string' ? JSON.parse(output) : output);
+        if (!parsed.success || !readingHasNoDigits(parsed.data)) continue;
+        return { reading: parsed.data, source: name === 'mock' ? 'mock' : 'ai' };
+      } catch { /* Never log provider payloads, credentials or images. */ }
+    }
+    return { reading: null, source: 'failed' };
+  } };
+}
+
+export function geminiSatelliteReader(key: string, model: string, fetcher: typeof fetch = fetch): SatelliteReader {
+  if (!key) return offSatelliteReader();
+  return validatedSatelliteReader('gemini', model, async (image, prompt, facts, signal) => {
+    const data = await postJson(fetcher,
+      'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent',
+      { 'x-goog-api-key': key }, {
+        systemInstruction: { parts: [{ text: prompt }] },
+        contents: [{ role: 'user', parts: [{ inlineData: { mimeType: image.mime, data: image.bytes.toString('base64') } },
+          { text: 'Kullanıcı bilgileri:\n' + facts }] }],
+        generationConfig: { responseMimeType: 'application/json', responseJsonSchema: responseSchema },
+      }, signal) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
+    return data.candidates?.[0]?.content?.parts?.filter(p => !p.thought).map(p => p.text ?? '').join('') ?? '';
+  });
+}
+
+export function groqSatelliteReader(key: string, model: string, fetcher: typeof fetch = fetch): SatelliteReader {
+  if (!key) return offSatelliteReader();
+  return validatedSatelliteReader('groq', model, async (image, prompt, facts, signal) => {
+    const data = await postJson(fetcher, 'https://api.groq.com/openai/v1/chat/completions',
+      { authorization: 'Bearer ' + key }, {
+        model, messages: [{ role: 'system', content: prompt }, { role: 'user', content: [
+          { type: 'text', text: 'Kullanıcı bilgileri:\n' + facts },
+          { type: 'image_url', image_url: { url: 'data:' + image.mime + ';base64,' + image.bytes.toString('base64') } },
+        ] }], response_format: { type: 'json_schema', json_schema: { name: 'satellite_reading', strict: true, schema: responseSchema } },
+      }, signal) as { choices?: { message?: { content?: string } }[] };
+    return data.choices?.[0]?.message?.content ?? '';
+  });
+}
+
+export const mockSatelliteReading: AiSatelliteReading = {
+  land_cover: [{ kind: 'unclear', where_tr: 'Deneme verisi: görüntü yapay zekâyla incelenmedi.' }],
+  agreement: [{ topic_tr: 'Deneme verisi', status: 'cannot_tell', note_tr: 'Gerçek karşılaştırma için sunucuda yapay zekâ anahtarı tanımlayın.' }],
+  summary_tr: 'Deneme verisi: bu yorum yapay zekâ tarafından yazılmadı.', certainty: 'low', unknowns_tr: [],
+};
+
+export function createSatelliteReader(env: NodeJS.ProcessEnv = process.env): SatelliteReader {
+  switch (env.AI_PROVIDER) {
+    case 'mock': return validatedSatelliteReader('mock', 'mock', async () => mockSatelliteReading);
+    case 'gemini': return geminiSatelliteReader(env.GEMINI_API_KEY?.trim() ?? '', env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash');
+    case 'groq': return groqSatelliteReader(env.GROQ_API_KEY?.trim() ?? '', env.GROQ_MODEL?.trim() || 'qwen/qwen3.8-27b');
+    default: return offSatelliteReader();
+  }
+}
+
+export interface SatelliteService { check(req: SatelliteRequest): Promise<SatelliteResult | null> }
+
+/** Image and reading for a drawn lot; null when the lot is too large. Results are cached per lot and inputs. */
+export function createSatelliteService(fetchImage: FetchImage, reader: SatelliteReader, directory = cacheDirectory): SatelliteService {
+  return { async check(req) {
+    const frame = satelliteFrame(req.polygon);
+    if (!frame) return null;
+    const { detail, note_tr } = satelliteDetail(req.polygon);
+    const key = cacheKey(JSON.stringify(['satellite-v1', reader.name, reader.model, req]));
+    const cached = await readCache(directory, key);
+    if (cached) return cached as SatelliteResult;
+    const base = { outline_3857: frame.outline, attribution_tr: SATELLITE_ATTRIBUTION_TR, detail, detail_note_tr: note_tr, model: reader.model };
+    const image = await fetchImage(satelliteImageUrl(frame));
+    if (!image) {
+      return { ...base, status: 'failed', image: null, reading: null, reading_source: 'off',
+        message_tr: 'Uydu görüntüsü şu an alınamadı. Harita, fotoğraf ve iklimle sonuç geçerli kalır.' };
+    }
+    const { reading, source } = await reader.read(image, satelliteFactLines(req));
+    const result: SatelliteResult = { ...base, status: 'ok', reading, reading_source: source,
+      image: { data_url: `data:${image.mime};base64,${image.bytes.toString('base64')}`, bbox_3857: frame.bbox, width_px: frame.width_px, height_px: frame.height_px },
+      message_tr: source === 'off' ? 'Yapay zekâ anahtarı tanımlı olmadığı için görüntü yorumlanmadı; yalnız uydu görünümü gösteriliyor.'
+        : source === 'failed' ? 'Yapay zekâ görüntüyü yorumlayamadı veya yanıtı kurallara uymadı; yalnız uydu görünümü gösteriliyor.' : null };
+    if (source !== 'failed') await writeCache(directory, key, result);
+    return result;
+  } };
+}

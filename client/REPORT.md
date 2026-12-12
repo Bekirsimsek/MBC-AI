@@ -30,6 +30,16 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 - **Elle doğrulama:** Playwright ile masaüstü ve mobil; tarama yanıtı ve harita karoları test ortamında taklit edildi (dış servislere erişim yok)
 - **Sözleşme etkisi:** yok (S1'e geriye uyumlu ekleme shared tarafında)
 - **Açık işler / riskler:** Canlı Overpass / Open-Meteo ile denenmedi.
+### 12 Ara 23:14 · Uydu görüntüsüyle arazi kontrolü (arayüz)
+- **Yapan:** Bekir (+ Claude Code)
+- **PR/branch:** claude/project-thread-80djbf
+- **Ne yapıldı:** Arazi sonucuna "Uydu görüntüsüyle kontrol" kartı: görüntü, çizilen sınır, atıf, görüntü ayrıntısı uyarısı, "Uydu görüntüsünden" etiketli bulgular ve kullanıcının bilgileriyle uyum/çelişki satırları; deneme verisi etiketli. Harita ve çizim adımlarında "Uydu (Sentinel-2, 10 m)" katman seçeneği.
+- **Değişen dosyalar:** client/src/results/SatelliteCheck.tsx (yeni), client/src/map/useSatelliteLayer.ts (yeni), ResultsStep.tsx, api.ts, map/DrawingMap.tsx, map/MapView.tsx, styles.css, testler
+- **Testler:** satellite.test.tsx (5); client 94/94
+- **Elle doğrulama:** Playwright, masaüstü ve iPhone 13
+- **Sözleşme etkisi:** yok
+- **Varsayımlar:** Kontrol kullanıcı isteğiyle başlar, otomatik istek atılmaz.
+- **Açık işler:** —
 
 ### 12 Ara 22:39 · Son kullanıcı testi düzeltmeleri (arayüz)
 - **Yapan:** Bekir (+ Claude Code)
