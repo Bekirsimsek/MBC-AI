@@ -21,6 +21,15 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 23:40 · Ek iş · Uygun arazi taraması (3. bölüm)
+- **Yapan:** Bekir (+ Claude Code)
+- **PR/branch:** claude/project-thread-gd4qkj
+- **Ne yapıldı:** İlk ekrana üçüncü seçenek "Uygun arazi taraması". Haritada dikdörtgen seçilir, sonuç renkli ızgara (tarıma uygun / ağaçlandırmaya uygun / uygun değil), her parça için "Neden?" listesi, bölge iklimi, uyarılar, veri kaynakları ve eşikler. Ekran ayrı ve tembel yüklenir; iki sihirbaz akışına dokunmaz.
+- **Değişen dosyalar:** client/src/landScan/ (yeni: LandScanView.tsx, ScanMap.tsx, scanView.ts), App.tsx, api.ts, styles.css, __tests__/landScan.test.tsx
+- **Testler:** landScan.test.tsx (+6); client 95/95
+- **Elle doğrulama:** Playwright ile masaüstü ve mobil; tarama yanıtı ve harita karoları test ortamında taklit edildi (dış servislere erişim yok)
+- **Sözleşme etkisi:** yok (S1'e geriye uyumlu ekleme shared tarafında)
+- **Açık işler / riskler:** Canlı Overpass / Open-Meteo ile denenmedi.
 ### 12 Ara 23:14 · Uydu görüntüsüyle arazi kontrolü (arayüz)
 - **Yapan:** Bekir (+ Claude Code)
 - **PR/branch:** claude/project-thread-80djbf

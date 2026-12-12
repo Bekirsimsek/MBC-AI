@@ -21,6 +21,14 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 23:40 · Ek iş · `POST /api/land-scan`
+- **Yapan:** Bekir (+ Claude Code)
+- **PR/branch:** claude/project-thread-gd4qkj
+- **Ne yapıldı:** Uygun arazi taraması ucu. Tek Overpass sorgusu (su, bina, arazi kullanımı; kuyruklu, 1 istek/sn, önbellekli, tanımlayıcı User-Agent), Open-Meteo yükseklik (Copernicus DEM, en fazla 100 nokta, önbellekli), mevcut iklim servisi. Harita yoksa 503, yükseklik/iklim yoksa kısmi sonuç ve uyarı.
+- **Değişen dosyalar:** server/src/services/landScan.ts, server/src/routes/landScan.ts (yeni), app.ts, __tests__/landScan.test.ts
+- **Testler:** landScan.test.ts (+9, ağ yok, mock); server 121/121
+- **Sözleşme etkisi:** S3'e yeni endpoint (docs/api.md)
+- **Açık işler / riskler:** Gerçek Overpass ve Open-Meteo yükseklik API'si bu ortamdan erişilemediği için canlı denenmedi.
 ### 12 Ara 23:14 · Uydu görüntüsüyle arazi kontrolü (sunucu)
 - **Yapan:** Bekir (+ Claude Code)
 - **PR/branch:** claude/project-thread-80djbf

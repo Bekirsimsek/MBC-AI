@@ -1,0 +1,40 @@
+import { Router } from 'express';
+import { LandScanRequestSchema, buildScanGrid, checkScanArea, scanLand, type ClimateSummary, type Location } from '@urban2053/shared';
+import type { ElevationSource, ScanMapSource } from '../services/landScan.js';
+import { apiError } from '../errors.js';
+
+export interface LandScanSources {
+  map: ScanMapSource;
+  elevation: ElevationSource;
+  climate: (location: Location) => Promise<ClimateSummary | null>;
+}
+
+export function createLandScanRouter(sources: LandScanSources) {
+  const router = Router();
+  /**
+   * Preliminary screening of a rectangle for agriculture or tree planting. Map data is required; without elevation
+   * or climate the scan still runs and says what is missing.
+   */
+  router.post('/', async (req, res) => {
+    const input = LandScanRequestSchema.safeParse(req.body);
+    if (!input.success) { apiError(res, 400, 'INVALID_BBOX', 'Taranacak bölgeyi kontrol edin.', input.error.issues); return; }
+    const bbox = input.data.bbox;
+    const area = checkScanArea(bbox);
+    if (!area.ok) { apiError(res, 400, 'SCAN_AREA', area.message_tr); return; }
+    const centers = buildScanGrid(bbox).cells.map((c) => c.center);
+    const center: Location = { lat: (bbox.south + bbox.north) / 2, lon: (bbox.west + bbox.east) / 2, label: null };
+    const [features, elevations, climate] = await Promise.all([
+      sources.map(bbox).catch(() => null),
+      sources.elevation(centers).catch(() => null),
+      sources.climate(center).catch(() => null),
+    ]);
+    const result = scanLand({ bbox, features, elevations, climate });
+    if (!result.ok) {
+      const unavailable = result.errors[0]?.code === 'MAP_DATA_UNAVAILABLE';
+      apiError(res, unavailable ? 503 : 400, result.errors[0]?.code ?? 'SCAN_FAILED', result.errors[0]?.message_tr ?? 'Tarama yapılamadı.');
+      return;
+    }
+    res.json({ scan: result.value, warnings: result.warnings });
+  });
+  return router;
+}

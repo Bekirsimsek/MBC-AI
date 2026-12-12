@@ -47,6 +47,7 @@ export * from './streetDesign.js';
 export * from './alternatives.js';
 export * from './streetPlan.js';
 export * from './lotPlan.js';
+export * from './landScan.js';
 export type { Result } from './result.js';
 
 
