@@ -32,7 +32,8 @@ export function filterExactStreets(query: string, results: Location[]): Location
   if (numbers.length === 0) return results;
   return results.filter((r) => numbers.every((n) => new RegExp(`(^|\\D)${n}\\. `).test(r.label ?? '')));
 }
-export type Geocoder = ((query: string) => Promise<Location[] | null>) & { reverse?: (lat: number, lon: number) => Promise<string | null> };
+type Address = { label: string; address: string };
+export type Geocoder = ((query: string) => Promise<Location[] | null>) & { details?: (lat: number, lon: number) => Promise<Address | null>; reverse?: (lat: number, lon: number) => Promise<string | null> };
 
 export function createGeocoder(contact: string | undefined, fetcher: typeof fetch = fetch, directory = cacheDirectory, timeoutMs = 10_000) {
   let queue: Promise<unknown> = Promise.resolve();
@@ -88,28 +89,33 @@ export function createGeocoder(contact: string | undefined, fetcher: typeof fetc
     return task;
   };
   /** Short place name ("Kadıköy, İstanbul") for one picked point; keep nearby buildings in separate cache entries. */
-  const reverse = async (lat: number, lon: number): Promise<string | null> => {
+  const details = async (lat: number, lon: number): Promise<Address | null> => {
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-    const key = 'reverse-v2-' + cacheKey(`${lat.toFixed(5)},${lon.toFixed(5)}`);
+    const key = 'reverse-v3-' + cacheKey(`${lat.toFixed(5)},${lon.toFixed(5)}`);
     const cached = await readCache(directory, key);
-    if (typeof cached === 'string') return cached;
+    if (cached && typeof cached === 'object' && 'label' in cached && typeof cached.label === 'string'
+      && 'address' in cached && typeof cached.address === 'string') return { label: cached.label, address: cached.address };
     if (!contact?.trim()) return null;
     return enqueue(async () => {
       try {
-        const params = new URLSearchParams({ lat: String(lat), lon: String(lon), format: 'jsonv2', zoom: '18', 'accept-language': 'tr' });
+        const params = new URLSearchParams({ lat: String(lat), lon: String(lon), format: 'jsonv2', zoom: '18', addressdetails: '1', 'accept-language': 'tr' });
         const response = await fetcher('https://nominatim.openstreetmap.org/reverse?' + params, {
           headers: { 'User-Agent': 'URBAN2053/0.1 (' + contact + ')' },
           signal: AbortSignal.timeout(timeoutMs),
         });
         if (!response.ok) { await response.body?.cancel(); return null; }
-        const data = (await response.json()) as { address?: Record<string, unknown> } | null;
-        const label = placeLabel(data?.address);
-        if (label) await writeCache(directory, key, label);
-        return label;
+        const data = (await response.json()) as { display_name?: unknown; address?: Record<string, unknown> } | null;
+        const full = typeof data?.display_name === 'string' ? data.display_name.trim() : '';
+        const label = placeLabel(data?.address) || full;
+        if (!label) return null;
+        const result = { label, address: full || label };
+        await writeCache(directory, key, result);
+        return result;
       } catch { return null; }
     });
   };
-  return Object.assign(search, { reverse });
+  const reverse = async (lat: number, lon: number) => (await details(lat, lon))?.label ?? null;
+  return Object.assign(search, { reverse, details });
 }
 
 /** "Yer, mahalle/semt, ilçe, il" from a Nominatim address block, without street numbers. */

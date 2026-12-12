@@ -20,6 +20,9 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 ```
 
 ## Kayıtlar
+### 12 Ara · C5 · Tam adres (Codex, p2/c5-konum-detayi)
+- routes/geocode.ts ve services/nominatim.ts artık kısa label yanında Nominatim display_name değerini address olarak sunar. Eski kayıtlar kullanılmaz. P3 için docs/api.md güncellemesi gerekli.
+- services.test.ts önbellek testi eklendi. Ereğli canlı sorgusunda cadde adı bulunmadı, diğer alanlar doğrulandı.
 ### 12 Ara · C5 · Haritada yapı adı ve ilçe
 - **Yapan:** Codex, p2/c5-konum-detayi (p1/c3-konum-cubugu üzerine)
 - **Dosyalar:** services/nominatim.ts ve __tests__/services.test.ts. Yapı düzeyinde sorgu, ilçe için city desteği ve beş ondalıklı önbellek anahtarı.

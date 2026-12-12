@@ -18,6 +18,11 @@ export function createGeocodeRouter(geocode: Geocoder) {
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
       apiError(res, 400, 'INVALID_POINT', 'Geçerli bir enlem ve boylam gönderin.'); return;
     }
+    if (geocode.details) {
+      const result = await geocode.details(lat, lon).catch(() => null);
+      if (result) { res.json(result); return; }
+      apiError(res, 503, 'REVERSE_GEOCODE_UNAVAILABLE', 'Adres alınamadı. Lütfen tekrar deneyin.'); return;
+    }
     const label = typeof geocode.reverse === 'function' ? await geocode.reverse(lat, lon).catch(() => null) : null;
     if (!label) { apiError(res, 503, 'REVERSE_GEOCODE_UNAVAILABLE', 'Yer adı bulunamadı.'); return; }
     res.json({ label });

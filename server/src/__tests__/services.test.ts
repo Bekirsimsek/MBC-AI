@@ -83,6 +83,15 @@ describe('C5 external services (no external network)', () => {
     expect(String(fetcher.mock.calls[0]?.[0])).toContain('/reverse?');
     expect(await createGeocoder(undefined, vi.fn<typeof fetch>(), directory + '-none').reverse(1, 1)).toBeNull();
   });
+  it('keeps the full Nominatim address alongside the short label in cache', async () => {
+    const full = 'Uğurlu Cami, İnönü Caddesi, Kazancı Mahallesi, Ereğli, Konya, İç Anadolu Bölgesi, 42320, Türkiye';
+    const fetcher = vi.fn<typeof fetch>(async () => Response.json({ display_name: full,
+      address: { suburb: 'Kazancı Mahallesi', town: 'Ereğli', province: 'Konya' } }));
+    const geocode = createGeocoder(DEFAULT_APP_CONTACT, fetcher, directory);
+    expect(await geocode.reverse(37.51, 34.05)).toBe('Kazancı Mahallesi, Ereğli, Konya');
+    expect((await geocode.details(37.51, 34.05))?.address).toBe(full);
+    expect(fetcher).toHaveBeenCalledOnce();
+  });
   it('resolves distinct landmarks in the same neighbourhood without sharing their cache', async () => {
     const address = { suburb: 'Kazancı Mahallesi', town: 'Ereğli', province: 'Konya' };
     const fetcher = vi.fn<typeof fetch>()
