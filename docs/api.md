@@ -14,11 +14,12 @@ Bu dosya, endpoint uygulandıkça P2 tarafından örnek istek/yanıtlarla doldur
 | POST | `/api/analyses` | `{ location, mode, goal }` → `Analysis` | Kimlik üretir |
 | GET | `/api/analyses/:id` | `Analysis` |  |
 | PUT | `/api/analyses/:id/geometry` | `{ geometry, params, field_measurements[] }` → `{ measurements, warnings }` | Geçersiz geometri 422 + Türkçe mesaj |
-| POST | `/api/analyses/:id/photo` | multipart `photo` (JPEG/PNG, ≤ 8 MB) → `PhotoAnalysis` | AI hatasında 200 + `status: failed` |
+| POST | `/api/analyses/:id/photo` | multipart `photo` (JPEG/PNG, ≤ 8 MB) → `PhotoAnalysis` | AI hatasında 200 + `status: failed`. `width_estimates` (kaldırım ve yol, m) en düşük öncelikli ölçü olarak (`ai_observation`, "fotoğraftan tahmin, düşük güven") ölçülere eklenir |
 | PATCH | `/api/analyses/:id/observations` | `{ area_type?, obstacles_removed?, obstacles_added? }` | Kullanıcı düzeltmesi |
 | POST | `/api/analyses/:id/climate` | → `ClimateSummary` veya `null` + uyarı | Önbellek: koordinat 0,01°'ye yuvarlanır |
 | POST | `/api/analyses/:id/scenarios` | `{ goal, params }` → `{ plant_candidates, scenarios }` | Geometri yoksa 409 |
 | POST | `/api/analyses/:id/advice` | `{ place_label?, street_use_evidence? }` → `Advice` (`source: ai\|mock\|rules`, `comment_tr`, `recommendations_tr`, `fallback_reason_tr`) | Yalnız sokak. Sayılar motordan gelir; AI yanıtında rakam varsa reddedilir, anahtar yoksa etiketli kural özeti döner. Geometri yoksa 409, boş arazide 422 |
+| POST | `/api/map/road-width` | `{ street: LineString }` (≤ 1500 m) → `{ road: RoadWidthEstimate \| null, street: MapStreetFacts }` | OpenStreetMap (Overpass) bina izlerinden binadan binaya yol genişliği ve sokağın etiketleri (taşıt yolu, kaldırım). Çizgi başına tek istek, önbellekli, en fazla 1 istek/sn, tanımlayıcı User-Agent. Harita verisi yoksa 503 |
 | GET | `/api/catalog/plants`, `/api/catalog/interventions` | katalog JSON |  |
 | GET | `/api/demo/:name` | `Analysis` (`is_demo: true`) | Arayüzde "Kayıtlı demo" rozeti |
 | POST | `/api/analyses/:id/demo/:name` | gövdesiz → `Analysis` (`is_demo: true`), 201 | Yerel operatör işlemi; kimlik doğrulama yok, yalnız yerel ağda kullanın |

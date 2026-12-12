@@ -54,6 +54,9 @@ Bir görev `npm test` yeşil olmadan bitmiş sayılmaz.
    Bilinmeyen değer `null`'dır, asla `0` değildir.
 3. Metre, m², adet, kısıt ve senaryo hesapları yalnız `shared` içindeki deterministik fonksiyonlarla yapılır.
    Dil modeli çıktısından sayısal ölçü türetme; AI yanıt şemasına sayısal alan ekleme.
+   Tek istisna (proje sorumlusu kararı, 12 Aralık 2026): fotoğraf analizindeki `width_estimates` (kaldırım ve yol
+   genişliği, m). Bu değer "fotoğraftan tahmin, düşük güven" etiketiyle en düşük öncelikli ölçüdür (`ai_observation`);
+   harita ve kullanıcının girdiği değer her zaman önüne geçer.
 4. Bitki ölçüleri, mevzuat genişlikleri, maliyet, karbon, sıcaklık veya su etkisi için **değer uydurma**.
    Kaynak yoksa `null` bırak ve `TODO(kaynak)` yorumu ekle. Varsayılan genişlikler "prototip parametresi"dir, mevzuat değildir.
 5. Güven yüzdesi üretme; nitel `low | medium | high` kullan.

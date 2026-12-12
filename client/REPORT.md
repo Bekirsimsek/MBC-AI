@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 21:12 · Kaldırım · Enine çizim yerine haritadan genişlik
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** #9 / claude/project-thread-80djbf
+- **Ne yapıldı:** Sokak adımında yalnız sokak çizgisi çiziliyor. Yol ve kaldırım genişliği haritadan bulunup "Haritadan tahmin edildi" etiketiyle gösteriliyor; doğru değer elle yazılabiliyor. Enine çizim düğmeleri "Gelişmiş" seçeneğe taşındı. Fotoğraf yorumu genişlik tahminini de yazıyor.
+- **Değişen dosyalar:** DrawStep.tsx, map/DrawingMap.tsx, map/widthLookup.ts, api.ts, lib/photoCommentary.ts, PhotoStep.tsx, measurementFormat.ts, styles.css, testler
+- **Testler:** streetComment.test.tsx (+2); client 79/79
+- **Elle doğrulama:** Playwright: harita bulursa, bulamazsa, fotoğraflı ve fotoğrafsız
+- **Sözleşme etkisi:** yok
+- **Varsayımlar / bilinmeyenler:** —
+- **Açık işler / riskler:** —
+
 ### 12 Ara 20:56 · Kaldırım · Genişlik sormadan olması gerekeni söyle, AI yorumları
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** #8 / claude/project-thread-80djbf

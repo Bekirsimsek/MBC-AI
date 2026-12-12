@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { MapContainer, TileLayer, useMap } from 'react-leaflet';
+import { MapContainer, Polyline, TileLayer, useMap } from 'react-leaflet';
 import L, { type Layer, type LatLngLiteral, type Map as LeafletMap } from 'leaflet';
 import '@geoman-io/leaflet-geoman-free';
 import '@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css';
 import 'leaflet/dist/leaflet.css';
-import type { GeometryMode } from '@urban2053/shared';
+import type { GeometryMode, LineString } from '@urban2053/shared';
 import { createLayerId, type DrawRole, type DrawnGeometry } from './drawTools';
 
 type DrawingMapProps = {
@@ -13,6 +13,10 @@ type DrawingMapProps = {
   onLayersChange: (layers: DrawnGeometry[]) => void;
   /** Location chosen in the location step; the drawing map opens there. */
   center?: LatLngLiteral | null;
+  /** Corridor: also offer drawing the road and today's sidewalk across by hand (hard at map scale, so hidden by default). */
+  advanced?: boolean;
+  /** Corridor: building-to-building line estimated from the map, shown for orientation only. */
+  estimatedSection?: LineString | null;
 };
 
 const DEFAULT_CENTER: LatLngLiteral = { lat: 41.0082, lng: 28.9784 };
@@ -31,10 +35,10 @@ function styleForRole(layer: Layer, role: DrawRole) {
   if (role === 'corridor-road' && 'setStyle' in layer) (layer as L.Path).setStyle({ color: '#1d4ed8', dashArray: '6 6', weight: 4 });
 }
 
-type ControlsProps = { map: LeafletMap; mode: GeometryMode; pendingRole: React.MutableRefObject<DrawRole | null> };
+type ControlsProps = { map: LeafletMap; mode: GeometryMode; pendingRole: React.MutableRefObject<DrawRole | null>; advanced: boolean };
 
 // Rendered outside the map container so it never covers the zoom control and its clicks never reach the map.
-function Controls({ map, mode, pendingRole }: ControlsProps) {
+function Controls({ map, mode, pendingRole, advanced }: ControlsProps) {
   const startDraw = (role: DrawRole, shape: 'Line' | 'Polygon') => {
     pendingRole.current = role;
     map.pm.enableDraw(shape, { snappable: true });
@@ -42,9 +46,9 @@ function Controls({ map, mode, pendingRole }: ControlsProps) {
   return (
     <div className="drawing-controls" role="toolbar" aria-label="Çizim araçları">
       {mode === 'corridor' ? <>
-        <button type="button" onClick={() => startDraw('corridor-site', 'Line')}>1. Sokak boyunca çizgi çiz</button>
-        <button type="button" onClick={() => startDraw('corridor-road', 'Line')}>2. Yolu enine çiz (binadan binaya)</button>
-        <button type="button" onClick={() => startDraw('corridor-section', 'Line')}>3. Bugünkü kaldırımı enine çiz (isteğe bağlı)</button>
+        <button type="button" onClick={() => startDraw('corridor-site', 'Line')}>Sokak boyunca çizgi çiz</button>
+        {advanced && <button type="button" onClick={() => startDraw('corridor-road', 'Line')}>Yolu enine çiz (binadan binaya)</button>}
+        {advanced && <button type="button" onClick={() => startDraw('corridor-section', 'Line')}>Kaldırımı enine çiz</button>}
       </> : <>
         <button type="button" onClick={() => startDraw('polygon-site', 'Polygon')}>1. Alanın sınırını çiz</button>
         <button type="button" onClick={() => startDraw('polygon-protected', 'Polygon')}>2. Dokunulmayacak yeri çiz (isteğe bağlı)</button>
@@ -137,16 +141,17 @@ function CenterOnLocation({ center }: { center: LatLngLiteral | null }) {
   return null;
 }
 
-export function DrawingMap({ mode, layers, onLayersChange, center = null }: DrawingMapProps) {
+export function DrawingMap({ mode, layers, onLayersChange, center = null, advanced = false, estimatedSection = null }: DrawingMapProps) {
   const [map, setMap] = useState<LeafletMap | null>(null);
   const pendingRole = useRef<DrawRole | null>(null);
   return (
     <div className="drawing-map-block">
-      {map && <Controls map={map} mode={mode} pendingRole={pendingRole} />}
+      {map && <Controls map={map} mode={mode} pendingRole={pendingRole} advanced={advanced} />}
       <div className="drawing-map-wrapper">
         <MapContainer center={center ?? DEFAULT_CENTER} zoom={center ? SITE_ZOOM : DEFAULT_ZOOM} scrollWheelZoom className="drawing-map">
           <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="© OpenStreetMap contributors" />
           <CenterOnLocation center={center} />
+          {estimatedSection && <Polyline positions={estimatedSection.coordinates.map(([lon, lat]) => [lat, lon] as [number, number])} pathOptions={{ color: '#c2410c', dashArray: '3 6', weight: 3, interactive: false, pmIgnore: true } as L.PathOptions} />}
           <GeomanController layers={layers} onLayersChange={onLayersChange} pendingRole={pendingRole} onMapReady={setMap} />
         </MapContainer>
         <p className="map-note">Sınır kadastro parseli değildir.</p>

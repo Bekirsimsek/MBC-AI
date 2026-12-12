@@ -39,6 +39,7 @@ export * from './scenarios.js';
 export * from './suitability.js';
 export * from './sidewalkStandard.js';
 export * from './advice.js';
+export * from './roadWidth.js';
 export type { Result } from './result.js';
 
 

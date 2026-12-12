@@ -51,3 +51,21 @@ describe('sonuçtaki sokak yorumu', () => {
     expect(await getAdvice('a', {})).toBeNull();
   });
 });
+
+describe('genişlik tahminleri', () => {
+  it('shows the photo width estimate with its basis and low confidence', async () => {
+    const photo = { ...live(), width_estimates: { sidewalk_m: 2, road_m: 11.5, basis: 'Kapıya göre' } };
+    expect(photoCommentary(photo).paragraphs.join(' ')).toContain('Genişlik tahmini (fotoğraftan, düşük güven): kaldırım yaklaşık 2 m, yol binadan binaya yaklaşık 11,5 m. Neye göre: Kapıya göre.');
+  });
+
+  it('turns the map lookup into geometry extras only when it succeeded', async () => {
+    const { mapExtras } = await import('../map/widthLookup');
+    const { SIDEWALK_DERIVED_SOURCE } = await import('@urban2053/shared');
+    const section = { type: 'LineString' as const, coordinates: [[29, 41], [29, 41.0001]] as [number, number][] };
+    const road = { width_m: 11, section, samples_used: 5, samples_total: 6, min_m: 10, max_m: 12, certainty: 'high' as const };
+    const street = { street_name: null, carriageway_m: 6, sidewalk_m: 2.5, sidewalk_source: SIDEWALK_DERIVED_SOURCE, has_sidewalk: 'unknown' as const };
+    expect(mapExtras({ status: 'done', value: { road, street } })).toEqual({ estimated_road_section: section, map_sidewalk: { width_m: 2.5, from: 'derived' } });
+    expect(mapExtras({ status: 'done', value: { road: null, street: { ...street, sidewalk_m: null } } })).toEqual({});
+    expect(mapExtras({ status: 'failed', message: 'x' })).toEqual({});
+  });
+});

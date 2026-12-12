@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 21:12 · Kaldırım · Haritadan ve fotoğraftan genişlik
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** #9 / claude/project-thread-80djbf
+- **Ne yapıldı:** `estimateRoadWidth` OSM bina izlerinden binadan binaya yol genişliğini, `streetFactsFromMap` sokağın etiketlerinden taşıt yolu ve kaldırım genişliğini bulur. Ölçü motoru haritadan tahmini (`map`) ve fotoğraf tahminini (`ai_observation`) etiketli aday olarak kullanır; elle girilen değer hep kazanır. AI şemasına isteğe bağlı `width_estimates` eklendi (Bekir'in kararı; AGENTS.md §5.3'e istisna yazıldı).
+- **Değişen dosyalar:** shared/src/roadWidth.ts, aiSchema.ts, schemas.ts, measurements.ts, advice.ts, testler, AGENTS.md, docs/api.md
+- **Testler:** roadWidth.test.ts (10), aiSchema ve advice testlerine ekler; shared 176/176
+- **Elle doğrulama:** Playwright ile çizim adımı (harita yanıtı taklit edildi)
+- **Sözleşme etkisi:** S1'e geriye uyumlu ekler (`width_estimates`, `estimated_road_section`, `map_sidewalk`, `photo_widths`); CONTRACT_VERSION değişmedi
+- **Varsayımlar / bilinmeyenler:** Bina önündeki bahçeler yol genişliğine dahil olur; ekranda yazıyor.
+- **Açık işler / riskler:** Gerçek Overpass yanıtıyla bu ortamda denenemedi (host engelli).
+
 ### 12 Ara 20:56 · Kaldırım · Sokak türü tahmini, tablo kaynağı ve sokak yorumu
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** #8 / claude/project-thread-80djbf

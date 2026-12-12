@@ -11,6 +11,7 @@ import {
   mergeIntervals,
   validatePolygon,
 } from './geometry.js';
+import { SIDEWALK_DERIVED_SOURCE, SIDEWALK_TAG_SOURCE } from './roadWidth.js';
 import type { Result } from './result.js';
 import type {
   DesignParams,
@@ -89,6 +90,10 @@ const CORRIDOR_KEYS: readonly MeasurementKey[] = [
 
 const MAP_SOURCE = 'Harita çizimi (Turf.js, WGS84)';
 const MAP_UNCERTAINTY = 'çizim hassasiyetine bağlı';
+export const ESTIMATE_SOURCE = 'Haritadan tahmin edildi: OpenStreetMap bina izleri arası (binadan binaya)';
+export const PHOTO_SOURCE = 'Fotoğraftan yapay zekâ tahmini';
+const PHOTO_UNCERTAINTY = 'tek fotoğraftan kaba tahmin, düşük güven';
+const ESTIMATE_UNCERTAINTY = 'bina önünde bahçe veya avlu varsa gerçek yol daha dardır';
 const FIELD_SOURCE = 'Saha ölçümü (kullanıcı girişi)';
 
 /** One value for a measurement key from one source. */
@@ -289,6 +294,13 @@ function corridorMeasurements(
     if (sectionWidths.length > 0) {
       const value = key === 'sidewalk_width_min' ? Math.min(...sectionWidths) : Math.max(...sectionWidths);
       list.push({ method: 'map', value, source: `${MAP_SOURCE}, ${sectionWidths.length} enkesit`, uncertainty: MAP_UNCERTAINTY });
+    } else if (geometry.map_sidewalk) {
+      const derived = geometry.map_sidewalk.from === 'derived';
+      list.push({ method: 'map', value: geometry.map_sidewalk.width_m, source: derived ? SIDEWALK_DERIVED_SOURCE : SIDEWALK_TAG_SOURCE,
+        uncertainty: derived ? 'iki yandaki kaldırım eşit varsayıldı; bina önünde bahçe varsa gerçek kaldırım daha dardır' : 'gönüllülerin girdiği harita verisi' });
+    }
+    if (geometry.photo_widths?.sidewalk_m) {
+      list.push({ method: 'ai_observation', value: geometry.photo_widths.sidewalk_m, source: PHOTO_SOURCE, uncertainty: PHOTO_UNCERTAINTY });
     }
     if (list.length === 0) list.push({ method: 'map', value: null, source: 'Kaldırım genişliği ölçülmedi', uncertainty: null });
     return list;
@@ -350,6 +362,11 @@ function corridorMeasurements(
   const roadCandidates = fieldCandidates(field, 'road_width');
   if (roadWidths.length > 0) {
     roadCandidates.push({ method: 'map', value: Math.min(...roadWidths), source: `${MAP_SOURCE}, ${roadWidths.length} yol enkesiti (en dar)`, uncertainty: MAP_UNCERTAINTY });
+  } else if (geometry.estimated_road_section && lineLengthM(geometry.estimated_road_section) > 0) {
+    roadCandidates.push({ method: 'map', value: lineLengthM(geometry.estimated_road_section), source: ESTIMATE_SOURCE, uncertainty: ESTIMATE_UNCERTAINTY });
+  }
+  if (geometry.photo_widths?.road_m) {
+    roadCandidates.push({ method: 'ai_observation', value: geometry.photo_widths.road_m, source: PHOTO_SOURCE, uncertainty: PHOTO_UNCERTAINTY });
   }
   if (roadCandidates.length > 0) pushResolved(out, 'road_width', roadCandidates);
 

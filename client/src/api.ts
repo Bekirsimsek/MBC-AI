@@ -6,7 +6,7 @@ export type HealthResponse = {
   satellite_attribution?: string;
 };
 
-import type { Advice, AdviceRequest, Analysis, DesignParams, PlantRecord, StreetUse, FieldMeasurement, Goal, Location, Measurement, PhotoAnalysis, SiteGeometry, UserCorrections } from '@urban2053/shared';
+import type { Advice, AdviceRequest, Analysis, LineString, MapStreetFacts, RoadWidthEstimate, DesignParams, PlantRecord, StreetUse, FieldMeasurement, Goal, Location, Measurement, PhotoAnalysis, SiteGeometry, UserCorrections } from '@urban2053/shared';
 
 export type GeocodeResult = Pick<Location, 'label' | 'lat' | 'lon'>;
 
@@ -86,6 +86,14 @@ export async function streetInfo(lat: number, lon: number): Promise<StreetInfo |
   try {
     return await getJson<StreetInfo>(`/api/geocode/reverse?lat=${lat}&lon=${lon}&detail=street`);
   } catch { return null; }
+}
+
+export type StreetWidths = { road: RoadWidthEstimate | null; street: MapStreetFacts };
+
+/** Road and sidewalk widths read from OpenStreetMap along the drawn street line; the error message is shown as is. */
+export async function estimateStreetWidths(street: LineString): Promise<{ ok: true; value: StreetWidths } | { ok: false; message: string }> {
+  try { return { ok: true, value: await sendJson<StreetWidths>('/api/map/road-width', 'POST', { street }) }; }
+  catch (error) { return { ok: false, message: error instanceof Error ? error.message : 'Harita verisi alınamadı.' }; }
 }
 
 /** Street commentary for the results screen; the server falls back to labelled rules, so only a network error is null. */
