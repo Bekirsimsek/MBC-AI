@@ -79,12 +79,23 @@ export function App() {
     dispatch({ type: 'step', step: nextStep(state.step, state.mode) });
   }
 
+  /** Land scan → lot flow: the chosen parcel becomes the lot's location and a ready drawing. */
+  function inspectCell(cell: { center: { lat: number; lon: number }; bounds: { south: number; west: number; north: number; east: number } }) {
+    const b = cell.bounds;
+    setScanning(false);
+    dispatch({ type: 'mode', mode: 'polygon' });
+    dispatch({ type: 'location', location: { lat: cell.center.lat, lng: cell.center.lon } });
+    dispatch({ type: 'draftSite', site: { type: 'Polygon', coordinates: [[[b.west, b.south], [b.east, b.south], [b.east, b.north], [b.west, b.north], [b.west, b.south]]] } });
+    dispatch({ type: 'step', step: 0 });
+    window.scrollTo?.({ top: 0, behavior: 'smooth' });
+  }
+
   const primaryLabel = state.loading ? 'Bekleyin…' : state.step === 3 ? (state.mode === 'polygon' ? 'Planı oluştur' : 'Seçenekleri hazırla') : 'İleri';
   return <div className="app-shell">
     <header className="app-header">
       <div className="app-header-inner">
         <div className="brand"><span className="brand-mark" aria-hidden="true">◆</span><div><h1>URBAN2053</h1><p className="tagline">Sürdürülebilir sokak ve kent tasarımı için yapay zekâ destekli karar destek sistemi</p></div></div>
-        <span className="contract-version">Prototip · sözleşme v{CONTRACT_VERSION}</span>
+        <span className="contract-version" title={`Sözleşme sürümü ${CONTRACT_VERSION}`}>Prototip</span>
       </div>
     </header>
     <main className="app-main">
@@ -93,10 +104,10 @@ export function App() {
       {state.analysis && state.step < 4 && <p className="climate-status" role="status"><span className={`climate-dot ${state.climate}`} aria-hidden="true" />{CLIMATE_STATUS_TR[state.climate]}</p>}
       <div className="step-card">
         {state.step === 0 && <section className="wizard-step">
-          <p className="product-intro">URBAN2053, mevcut şehir dokusunu yapay zekâ ile analiz eden; iklim, erişilebilirlik ve fiziksel kısıtları birlikte değerlendirerek sürdürülebilir sokak tasarımları üreten, alternatifleri karşılaştıran ve geleceğin şehirlerini görselleştiren bir karar destek sistemidir.</p>
+          <p className="product-intro">URBAN2053, mevcut şehir dokusunu yapay zekâ ile analiz eden; iklim, erişilebilirlik ve fiziksel kısıtları birlikte değerlendirerek sürdürülebilir sokak ve boş arazi tasarımları üreten, tarıma ve ağaçlandırmaya uygun arazileri tarayan, alternatifleri karşılaştıran ve geleceğin şehirlerini şematik planlarla görselleştiren bir karar destek sistemidir.</p>
           <fieldset className="choice-group mode-choice"><legend><h2>Ne yapmak istiyorsunuz?</h2></legend><div className="choice-grid">{MODE_OPTIONS.map((option) => <label key={option.value} className={`choice-card big${!scanning && state.mode === option.value ? ' selected' : ''}`}><input type="radio" name="analysis-mode" value={option.value} checked={!scanning && state.mode === option.value} onChange={() => { setScanning(false); dispatch({ type: 'mode', mode: option.value }); }} /><span className="choice-title">{option.title}</span><span className="choice-text">{option.text}</span></label>)}<label className={`choice-card big${scanning ? ' selected' : ''}`}><input type="radio" name="analysis-mode" value="scan" checked={scanning} onChange={() => setScanning(true)} /><span className="choice-title">{SCAN_OPTION.title}</span><span className="choice-text">{SCAN_OPTION.text}</span></label></div></fieldset>
-          {scanning ? <Suspense fallback={<p role="status" className="loading-note">Tarama ekranı açılıyor…</p>}><LandScanView /></Suspense> : <LocationStep selectedPosition={state.location} onPositionSelect={(position) => dispatch({ type: 'location', location: position })} onStreetInfo={(info) => dispatch({ type: 'streetGuess', use: info?.street_use ?? null, evidence: info?.street_use_evidence ?? null, label: info?.label ?? null })} />}</section>}
-        {state.step === 1 && state.analysis && <DrawStep key={state.analysis.id} analysisId={state.analysis.id} initialMode={state.mode} lockedMode center={state.location} savedGeometry={state.analysis.geometry} savedMeasurements={state.analysis.measurements} onModeChange={(mode) => dispatch({ type: 'mode', mode })} onSaved={() => { void refresh(state.analysis!.id); }} streetUse={state.params.street_use} />}
+          {scanning ? <Suspense fallback={<p role="status" className="loading-note">Tarama ekranı açılıyor…</p>}><LandScanView onInspectCell={inspectCell} /></Suspense> : <LocationStep selectedPosition={state.location} onPositionSelect={(position) => dispatch({ type: 'location', location: position })} onStreetInfo={(info) => dispatch({ type: 'streetGuess', use: info?.street_use ?? null, evidence: info?.street_use_evidence ?? null, label: info?.label ?? null })} />}</section>}
+        {state.step === 1 && state.analysis && <DrawStep key={state.analysis.id} draftSite={state.draftSite} analysisId={state.analysis.id} initialMode={state.mode} lockedMode center={state.location} savedGeometry={state.analysis.geometry} savedMeasurements={state.analysis.measurements} onModeChange={(mode) => dispatch({ type: 'mode', mode })} onSaved={() => { void refresh(state.analysis!.id); }} streetUse={state.params.street_use} />}
         {state.step === 2 && state.analysis && <PhotoStep analysis={state.analysis} onAnalysisChange={(analysis) => dispatch({ type: 'analysis', analysis })} />}
         {state.step === 3 && <PreferencesStep mode={state.mode} goal={state.goal} params={state.params} onGoalChange={(goal) => dispatch({ type: 'goal', goal })} onParamsChange={(params) => dispatch({ type: 'params', params })} onValidityChange={(valid) => dispatch({ type: 'prefsValid', valid })} suitability={suitability} measurements={state.analysis?.measurements ?? []} streetUseSource={state.streetUseSource} streetUseEvidence={state.streetUseEvidence} onStreetUseChange={(use) => dispatch({ type: 'streetUse', use, roadWidth: state.analysis?.measurements.find((m) => m.key === 'road_width')?.value ?? null })} />}
         {state.step === 4 && state.analysis && <ResultsStep analysis={state.analysis} placeLabel={state.placeLabel} streetLabel={state.streetLabel} streetUseEvidence={state.streetUseSource === 'guess' ? state.streetUseEvidence : null} />}

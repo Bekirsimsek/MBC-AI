@@ -16,7 +16,7 @@ describe('App skeleton', () => {
     const html = renderToString(<App />);
     expect(html).toContain('URBAN2053');
     expect(html).toContain('karar destek sistemi');
-    expect(html).toContain('alternatifleri karşılaştıran ve geleceğin şehirlerini görselleştiren bir karar destek sistemidir.');
+    expect(html).toContain('alternatifleri karşılaştıran ve geleceğin şehirlerini şematik planlarla görselleştiren bir karar destek sistemidir.');
   });
 
   it('starts with two separate sections: lot greening and street landscape design', () => {

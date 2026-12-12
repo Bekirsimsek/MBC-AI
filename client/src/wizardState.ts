@@ -1,4 +1,4 @@
-import { DESIGN_PARAM_DEFAULTS, regulationParams, type StreetUse, type Analysis, type DesignParams, type GeometryMode, type Goal } from '@urban2053/shared';
+import { DESIGN_PARAM_DEFAULTS, regulationParams, type StreetUse, type Analysis, type DesignParams, type GeometryMode, type Goal, type Polygon } from '@urban2053/shared';
 import type { LatLngLiteral } from 'leaflet';
 
 export type Step = 0 | 1 | 2 | 3 | 4;
@@ -12,6 +12,8 @@ export type WizardState = {
   streetUseEvidence: string | null;
   /** Street and neighbourhood of the picked point, from the map. */
   streetLabel: string | null;
+  /** Lot flow: a parcel handed over from the land scan, drawn for the user on the drawing step until saved. */
+  draftSite: Polygon | null;
 };
 export type WizardAction =
   | { type: 'location'; location: LatLngLiteral } | { type: 'mode'; mode: GeometryMode }
@@ -21,7 +23,8 @@ export type WizardAction =
   | { type: 'loading'; loading: boolean } | { type: 'error'; error: string | null }
   | { type: 'place'; label: string | null }
   | { type: 'streetGuess'; use: StreetUse | null; evidence: string | null; label?: string | null }
-  | { type: 'streetUse'; use: StreetUse; roadWidth: number | null };
+  | { type: 'streetUse'; use: StreetUse; roadWidth: number | null }
+  | { type: 'draftSite'; site: Polygon | null };
 
 export const STEP_LABELS = ['Konum', 'Çizim', 'Fotoğraf', 'Tercihler', 'Sonuç'] as const;
 
@@ -62,12 +65,13 @@ export function paramsForMode(mode: GeometryMode, params: DesignParams): DesignP
 export const initialWizardState: WizardState = {
   step: 0, location: null, mode: 'polygon', goal: 'balanced', params: { ...DESIGN_PARAM_DEFAULTS, ...regulationParams('residential', null) },
   analysis: null, climate: 'idle', prefsValid: true, loading: false, error: null, placeLabel: null,
-  streetUseSource: null, streetUseEvidence: null, streetLabel: null,
+  streetUseSource: null, streetUseEvidence: null, streetLabel: null, draftSite: null,
 };
 
 export function wizardReducer(state: WizardState, action: WizardAction): WizardState {
   switch (action.type) {
-    case 'location': return { ...state, location: action.location, placeLabel: null, streetLabel: null, error: null, ...(state.streetUseSource === 'guess' ? { streetUseSource: null, streetUseEvidence: null } : {}) };
+    case 'draftSite': return { ...state, draftSite: action.site };
+    case 'location': return { ...state, location: action.location, placeLabel: null, streetLabel: null, error: null, draftSite: null, ...(state.streetUseSource === 'guess' ? { streetUseSource: null, streetUseEvidence: null } : {}) };
     case 'streetGuess': {
       state = { ...state, streetLabel: action.label ?? null };
       // The user's own choice always wins over a guess from the map.

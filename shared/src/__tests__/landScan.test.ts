@@ -102,6 +102,9 @@ describe('classifying a cell', () => {
   it('excludes water, built-up land and existing forest first', () => {
     expect(classifyCell({ ...base, water_share: 0.6 })).toMatchObject({ class: 'unsuitable', reasons_tr: [expect.stringContaining('su yüzeyi')] });
     expect(classifyCell({ ...base, built_share: 0.5 })).toMatchObject({ class: 'unsuitable', reasons_tr: [expect.stringContaining('yapılaşmış')] });
+    // A cell that is 40 % built is not offered for a field or a grove; 20 % still is, with a note.
+    expect(classifyCell({ ...base, built_share: 0.4 })).toMatchObject({ class: 'unsuitable', reasons_tr: [expect.stringContaining('bütünlüklü açık alan kalmıyor')] });
+    expect(classifyCell({ ...base, built_share: 0.2 }).class).not.toBe('unsuitable');
     expect(classifyCell({ ...base, forest_share: 0.8 })).toMatchObject({ class: 'unsuitable', existing: 'forest', reasons_tr: [expect.stringContaining('korunmalı')] });
   });
 

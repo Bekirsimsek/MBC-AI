@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 00:09 · Arazi taraması: yapılaşmış parça eşiği
+- **Yapan:** Bekir (+ Claude Code)
+- **PR/branch:** claude/project-thread-80djbf
+- **Ne yapıldı:** `BUILT_LIMIT_SHARE = 0.3` (prototip parametresi): bir hücrenin en az yüzde 30'u yapılaşmışsa tarım veya ağaçlandırmaya uygun sayılmaz; gerekçe ve "Boş arazi yeşillendirme" yönlendirmesi yazılır. Eşik "Veri kaynakları ve eşikler" tablosunda.
+- **Değişen dosyalar:** shared/src/landScan.ts, shared/src/__tests__/landScan.test.ts
+- **Testler:** landScan.test.ts (+2 beklenti); shared 232/232
+- **Elle doğrulama:** Tarama akışı, taklit OSM ve yükseklik verisiyle
+- **Sözleşme etkisi:** yok
+- **Varsayımlar:** Eşik prototip parametresidir, mevzuat değildir.
+- **Açık işler:** —
+
 ### 12 Ara 23:40 · Ek iş · Uygun arazi taraması çekirdeği
 - **Yapan:** Bekir (+ Claude Code)
 - **PR/branch:** claude/project-thread-gd4qkj

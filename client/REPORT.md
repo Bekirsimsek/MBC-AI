@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 00:09 · Son kullanıcı testi 2: tarama ve sonuç iyileştirmeleri
+- **Yapan:** Bekir (+ Claude Code)
+- **PR/branch:** claude/project-thread-80djbf
+- **Ne yapıldı:** "Ekrandaki alanı seç" geniş görünümü ortadaki 2 km × 2 km'ye kırpar. Taranan parça "Bu parçayı boş arazi olarak incele" ile boş arazi akışına çizilmiş olarak aktarılır. Tarama haritasına uydu katmanı ve tarama sonucuna Yazdır / PDF eklendi. Mobilde arama düğmesi taşmıyor. Yazdırmada kart ve planlar sayfa arasında bölünmüyor. Boş tasarım kartı gizlendi; uzun bitki listesinde ilk 6 kart gösterilir, kalanı katlanır. Sonuç sayfasına "Bu sayfada" bağlantıları eklendi. Başlıkta yalnız "Prototip"; tanıtım metni üç bölümü anlatır.
+- **Değişen dosyalar:** client/src/App.tsx, wizardState.ts, DrawStep.tsx, ResultsStep.tsx, landScan/LandScanView.tsx, landScan/ScanMap.tsx, landScan/scanView.ts, results/PageNav.tsx (yeni), results/PlantList.tsx, results/StreetDesignTable.tsx, styles.css, testler
+- **Testler:** landScan.test.tsx (+2), wizard.test.ts (+1), results.test.tsx ve App.test.tsx güncellendi; client 103/103
+- **Elle doğrulama:** Playwright: tarama → parça aktarma → çizim kaydı; masaüstü ve iPhone 13; sokak sonucunun PDF çıktısı
+- **Sözleşme etkisi:** yok
+- **Varsayımlar:** Maliyet ve karbon eklenmedi: kaynaklı değer yok (AGENTS.md §5.4).
+- **Açık işler:** —
+
 ### 12 Ara 23:40 · Ek iş · Uygun arazi taraması (3. bölüm)
 - **Yapan:** Bekir (+ Claude Code)
 - **PR/branch:** claude/project-thread-gd4qkj
