@@ -14,7 +14,7 @@ export function App() {
       <p>Önce alanı anla, sonra ölç, kısıtları kontrol et, en son tasarla.</p>
       <p>Arayüz iskeleti hazır (sözleşme sürümü {CONTRACT_VERSION}).</p>
       <LocationStep selectedPosition={selectedPosition} onPositionSelect={setSelectedPosition} />
-      <DrawStep />
+      <DrawStep center={selectedPosition} />
     </main>
   );
 }
