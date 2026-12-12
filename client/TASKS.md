@@ -26,7 +26,7 @@ Her görev tek bir branch ve tek bir PR'dır. Bitince kutuyu işaretle ve `REPOR
 - **Kabul ölçütü:** çizim düzenlenip silinebilir; geçersiz çokgende kaydet düğmesi Türkçe hata gösterir.
 - **Bitti sayılması için:** testler yeşil, diff okundu, `REPORT.md` kaydı var, PR başka parçadan biri tarafından incelendi.
 
-### [ ] C8 · Sihirbaz ve API bağlantısı
+### [x] C8 · Sihirbaz ve API bağlantısı
 
 - **Faz / hedef:** F2 · 19:30–23:30 — kontrol: G1
 - **Bağımlılık:** C3, C4, C5 (yoksa fixture)

@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 17:20 · C8 · Sihirbaz ve API bağlantısı
+- **Yapan:** Codex
+- **PR / branch:** — / p1/c8-sihirbaz
+- **Ne yapıldı:** `useReducer` tabanlı beş adımlı akış (Konum, Çizim, Fotoğraf, Tercihler, Sonuç) eklendi. C5 analiz oluşturma, geometri kaydı, fotoğraf yükleme/küçültme, AI düzeltmeleri ve tercihlerden senaryo üretimi API’ye bağlandı; AI hatasında kullanıcı akışa devam edebiliyor.
+- **Değişen dosyalar:** `client/src/App.tsx`, `client/src/api.ts`, `client/src/DrawStep.tsx`, `client/src/PhotoStep.tsx`, `client/src/PreferencesStep.tsx`, `client/src/lib/imageResize.ts`, `client/src/styles.css`
+- **Testler:** Tüm repo testleri 179/179, typecheck ve production build geçti.
+- **Elle doğrulama:** Yerel tarayıcıda beş adım, Konum haritası, analiz türü ve Türkçe ileri/geri kontrolleri görüldü; backend çalışmadığı için gerçek API akışı ayrıca koşulamadı.
+- **Sözleşme etkisi:** yok
+- **Varsayımlar / bilinmeyenler:** Analiz modu Konum adımında seçiliyor ve Çizim adımında kilitli tutuluyor; böylece oluşturulmuş analiz ile geometri modu uyuşmazlığı oluşmuyor. Fotoğrafın ham bytes verisi istemcide küçültülüp JPEG olarak gönderiliyor, sunucuda saklanmıyor.
+- **Açık işler / riskler:** C9 sonuç ekranı mevcut geçiş ekranını ayrıntılı ölçüm/iklim/senaryo görselleştirmeleriyle değiştirecek.
+
 ### 12 Ara 16:55 · C4 · İnceleme düzeltmeleri
 - **Yapan:** Claude Code (entegrasyon incelemesi, Bekir'in isteğiyle)
 - **PR / branch:** — / p1/c4-cizim

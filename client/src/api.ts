@@ -5,7 +5,7 @@ export type HealthResponse = {
   satellite_attribution?: string;
 };
 
-import type { DesignParams, FieldMeasurement, Location, Measurement, SiteGeometry } from '@urban2053/shared';
+import type { Analysis, DesignParams, FieldMeasurement, Goal, Location, Measurement, PhotoAnalysis, SiteGeometry, UserCorrections } from '@urban2053/shared';
 
 export type GeocodeResult = Pick<Location, 'label' | 'lat' | 'lon'>;
 
@@ -37,12 +37,64 @@ async function getJson<T>(url: string): Promise<T> {
   return body as T;
 }
 
+async function sendJson<T>(url: string, method: string, body: unknown): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error('Sunucuya ulaşılamadı. Lütfen sunucunun çalıştığını kontrol edip tekrar deneyin.');
+  }
+  let payload: unknown;
+  try { payload = await response.json(); } catch { throw new Error('Sunucudan geçerli bir yanıt alınamadı.'); }
+  if (!response.ok) {
+    const errorBody = payload as { error?: { message_tr?: string } };
+    throw new Error(errorBody.error?.message_tr || 'İstek başarısız oldu.');
+  }
+  return payload as T;
+}
+
 export function getHealth(): Promise<HealthResponse> {
   return getJson<HealthResponse>('/api/health');
 }
 
 export function geocode(query: string): Promise<GeocodeResult[]> {
   return getJson<GeocodeResult[]>(`/api/geocode?q=${encodeURIComponent(query)}`);
+}
+
+export function createAnalysis(input: Pick<Analysis, 'location' | 'mode' | 'goal'>): Promise<Analysis> {
+  return sendJson<Analysis>('/api/analyses', 'POST', input);
+}
+
+export function getAnalysis(id: string): Promise<Analysis> {
+  return getJson<Analysis>(`/api/analyses/${encodeURIComponent(id)}`);
+}
+
+export async function uploadPhoto(id: string, file: Blob): Promise<PhotoAnalysis> {
+  let response: Response;
+  const form = new FormData();
+  form.append('photo', file, 'urban2053.jpg');
+  try { response = await fetch(`/api/analyses/${encodeURIComponent(id)}/photo`, { method: 'POST', body: form }); }
+  catch { throw new Error('Sunucuya ulaşılamadı. Lütfen sunucunun çalıştığını kontrol edip tekrar deneyin.'); }
+  let payload: unknown;
+  try { payload = await response.json(); } catch { throw new Error('Sunucudan geçerli bir yanıt alınamadı.'); }
+  if (!response.ok) {
+    const errorBody = payload as { error?: { message_tr?: string } };
+    throw new Error(errorBody.error?.message_tr || 'Fotoğraf yüklenemedi.');
+  }
+  return payload as PhotoAnalysis;
+}
+
+export function updateObservations(id: string, corrections: Partial<UserCorrections>): Promise<Analysis> {
+  return sendJson<Analysis>(`/api/analyses/${encodeURIComponent(id)}/observations`, 'PATCH', corrections);
+}
+
+export type ScenarioResponse = Pick<Analysis, 'plant_candidates' | 'scenarios'>;
+export function saveScenarios(id: string, goal: Goal, params: DesignParams): Promise<ScenarioResponse> {
+  return sendJson<ScenarioResponse>(`/api/analyses/${encodeURIComponent(id)}/scenarios`, 'POST', { goal, params });
 }
 
 export type GeometryUpdate = {

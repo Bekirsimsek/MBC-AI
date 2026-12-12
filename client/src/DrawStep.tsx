@@ -10,14 +10,16 @@ type DrawStepProps = {
   analysisId?: string | null;
   initialMode?: GeometryMode;
   center?: LatLngLiteral | null;
-  onSaved?: (measurements: Measurement[], warnings: string[]) => void;
+  onSaved?: (measurements: Measurement[], warnings: string[], geometry: ReturnType<typeof geometryForMode>['geometry']) => void;
+  onModeChange?: (mode: GeometryMode) => void;
+  lockedMode?: boolean;
 };
 
 /** Empty input is NaN (unknown), never 0. */
 const parseNumberInput = (value: string): number => (value.trim() === '' ? Number.NaN : Number(value));
 const numberInputValue = (value: number): string | number => (Number.isFinite(value) ? value : '');
 
-export function DrawStep({ analysisId = null, initialMode = 'polygon', center = null, onSaved }: DrawStepProps) {
+export function DrawStep({ analysisId = null, initialMode = 'polygon', center = null, onSaved, onModeChange, lockedMode = false }: DrawStepProps) {
   const [mode, setMode] = useState<GeometryMode>(initialMode);
   const [layers, setLayers] = useState<DrawnGeometry[]>([]);
   const [obstacles, setObstacles] = useState<ObstacleDraft[]>([]);
@@ -43,6 +45,7 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
     setLayers([]);
     setError(null);
     setSaved(false);
+    onModeChange?.(nextMode);
   }
 
   function updateFieldMeasurement(key: FieldMeasurement['key'], value: string) {
@@ -77,7 +80,7 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
         field_measurements: fieldMeasurements,
       });
       setSaved(true);
-      onSaved?.(result.measurements, result.warnings);
+      onSaved?.(result.measurements, result.warnings, geometryResult.geometry);
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Geometri kaydedilemedi.');
     } finally {
@@ -88,10 +91,10 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
   return (
     <section aria-labelledby="draw-heading" className="draw-step">
       <h2 id="draw-heading">Çizim</h2>
-      <div className="mode-switch" role="group" aria-label="Geometri modu">
+      {!lockedMode && <div className="mode-switch" role="group" aria-label="Geometri modu">
         <button type="button" aria-pressed={mode === 'corridor'} onClick={() => changeMode('corridor')}>Koridor</button>
         <button type="button" aria-pressed={mode === 'polygon'} onClick={() => changeMode('polygon')}>Çokgen</button>
-      </div>
+      </div>}
       <p>Çizimleri düzenlemek veya silmek için harita araçlarını kullanın.</p>
       <DrawingMap mode={mode} layers={layers} onLayersChange={setLayers} center={center} />
 
