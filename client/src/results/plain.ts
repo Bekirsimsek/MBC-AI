@@ -134,7 +134,17 @@ export function plainReasons(reasons: string[]): string[] {
     return reason
       .replace(/Aday şerit/g, 'Yeşil şerit').replace(/aday şerit/g, 'yeşil şerit')
       .replace(/Aday alan/g, 'Kullanılabilir alan').replace(/aday alan/g, 'kullanılabilir alan')
+      .replace('Bu kesitte yaya geçişini ve tamponu koruyarak bitkilendirme alanı yok.', 'Yürüme alanı ve güvenlik payı ayrıldıktan sonra bitkiye yer kalmıyor.')
       .replace(/Korunan alan/g, 'Dokunulmayacak alan').replace(/sahayı/g, 'alanı').replace(/sahanın/g, 'alanın');
   });
   return [...new Set(out)];
+}
+
+/** Measurement notes in plain words: the engine's "upper bound" note becomes what the widest part would allow. */
+export function plainNote(note: string, unit: string, value: number | null = null): string | null {
+  const upper = /^Üst sınır \(en geniş ölçüyle\): ([\d,.]+) m; senaryoda kullanılmaz$/.exec(note);
+  if (upper && (value === null || Number(upper[1]!.replace(',', '.')) <= value + 1e-9)) return null;
+  if (upper && unit === 'm2') return null;
+  if (upper) return `Kaldırımın en geniş yerinde bu genişlik ${upper[1]} m olur; güvenli tarafta kalmak için en dar yer kullanıldı.`;
+  return note;
 }

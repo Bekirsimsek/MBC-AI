@@ -1,6 +1,6 @@
 import { landUsePlants, type Analysis } from '@urban2053/shared';
 import { firstValid } from './explain';
-import { plantFacts, plantWarning, startChecklist } from './plain';
+import { plainReasons, plantFacts, plantWarning, startChecklist } from './plain';
 
 /** Simple lot result: what can be planted (with concrete facts), why a plan failed, and what to do first. */
 export function LandUsePlan({ analysis }: { analysis: Analysis }) {
@@ -15,7 +15,7 @@ export function LandUsePlan({ analysis }: { analysis: Analysis }) {
   return <>
     {!valid && scenario && scenario.invalid_reasons.length > 0 && <section className="result-card" aria-labelledby="why-heading">
       <h3 id="why-heading">Neden olmadı?</h3>
-      <ul className="plain-list">{scenario.invalid_reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+      <ul className="plain-list">{plainReasons(scenario.invalid_reasons).map((reason) => <li key={reason}>{reason}</li>)}</ul>
     </section>}
     {plants.length > 0 && <section className="result-card" aria-labelledby="trees-heading">
       <h3 id="trees-heading">{heading}</h3>

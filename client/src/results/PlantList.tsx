@@ -1,21 +1,26 @@
-import type { PlantCandidate } from '@urban2053/shared';
-import { FIT_TR } from './format';
+import type { Analysis, PlantCandidate } from '@urban2053/shared';
+import { plantFacts, plantWarning } from './plain';
 
-function PlantItem({ plant }: { plant: PlantCandidate }) {
-  return <li><strong>{plant.name_tr}</strong> <span className={`status-badge fit-${plant.fit}`}>{FIT_TR[plant.fit]}</span>
-    {plant.count !== null && <small>Yaklaşık adet: {plant.count}</small>}
-    {plant.reasons.length > 0 && <small>{plant.reasons.join(' ')}</small>}
+function PlantItem({ plant, analysis }: { plant: PlantCandidate; analysis: Pick<Analysis, 'climate' | 'params'> }) {
+  const warning = plantWarning(plant, analysis);
+  return <li>
+    <span className="tree-name">{plant.name_tr}</span>
+    {plant.fit === 'suitable' && <span className="status-badge fit-suitable">Bu iklime uygun</span>}
+    <ul className="fact-chips">{plantFacts(plant).map((fact) => <li key={fact}>{fact}</li>)}</ul>
+    {warning && <small className="plant-warning"><span aria-hidden="true">⚠ </span>{warning}</small>}
+    {plant.allergen_note && <small className="plant-note">{plant.allergen_note}</small>}
   </li>;
 }
 
-export function PlantList({ plants }: { plants: PlantCandidate[] }) {
+/** Plants in plain words: sun, water and care chips; only real warnings; ruled-out plants apart with the reason. */
+export function PlantList({ plants, analysis, heading = 'Önerilen bitkiler' }: { plants: PlantCandidate[]; analysis: Pick<Analysis, 'climate' | 'params'>; heading?: string }) {
   const usable = plants.filter((plant) => plant.fit !== 'excluded');
   const excluded = plants.filter((plant) => plant.fit === 'excluded');
   return <section aria-labelledby="plants-heading" className="result-card">
-    <h3 id="plants-heading">Bitki grubu önerileri</h3>
-    {plants.length === 0 ? <p>Bitki önerisi yok; senaryolar oluşturulduğunda katalogdan filtrelenir.</p> : <>
-      {usable.length > 0 ? <ul className="plant-list">{usable.map((plant) => <PlantItem key={plant.id} plant={plant} />)}</ul> : <p>Bu koşullara uygun bitki grubu bulunamadı.</p>}
-      {excluded.length > 0 && <details><summary>Hariç tutulan bitki grupları ({excluded.length})</summary><ul className="plant-list">{excluded.map((plant) => <PlantItem key={plant.id} plant={plant} />)}</ul></details>}
+    <h3 id="plants-heading">{heading}</h3>
+    {plants.length === 0 ? <p>Henüz bitki önerisi yok; seçenekler hazırlanınca burada görünür.</p> : <>
+      {usable.length > 0 ? <ul className="tree-list">{usable.map((plant) => <PlantItem key={plant.id} plant={plant} analysis={analysis} />)}</ul> : <p>Katalogdaki bitkilerin hiçbiri bu yere uymadı.</p>}
+      {excluded.length > 0 && <details><summary>Bu yere uymayan bitkiler ({excluded.length})</summary><ul className="plain-list">{excluded.map((plant) => <li key={plant.id}><strong>{plant.name_tr}:</strong> {plant.reasons[0] ?? 'Bu yerin koşullarına uymuyor.'}</li>)}</ul></details>}
     </>}
   </section>;
 }

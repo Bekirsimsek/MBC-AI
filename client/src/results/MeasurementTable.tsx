@@ -1,3 +1,4 @@
+import { plainNote } from './plain';
 import { METHOD_LABEL_TR, type Measurement } from '@urban2053/shared';
 import { HOW_FOUND_TR, MEASUREMENT_LABEL_TR } from '../measurementFormat';
 import { UNIT_TR, displayValue } from './format';
@@ -14,7 +15,7 @@ export function MeasurementTable({ measurements }: { measurements: Measurement[]
           <td>{displayValue(item.value, UNIT_TR[item.unit])}</td>
           <td>{HOW_FOUND_TR[item.method]} <span className="sr-only">({METHOD_LABEL_TR[item.method]})</span>
             {item.conflict_with.length > 0 && <span className="status-badge">{item.conflict_with.map((method) => HOW_FOUND_TR[method]).join(', ')} değerden belirgin farklı; sahada tekrar ölçün</span>}
-            {item.uncertainty && <small>Not: {item.uncertainty}</small>}
+            {item.uncertainty && plainNote(item.uncertainty, item.unit, item.unit === 'm' ? item.value : null) && <small>Not: {plainNote(item.uncertainty, item.unit, item.unit === 'm' ? item.value : null)}</small>}
           </td>
         </tr>)}</tbody>
       </table>

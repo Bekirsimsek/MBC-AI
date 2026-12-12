@@ -2,6 +2,36 @@ import { cacheDirectory, cacheKey, readCache, writeCache } from './cache.js';
 import { LocationSchema, type Location } from '@urban2053/shared';
 
 const resultSchema = LocationSchema.array();
+
+const ABBREVIATIONS: [RegExp, string][] = [
+  [/(^|[\s,])(cd|cad|cadd)\.?(?=$|[\s,])/giu, '$1Cadde'],
+  [/(^|[\s,])(sk|sok|sokak)\.?(?=$|[\s,])/giu, '$1Sokak'],
+  [/(^|[\s,])(mah|mh|mahalle)\.?(?=$|[\s,])/giu, '$1Mahallesi'],
+  [/(^|[\s,])(blv|bulv)\.?(?=$|[\s,])/giu, '$1Bulvarı'],
+];
+
+/** Turkish address clean-up before the search: "917.cadde" → "917. Cadde", "yeşilevler mah." → "yeşilevler Mahallesi". */
+export function normalizeAddressQuery(query: string): string {
+  let q = query.trim().replace(/\s+/g, ' ');
+  q = q.replace(/(\d+)\s*\.\s*(?=\p{L})/gu, '$1. ');
+  for (const [pattern, full] of ABBREVIATIONS) q = q.replace(pattern, full);
+  return q.replace(/(\d+\.) (cadde|sokak|bulvarı|sokağı)/giu, (_m, n: string, word: string) => `${n} ${word[0]!.toLocaleUpperCase('tr')}${word.slice(1)}`);
+}
+
+/** Numbers of numbered streets in the query ("917. Cadde" → ["917"]). */
+export function numberedStreets(query: string): string[] {
+  return [...normalizeAddressQuery(query).matchAll(/(\d+)\. (?:Cadde|Sokak|Bulvarı|Sokağı)/gu)].map((m) => m[1]!);
+}
+
+/**
+ * Keeps only results that contain every numbered street the user typed. Nominatim otherwise returns
+ * nearby streets with other numbers (521. Cadde for 917. Cadde); an empty list is more honest.
+ */
+export function filterExactStreets(query: string, results: Location[]): Location[] {
+  const numbers = numberedStreets(query);
+  if (numbers.length === 0) return results;
+  return results.filter((r) => numbers.every((n) => new RegExp(`(^|\\D)${n}\\. `).test(r.label ?? '')));
+}
 export type Geocoder = ((query: string) => Promise<Location[] | null>) & { reverse?: (lat: number, lon: number) => Promise<string | null> };
 
 export function createGeocoder(contact: string | undefined, fetcher: typeof fetch = fetch, directory = cacheDirectory, timeoutMs = 10_000) {
@@ -18,8 +48,9 @@ export function createGeocoder(contact: string | undefined, fetcher: typeof fetc
     queue = task.catch(() => null);
     return task;
   }
-  const search = async (query: string): Promise<Location[] | null> => {
-    const key = 'geocode-' + cacheKey(query.trim().toLocaleLowerCase('tr'));
+  const search = async (rawQuery: string): Promise<Location[] | null> => {
+    const query = normalizeAddressQuery(rawQuery);
+    const key = 'geocode-v2-' + cacheKey(query.toLocaleLowerCase('tr'));
     const cached = resultSchema.safeParse(await readCache(directory, key));
     if (cached.success) return cached.data;
     if (!contact?.trim()) return null;
@@ -30,7 +61,8 @@ export function createGeocoder(contact: string | undefined, fetcher: typeof fetc
       if (delay) await new Promise<void>((resolve) => setTimeout(resolve, delay));
       lastStarted = Date.now();
       try {
-        const params = new URLSearchParams({ q: query, format: 'jsonv2', limit: '5', 'accept-language': 'tr' });
+        // Türkiye only: the app's climate, catalog and rules are for Turkish cities.
+        const params = new URLSearchParams({ q: query, format: 'jsonv2', limit: '10', countrycodes: 'tr', 'accept-language': 'tr' });
         const response = await fetcher('https://nominatim.openstreetmap.org/search?' + params, {
           headers: { 'User-Agent': 'URBAN2053/0.1 (' + contact + ')' },
           signal: AbortSignal.timeout(timeoutMs),
@@ -47,8 +79,9 @@ export function createGeocoder(contact: string | undefined, fetcher: typeof fetc
           if (!parsed.success) return null;
           results.push(parsed.data);
         }
-        await writeCache(directory, key, results);
-        return results;
+        const exact = filterExactStreets(query, results).slice(0, 5);
+        await writeCache(directory, key, exact);
+        return exact;
       } catch { return null; }
     });
     queue = task.catch(() => null);

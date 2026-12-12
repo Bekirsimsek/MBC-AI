@@ -1,3 +1,4 @@
+import { stripZeroExplanation } from './corridorExplain';
 import { useMemo, useState } from 'react';
 import { DESIGN_PARAM_DEFAULTS, type FieldMeasurement, type GeometryMode, type Measurement, type SiteGeometry } from '@urban2053/shared';
 import type { LatLngLiteral } from 'leaflet';
@@ -43,6 +44,7 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
     [mode, geometryResult.geometry, params, fieldMeasurements],
   );
   const measurements = preview?.ok ? preview.value.measurements : [];
+  const stripZero = stripZeroExplanation(measurements, params);
   const previewWarnings = preview?.ok ? preview.warnings : [];
   const pendingError = geometryResult.error ?? (preview && !preview.ok ? preview.errors[0]?.message_tr ?? 'Ölçüm hesaplanamadı.' : null);
   const hasInvalidObstacle = validObstacles(obstacles).length !== obstacles.length;
@@ -113,8 +115,9 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
       {mode === 'corridor' && (
         <div className="field-measurements">
           <h3>Kendi ölçtüğünüz değerler (isteğe bağlı)</h3>
-          <p>Kaldırımı şerit metreyle ölçtüyseniz buraya yazın. Yazdığınız ölçü haritadaki çizimden daha doğru kabul edilir; yazarsanız kaldırımı enine çizmeniz gerekmez.</p>
+          <p>Kaldırımı şerit metreyle ölçtüyseniz buraya yazın. Yazdığınız ölçü haritadaki çizimden daha doğru kabul edilir; yazarsanız kaldırımı enine çizmeniz gerekmez. Yeşil şerit genişliğini boş bırakırsanız kaldırım genişliğinden hesaplanır; yazarsanız yürüme alanını daraltıp daraltmadığı sonuçta kontrol edilir.</p>
           <label>En dar kaldırım genişliği (m)<input type="number" min="0" step="0.1" defaultValue={fieldMeasurements.find((f) => f.key === 'sidewalk_width_min')?.value ?? ''} onChange={(event) => updateFieldMeasurement('sidewalk_width_min', event.target.value)} /></label>
+          <label>Yeşile ayırmak istediğiniz şerit genişliği (m)<input type="number" min="0" step="0.1" defaultValue={fieldMeasurements.find((f) => f.key === 'candidate_strip_width')?.value ?? ''} onChange={(event) => updateFieldMeasurement('candidate_strip_width', event.target.value)} /></label>
           <label>En geniş kaldırım genişliği (m)<input type="number" min="0" step="0.1" defaultValue={fieldMeasurements.find((f) => f.key === 'sidewalk_width_max')?.value ?? ''} onChange={(event) => updateFieldMeasurement('sidewalk_width_max', event.target.value)} /></label>
           <h3>Kaldırımdaki engeller (direk, durak, giriş vb.)</h3>
           {obstacles.map((obstacle, index) => (
@@ -133,7 +136,8 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
       <div className="measurement-preview" aria-live="polite">
         <h3>Haritadan hesaplanan ölçüler</h3>
         {measurements.length === 0 ? <p>{pendingError ?? 'Geçerli bir çizim tamamlandığında ölçümler burada görünür.'}</p> : measurements.map((measurement) => <p key={measurement.key}>{MEASUREMENT_LABEL_TR[measurement.key]}: {formatMeasurement(measurement)} <span className="note">({HOW_FOUND_TR[measurement.method]})</span></p>)}
-        {measurements.length > 0 && mode === 'corridor' && <p className="prototype-note">Bu hesapta yayalara 1,8 m yürüme alanı ve 0,2 m güvenlik payı bırakıldı (örnek değer). Tercihler adımında değiştirebilirsiniz.</p>}
+        {measurements.length > 0 && mode === 'corridor' && <p className="prototype-note">Yeşile ayrılabilecek genişlik = kaldırımın en dar yeri − yayalara {String(params.pedestrian_clear_m).replace('.', ',')} m yürüme alanı − {String(params.buffer_m).replace('.', ',')} m güvenlik payı (örnek değerler; Tercihler adımında değiştirebilirsiniz).</p>}
+        {mode === 'corridor' && stripZero && <div className="strip-zero" role="status"><strong>Bu kaldırımda yeşile yer kalmıyor</strong>{stripZero.map((line) => <p key={line}>{line}</p>)}</div>}
       </div>
       {(saved ? savedWarnings : previewWarnings).length > 0 && <div role="status" className="measurement-warnings"><h3>Ölçüm uyarıları</h3><ul>{(saved ? savedWarnings : previewWarnings).map((warning) => <li key={warning}>{warning}</li>)}</ul></div>}
       {error && <p role="alert">{error}</p>}

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createClimateService, climatePeriod } from '../services/openMeteo.js';
-import { createGeocoder, placeLabel } from '../services/nominatim.js';
+import { createGeocoder, filterExactStreets, normalizeAddressQuery, placeLabel } from '../services/nominatim.js';
 import { DEFAULT_APP_CONTACT } from '../app.js';
 import { createAnalysisStore } from '../store.js';
 import { loadDemo, saveDemo } from '../services/demo.js';
@@ -47,6 +47,32 @@ describe('C5 external services (no external network)', () => {
     const geocode = createGeocoder(DEFAULT_APP_CONTACT, fetcher, directory + '-default');
     expect(await geocode('istanbul')).toEqual([{ label: 'İstanbul', lat: 41, lon: 28.9 }]);
     expect(fetcher.mock.calls[0]?.[1]?.headers).toMatchObject({ 'User-Agent': `URBAN2053/0.1 (${DEFAULT_APP_CONTACT})` });
+  });
+  it('cleans Turkish address abbreviations and numbered streets before searching', () => {
+    expect(normalizeAddressQuery('ankara yeşilevler 917.cadde')).toBe('ankara yeşilevler 917. Cadde');
+    expect(normalizeAddressQuery('  kadıköy  moda cd. ')).toBe('kadıköy moda Cadde');
+    expect(normalizeAddressQuery('yeşilevler mah. 12.sk')).toBe('yeşilevler Mahallesi 12. Sokak');
+    expect(normalizeAddressQuery('Karabük')).toBe('Karabük');
+  });
+  it('drops other numbered streets instead of showing them as the address', () => {
+    const near = [
+      { label: '521. Cadde, Yeşilevler Mahallesi, Yenimahalle, Ankara', lat: 39.9, lon: 32.7 },
+      { label: '1917. Cadde, Yenimahalle, Ankara', lat: 39.9, lon: 32.7 },
+    ];
+    expect(filterExactStreets('ankara yeşilevler 917.cadde', near)).toEqual([]);
+    const exact = { label: '917. Cadde, Yeşilevler Mahallesi, Yenimahalle, Ankara', lat: 39.91, lon: 32.71 };
+    expect(filterExactStreets('ankara yeşilevler 917.cadde', [...near, exact])).toEqual([exact]);
+    expect(filterExactStreets('Karabük', near)).toEqual(near);
+  });
+  it('searches only in Türkiye with the cleaned query and caches the filtered list', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => Response.json([{ display_name: '521. Cadde, Ankara', lat: '39.9', lon: '32.7' }]));
+    const geocode = createGeocoder('demo@example.invalid', fetcher, directory + '-tr');
+    expect(await geocode('ankara 917.cadde')).toEqual([]);
+    const url = new URL(String(fetcher.mock.calls[0]?.[0]));
+    expect(url.searchParams.get('countrycodes')).toBe('tr');
+    expect(url.searchParams.get('q')).toBe('ankara 917. Cadde');
+    expect(await geocode('ankara 917.cadde')).toEqual([]);
+    expect(fetcher).toHaveBeenCalledOnce();
   });
   it('reverse-geocodes a point once to a short place name and caches it', async () => {
     const fetcher = vi.fn<typeof fetch>(async () => Response.json({ address: { suburb: 'Moda', city_district: 'Kadıköy', province: 'İstanbul', road: 'Bahariye Cd.', house_number: '5' } }));

@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Analysis, AreaType, PhotoAnalysis } from '@urban2053/shared';
-import { getAnalysis, updateObservations, uploadPhoto } from './api';
+import { getAnalysis, getHealth, updateObservations, uploadPhoto } from './api';
 import { resizeImageForUpload } from './lib/imageResize';
 
 type Props = { analysis: Analysis; onAnalysisChange: (analysis: Analysis) => void };
@@ -10,7 +10,9 @@ export function PhotoStep({ analysis, onAnalysisChange }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [aiMode, setAiMode] = useState<'live' | 'mock' | 'off' | null>(null);
   const photo = analysis.photo;
+  useEffect(() => { getHealth().then((h) => setAiMode(h.ai_mode ?? null)).catch(() => setAiMode(null)); }, []);
 
   async function handleUpload() {
     if (!file) { setError('Önce bir fotoğraf seçin.'); return; }
@@ -41,13 +43,28 @@ export function PhotoStep({ analysis, onAnalysisChange }: Props) {
   return <section aria-labelledby="photo-heading" className="wizard-step">
     <h2 id="photo-heading">Sokağın fotoğrafı (isteğe bağlı)</h2>
     <p>Sokağın bir fotoğrafını yüklerseniz yapay zekâ kaldırımdaki ağaç, direk gibi engelleri ve zemini tanımaya çalışır. İnsan yüzü veya araç plakası görünmeyen bir fotoğraf seçin; fotoğraf saklanmaz. Bu adımı atlayabilirsiniz.</p>
+    {aiMode === 'off' && <AiOffNotice />}
+    {aiMode === 'mock' && <p className="prototype-note"><span className="badge">Deneme modu</span> Sunucu deneme modunda; fotoğraf gerçekten incelenmez, sonuç örnek veridir.</p>}
     <label htmlFor="site-photo">Fotoğraf seçin</label>
     <input id="site-photo" type="file" accept="image/jpeg,image/png" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
-    <button type="button" onClick={() => void handleUpload()} disabled={loading}>{loading ? 'Analiz ediliyor…' : 'Fotoğrafı analiz et'}</button>
+    <button type="button" onClick={() => void handleUpload()} disabled={loading || aiMode === 'off'}>{loading ? 'Analiz ediliyor…' : 'Fotoğrafı analiz et'}</button>
     {error && <p role="alert">{error}</p>}
-    {photo?.status === 'failed' && <p role="status">AI analizi tamamlanamadı: {photo.error.message_tr} Fotoğraf adımını atlayıp devam edebilirsiniz.</p>}
+    {photo?.status === 'failed' && (photo.error.code === 'AI_NOT_CONFIGURED' ? <AiOffNotice /> : <p role="status">Fotoğraf analiz edilemedi: {photo.error.message_tr} Bu adımı atlayıp devam edebilirsiniz; ölçüler haritadan hesaplanır.</p>)}
     {photo?.status === 'ok' && <PhotoResult photo={photo} onAreaTypeChange={updateAreaType} onObstacleChange={removeObstacle} />}
   </section>;
+}
+
+/** Photo analysis needs an AI key on the server; says what to set, and that the step can be skipped. */
+export function AiOffNotice() {
+  return <div className="ai-off" role="status">
+    <h3>Fotoğraf analizi şu an kapalı</h3>
+    <p>Bu bilgisayardaki sunucuda yapay zekâ anahtarı tanımlı değil. Fotoğraf adımını atlayabilirsiniz; ölçüler ve öneriler haritadaki çizimden hesaplanır.</p>
+    <details><summary>Açmak için (bir kez yapılır)</summary><ol>
+      <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a> üzerinden ücretsiz bir Gemini API anahtarı alın.</li>
+      <li><code>server/.env</code> dosyasına <code>AI_PROVIDER=gemini</code> ve <code>GEMINI_API_KEY=anahtarınız</code> satırlarını yazın.</li>
+      <li>Sunucuyu kapatıp <code>npm run dev</code> ile yeniden başlatın.</li>
+    </ol><p className="note">Anahtar yalnız bu dosyada durur, depoya gönderilmez. Ücretsiz katmanda gönderilen fotoğraflar Google tarafından kullanılabilir; yüz ve plaka içermeyen kendi fotoğraflarınızı seçin.</p></details>
+  </div>;
 }
 
 function PhotoResult({ photo, onAreaTypeChange, onObstacleChange }: { photo: Extract<PhotoAnalysis, { status: 'ok' }>; onAreaTypeChange: (value: AreaType) => void; onObstacleChange: (description: string, removed: boolean) => void }) {

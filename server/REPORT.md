@@ -21,6 +21,15 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara · Ek · Adres araması ve AI durumu
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** #6 / claude/project-thread-80djbf
+- **Ne yapıldı:** Nominatim araması Türkiye ile sınırlandı (`countrycodes=tr`), sorgu temizleniyor ("917.cadde" → "917. Cadde", cd./sk./mah. açılımı), kullanıcının yazdığı numaralı cadde/sokak sonuçta yoksa başka numaralı sokaklar gösterilmiyor (boş liste). `/api/health` `ai_mode` (live/mock/off) döndürüyor. Anahtar yok mesajı neyin nereye yazılacağını söylüyor.
+- **Değişen dosyalar:** server/src/services/nominatim.ts, server/src/app.ts, server/src/services/ai/index.ts, docs/api.md
+- **Testler:** services (3 yeni), health (1 yeni), acceptance/ai güncellendi; server 97/97
+- **Sözleşme etkisi:** yok (health yanıtına alan eklendi, docs/api.md güncel)
+- **Açık işler / riskler:** Nominatim'de olmayan sokaklar bulunamaz; kullanıcı haritadan seçer. Önbellek anahtarı v2'ye geçti.
+
 ### 12 Ara 18:15 · Düzeltme · Bayat uyarılar ve senaryo simülasyon matrisi
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** claude/project-thread-e4cd7j

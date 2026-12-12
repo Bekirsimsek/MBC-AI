@@ -16,6 +16,13 @@ describe('GET /api/health', () => {
     const res = await fetch(baseUrl + '/api/health');
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, contract_version: CONTRACT_VERSION,
-      ai_configured: false, satellite_configured: false });
+      ai_configured: false, ai_mode: 'mock', satellite_configured: false });
+  });
+  it('reports photo analysis as off when gemini has no key', async () => {
+    const off = createApp({ env: { AI_PROVIDER: 'gemini' } }).listen(0, '127.0.0.1');
+    await new Promise<void>((resolve) => off.once('listening', () => resolve()));
+    const body = await (await fetch('http://127.0.0.1:' + (off.address() as AddressInfo).port + '/api/health')).json();
+    await new Promise<void>((resolve) => off.close(() => resolve()));
+    expect(body).toMatchObject({ ai_configured: false, ai_mode: 'off' });
   });
 });
