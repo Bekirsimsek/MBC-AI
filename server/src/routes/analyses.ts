@@ -6,6 +6,8 @@ import {
 import type { AnalysisStore } from '../store.js';
 import type { createClimateService } from '../services/openMeteo.js';
 import type { loadCatalog } from '../services/catalog.js';
+import type { PhotoAnalyzer } from '../services/ai/index.js';
+import { photoBody, readPhoto, PhotoInputError } from '../services/ai/upload.js';
 import { apiError } from '../errors.js';
 
 const CreateSchema = AnalysisSchema.pick({ location: true, mode: true, goal: true }).strict();
@@ -21,6 +23,7 @@ export interface AnalysisDependencies {
   catalog: typeof loadCatalog;
   plants: typeof filterPlants;
   scenarios: typeof buildScenarios;
+  photo: PhotoAnalyzer;
 }
 
 export function createAnalysesRouter(store: AnalysisStore, deps: AnalysisDependencies) {
@@ -56,13 +59,26 @@ export function createAnalysesRouter(store: AnalysisStore, deps: AnalysisDepende
     store.setFieldMeasurements(analysis.id, field_measurements);
     res.json({ measurements: result.value.measurements, warnings: result.warnings });
   });
-  // C6 replaces this explicit placeholder with the memory-only upload and AI adapter.
-  router.post('/:id/photo', (req, res) => {
-    const analysis = store.get(req.params.id);
-    if (!analysis) { apiError(res, 404, 'ANALYSIS_NOT_FOUND', 'Analiz bulunamadı.'); return; }
-    const photo = { status: 'failed' as const, model: 'unconfigured',
-      error: { code: 'AI_NOT_CONFIGURED', message_tr: 'Görsel analiz servisi henüz hazır değil.' } };
-    store.save({ ...analysis, photo, warnings: [...new Set([...analysis.warnings, photo.error.message_tr])] });
+  router.post('/:id/photo', (req, res, next) => {
+    if (!store.get(req.params.id)) { apiError(res, 404, 'ANALYSIS_NOT_FOUND', 'Analiz bulunamadı.'); return; }
+    next();
+  }, photoBody, async (req, res) => {
+    let image;
+    try { image = await readPhoto(req); }
+    catch (error) {
+      if (error instanceof PhotoInputError) { apiError(res, error.status, error.code, error.message); return; }
+      throw error;
+    }
+    // The raw bytes are never persisted or logged.
+    const catalog = await deps.catalog().catch(() => null);
+    const catalogIds = catalog?.ok ? catalog.value.interventions.map(item => item.id) : [];
+    const photo = await deps.photo.analyze(image, catalogIds);
+    const latest = store.get(req.params.id)!;
+    const area_type = photo.status === 'ok' && photo.model !== 'mock' && !latest.area_type.confirmed
+      ? { value: photo.area_type.value, source: 'ai' as const, confirmed: false } : latest.area_type;
+    const warnings = [...new Set([...latest.warnings,
+      ...(photo.status === 'failed' ? [photo.error.message_tr] : photo.model === 'mock' ? ['Deneme verisi: gerçek görsel analiz yapılmadı.'] : [])])];
+    store.save({ ...latest, photo, area_type, warnings, scenarios: [] });
     res.json(photo);
   });
   router.patch('/:id/observations', (req, res) => {
