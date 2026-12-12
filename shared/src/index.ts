@@ -1,9 +1,11 @@
 /**
  * S2 · Calculation functions (published by P3). These signatures are the contract: do not change them without asking.
  * All functions are pure and synchronous, and never throw on user error: they return a Result instead.
- * C1 publishes stubs; the real engines arrive in C2 (geometry, measurements) and C7 (climate, plants, scenarios).
+ * C1 published stubs; C2 implements computeMeasurements (geometry.ts, measurements.ts). C7 brings climate, plants, scenarios.
  */
 import { z } from 'zod';
+import { computeMeasurementsImpl } from './measurements.js';
+import type { Result } from './result.js';
 import {
   CLIMATE_SOURCE,
   InterventionSchema,
@@ -26,22 +28,23 @@ import {
 
 export * from './schemas.js';
 export * from './aiSchema.js';
-
-export type Result<T> = { ok: true; value: T; warnings: string[] } | { ok: false; errors: ErrorDetail[] };
+export * from './geometry.js';
+export * from './measurements.js';
+export type { Result } from './result.js';
 
 const notImplemented = (task: string): { ok: false; errors: ErrorDetail[] } => ({
   ok: false,
   errors: [{ code: 'NOT_IMPLEMENTED', message_tr: `Bu hesap henüz hazır değil (${task} görevinde gelecek).` }],
 });
 
-/** Stub until C2. */
+/** C2: measurements from the drawn geometry and field values (priority field > map > photo > AI, no averaging). */
 export function computeMeasurements(
-  _geometry: SiteGeometry,
-  _mode: GeometryMode,
-  _params: DesignParams,
-  _field: FieldMeasurement[],
+  geometry: SiteGeometry,
+  mode: GeometryMode,
+  params: DesignParams,
+  field: FieldMeasurement[],
 ): Result<{ measurements: Measurement[] }> {
-  return notImplemented('C2');
+  return computeMeasurementsImpl(geometry, mode, params, field);
 }
 
 /** Stub until C7: every indicator is null (unknown), never an invented value. */

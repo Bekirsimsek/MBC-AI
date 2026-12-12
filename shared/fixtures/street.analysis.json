@@ -73,7 +73,7 @@
   "scenarios": [],
   "warnings": [
     "Örnek veri (fixture): canlı sonuç değildir.",
-    "Ölçüm değerleri gereksinim §10 örneğidir; C2 geometri motoru tamamlanınca yeniden üretilecek.",
+    "Ölçüm değerleri gereksinim §10 örneğidir (saha genişliği 2,6 m); C2 geometri motoru aynı sonucu veriyor.",
     "İklim değerleri bilinmiyor: gerçek değerler Open-Meteo'dan C5/C7 ile gelecek, uydurulmadı.",
     "Koridor senaryoları katalog değerleri (min. şerit genişliği) kaynaklarıyla girildikten sonra C7 ile üretilecek."
   ]
