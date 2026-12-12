@@ -92,6 +92,11 @@ export function updateObservations(id: string, corrections: Partial<UserCorrecti
   return sendJson<Analysis>(`/api/analyses/${encodeURIComponent(id)}/observations`, 'PATCH', corrections);
 }
 
+/** Starts the climate lookup; the server keeps scenarios and recomputes them when climate arrives late. */
+export function requestClimate(id: string): Promise<Analysis['climate']> {
+  return sendJson<Analysis['climate']>(`/api/analyses/${encodeURIComponent(id)}/climate`, 'POST', {});
+}
+
 export type ScenarioResponse = Pick<Analysis, 'plant_candidates' | 'scenarios'>;
 export function saveScenarios(id: string, goal: Goal, params: DesignParams): Promise<ScenarioResponse> {
   return sendJson<ScenarioResponse>(`/api/analyses/${encodeURIComponent(id)}/scenarios`, 'POST', { goal, params });

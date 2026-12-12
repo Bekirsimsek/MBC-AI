@@ -1,0 +1,68 @@
+import { DESIGN_PARAM_DEFAULTS, type Analysis, type DesignParams, type GeometryMode, type Goal } from '@urban2053/shared';
+import type { LatLngLiteral } from 'leaflet';
+
+export type Step = 0 | 1 | 2 | 3 | 4;
+export type ClimateStatus = 'idle' | 'loading' | 'ready' | 'failed';
+export type WizardState = {
+  step: Step; location: LatLngLiteral | null; mode: GeometryMode; goal: Goal; params: DesignParams;
+  analysis: Analysis | null; climate: ClimateStatus; prefsValid: boolean; loading: boolean; error: string | null;
+};
+export type WizardAction =
+  | { type: 'location'; location: LatLngLiteral } | { type: 'mode'; mode: GeometryMode }
+  | { type: 'analysis'; analysis: Analysis } | { type: 'step'; step: Step }
+  | { type: 'goal'; goal: Goal } | { type: 'params'; params: DesignParams } | { type: 'prefsValid'; valid: boolean }
+  | { type: 'climate'; id: string; status: ClimateStatus; analysis?: Analysis }
+  | { type: 'loading'; loading: boolean } | { type: 'error'; error: string | null };
+
+export const STEP_LABELS = ['Konum', 'Çizim', 'Fotoğraf', 'Tercihler', 'Sonuç'] as const;
+
+export const initialWizardState: WizardState = {
+  step: 0, location: null, mode: 'corridor', goal: 'balanced', params: { ...DESIGN_PARAM_DEFAULTS },
+  analysis: null, climate: 'idle', prefsValid: true, loading: false, error: null,
+};
+
+export function wizardReducer(state: WizardState, action: WizardAction): WizardState {
+  switch (action.type) {
+    case 'location': return { ...state, location: action.location, error: null };
+    case 'mode': return { ...state, mode: action.mode };
+    case 'analysis': {
+      // A new analysis id means a fresh start: its climate lookup has not begun yet.
+      const fresh = state.analysis?.id !== action.analysis.id;
+      return { ...state, analysis: action.analysis, climate: fresh ? 'idle' : state.climate, error: null };
+    }
+    case 'step': return { ...state, step: action.step, error: null };
+    case 'goal': return { ...state, goal: action.goal };
+    case 'params': return { ...state, params: action.params };
+    case 'prefsValid': return { ...state, prefsValid: action.valid };
+    case 'climate': {
+      // Ignore late answers for an analysis the user has already left.
+      if (state.analysis?.id !== action.id) return state;
+      return { ...state, climate: action.status, analysis: action.analysis ?? state.analysis };
+    }
+    case 'loading': return { ...state, loading: action.loading };
+    case 'error': return { ...state, error: action.error, loading: false };
+  }
+}
+
+export const CLIMATE_STATUS_TR: Record<ClimateStatus, string> = {
+  idle: 'İklim verisi henüz istenmedi.',
+  loading: 'İklim verisi arka planda alınıyor…',
+  ready: 'İklim verisi alındı (Open-Meteo / ERA5).',
+  failed: 'İklim verisi alınamadı; bitki önerileri koşullu kalır.',
+};
+
+/** What the result step must say honestly: valid scenario count and every warning from the server. */
+export function resultSummary(analysis: Analysis | null) {
+  const scenarios = analysis?.scenarios ?? [];
+  const valid = scenarios.filter((scenario) => scenario.valid).length;
+  return {
+    valid,
+    total: scenarios.length,
+    warnings: analysis?.warnings ?? [],
+    headline: valid >= 2
+      ? `${valid} geçerli senaryo üretildi.`
+      : valid === 1
+        ? 'Yalnız 1 geçerli senaryo üretildi; karşılaştırma için en az iki gerekir.'
+        : 'Geçerli senaryo üretilemedi. Nedenler aşağıda.',
+  };
+}
