@@ -13,6 +13,9 @@ Bu klasör URBAN2053'ün **P1 Arayüz** parçasıdır. Uygulama kodu C1 iskelet 
 - Yayınladığı: Yok.
 - Ayrıntı: [../docs/contracts.md](../docs/contracts.md)
 
+Çizim araçları için kullanılan `@geoman-io/leaflet-geoman-free` paketi MIT lisanslıdır. C4 çizim ekranında OSM atfı
+haritanın üzerinde görünür; geometri çizimi dağılım/ölçüm girdisidir, kadastro sınırı değildir.
+
 ## Yapamaz
 - Geometri, iklim, bitki veya senaryo hesabı yazmak (yalnız `shared` fonksiyonlarını çağırır).
 - API anahtarı kullanmak veya dış servislere doğrudan istek atmak (OSM karoları hariç; uydu karo URL'si sunucudan gelir).

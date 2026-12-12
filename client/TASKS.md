@@ -15,7 +15,7 @@ Her görev tek bir branch ve tek bir PR'dır. Bitince kutuyu işaretle ve `REPOR
 - **Kabul ölçütü:** uydu yapılandırılmamışken düğme görünmez; konum seçimi state'e yazılır.
 - **Bitti sayılması için:** testler yeşil, diff okundu, `REPORT.md` kaydı var, PR başka parçadan biri tarafından incelendi.
 
-### [ ] C4 · Çizim aracı
+### [x] C4 · Çizim aracı
 
 - **Faz / hedef:** F1 · 15:30–19:30 — kontrol: G1
 - **Bağımlılık:** C1, C3; C2 (anlık önizleme için, yoksa stub)

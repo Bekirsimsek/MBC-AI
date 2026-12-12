@@ -1,0 +1,135 @@
+import { useEffect, useRef, useState } from 'react';
+import { MapContainer, TileLayer, useMap } from 'react-leaflet';
+import type { Layer, LatLngLiteral, Map as LeafletMap } from 'leaflet';
+import '@geoman-io/leaflet-geoman-free';
+import '@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css';
+import 'leaflet/dist/leaflet.css';
+import type { GeometryMode } from '@urban2053/shared';
+import { createLayerId, type DrawRole, type DrawnGeometry } from './drawTools';
+
+type DrawingMapProps = {
+  mode: GeometryMode;
+  layers: readonly DrawnGeometry[];
+  onLayersChange: (layers: DrawnGeometry[]) => void;
+  /** Location chosen in the location step; the drawing map opens there. */
+  center?: LatLngLiteral | null;
+};
+
+const DEFAULT_CENTER: LatLngLiteral = { lat: 41.0082, lng: 28.9784 };
+const DEFAULT_ZOOM = 13;
+const SITE_ZOOM = 18;
+
+function layerGeometry(layer: Layer): DrawnGeometry['geometry'] | null {
+  const geoJson = (layer as Layer & { toGeoJSON: () => GeoJSON.Feature }).toGeoJSON();
+  if (geoJson.geometry.type === 'LineString') return { type: 'LineString', coordinates: geoJson.geometry.coordinates as [number, number][] };
+  if (geoJson.geometry.type === 'Polygon') return { type: 'Polygon', coordinates: geoJson.geometry.coordinates as [number, number][][] };
+  return null;
+}
+
+type ControlsProps = { map: LeafletMap; mode: GeometryMode; pendingRole: React.MutableRefObject<DrawRole | null> };
+
+// Rendered outside the map container so it never covers the zoom control and its clicks never reach the map.
+function Controls({ map, mode, pendingRole }: ControlsProps) {
+  const startDraw = (role: DrawRole, shape: 'Line' | 'Polygon') => {
+    pendingRole.current = role;
+    map.pm.enableDraw(shape, { snappable: true });
+  };
+  return (
+    <div className="drawing-controls" role="toolbar" aria-label="Çizim araçları">
+      {mode === 'corridor' ? <>
+        <button type="button" onClick={() => startDraw('corridor-site', 'Line')}>Merkez çizgisi çiz</button>
+        <button type="button" onClick={() => startDraw('corridor-section', 'Line')}>Enkesit çiz</button>
+      </> : <>
+        <button type="button" onClick={() => startDraw('polygon-site', 'Polygon')}>Saha sınırı çiz</button>
+        <button type="button" onClick={() => startDraw('polygon-protected', 'Polygon')}>Korunan alan çiz</button>
+      </>}
+      <button type="button" onClick={() => map.pm.enableGlobalEditMode()}>Düzenle</button>
+      <button type="button" onClick={() => map.pm.enableGlobalRemovalMode()}>Sil</button>
+      <button type="button" onClick={() => { map.pm.disableGlobalEditMode(); map.pm.disableGlobalRemovalMode(); map.pm.disableDraw(); }}>Araçları kapat</button>
+    </div>
+  );
+}
+
+type GeomanControllerProps = Omit<DrawingMapProps, 'mode' | 'center'> & {
+  pendingRole: React.MutableRefObject<DrawRole | null>;
+  onMapReady: (map: LeafletMap) => void;
+};
+
+function GeomanController({ layers, onLayersChange, pendingRole, onMapReady }: GeomanControllerProps) {
+  const map = useMap();
+  const leafletLayers = useRef(new Map<string, Layer>());
+
+  useEffect(() => onMapReady(map), [map, onMapReady]);
+
+  useEffect(() => {
+    map.pm.addControls({ drawControls: false, editControls: false, optionsControls: false, customControls: false });
+    const sync = () => {
+      const next = [...leafletLayers.current.entries()].flatMap(([id, layer]) => {
+        const geometry = layerGeometry(layer);
+        const role = (layer as Layer & { c4Role?: DrawRole }).c4Role;
+        return geometry && role ? [{ id, role, geometry }] : [];
+      });
+      onLayersChange(next);
+    };
+    const handleCreate = (event: { layer: Layer }) => {
+      const role = pendingRole.current;
+      pendingRole.current = null;
+      if (!role) {
+        event.layer.remove();
+        return;
+      }
+      const id = createLayerId();
+      (event.layer as Layer & { c4Role?: DrawRole }).c4Role = role;
+      leafletLayers.current.set(id, event.layer);
+      event.layer.on('pm:edit', sync);
+      event.layer.on('pm:remove', () => { leafletLayers.current.delete(id); sync(); });
+      sync();
+    };
+    map.on('pm:create', handleCreate as never);
+    map.on('pm:globaleditmodetoggled', sync as never);
+    return () => {
+      map.off('pm:create', handleCreate as never);
+      map.off('pm:globaleditmodetoggled', sync as never);
+      map.pm.removeControls();
+      leafletLayers.current.clear();
+    };
+  }, [map, onLayersChange]);
+
+  useEffect(() => {
+    const desired = new Set(layers.map((layer) => layer.id));
+    for (const [id, layer] of leafletLayers.current) {
+      if (!desired.has(id)) {
+        layer.remove();
+        leafletLayers.current.delete(id);
+      }
+    }
+  }, [layers]);
+
+  return null;
+}
+
+function CenterOnLocation({ center }: { center: LatLngLiteral | null }) {
+  const map = useMap();
+  useEffect(() => {
+    if (center) map.setView(center, Math.max(map.getZoom(), SITE_ZOOM));
+  }, [map, center]);
+  return null;
+}
+
+export function DrawingMap({ mode, layers, onLayersChange, center = null }: DrawingMapProps) {
+  const [map, setMap] = useState<LeafletMap | null>(null);
+  const pendingRole = useRef<DrawRole | null>(null);
+  return (
+    <div className="drawing-map-block">
+      {map && <Controls map={map} mode={mode} pendingRole={pendingRole} />}
+      <div className="drawing-map-wrapper">
+        <MapContainer center={center ?? DEFAULT_CENTER} zoom={center ? SITE_ZOOM : DEFAULT_ZOOM} scrollWheelZoom className="drawing-map">
+          <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="© OpenStreetMap contributors" />
+          <CenterOnLocation center={center} />
+          <GeomanController layers={layers} onLayersChange={onLayersChange} pendingRole={pendingRole} onMapReady={setMap} />
+        </MapContainer>
+        <p className="map-note">Sınır kadastro parseli değildir.</p>
+      </div>
+    </div>
+  );
+}

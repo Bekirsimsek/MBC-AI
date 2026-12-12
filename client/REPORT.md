@@ -21,6 +21,26 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 16:55 · C4 · İnceleme düzeltmeleri
+- **Yapan:** Claude Code (entegrasyon incelemesi, Bekir'in isteğiyle)
+- **PR / branch:** — / p1/c4-cizim
+- **Ne yapıldı:** Ölçüm önizlemesi Türkçe etiket ve Türkçe sayı biçimiyle gösteriliyor (`measurementFormat.ts`); çizim araç çubuğu haritanın dışına alındı (zoom düğmesini kapatmıyor); çift OSM atfı kaldırıldı, "Sınır kadastro parseli değildir" notu eklendi; çizim haritası Konum adımında seçilen yerde açılıyor; `shared` ölçüm hatasının Türkçe mesajı gösteriliyor; eksik/hatalı engel satırları önizlemeye ve sunucuya gitmiyor, boş kutu 0 sayılmıyor; `crypto.randomUUID` olmayan http ortamı için katman kimliği yedeği; kullanılmayan importlar silindi. `main` branch'e alındı.
+- **Değişen dosyalar:** `client/src/DrawStep.tsx`, `client/src/App.tsx`, `client/src/measurementFormat.ts` (yeni), `client/src/map/DrawingMap.tsx`, `client/src/map/drawTools.ts`, `client/src/styles.css`, `client/src/__tests__/api.test.ts`, `client/src/__tests__/drawTools.test.ts`
+- **Testler:** 6 yeni test (saveGeometry PUT/422/ağ hatası, engel süzme, kimlik yedeği, Türkçe biçim); client 16/16, tüm repo yeşil.
+- **Elle doğrulama:** `npm run dev` ile tarayıcıda konum seçildi, çokgen ve koridor (merkez çizgisi + 2 enkesit + 2,6 m saha ölçüsü → aday şerit 0,6 m) çizildi.
+- **Açık işler / riskler:** Kaydet düğmesi analiz kimliğini C8 sihirbazından alacak; o zamana kadar arayüzden kayıt "önce bir analiz oluşturulmalı" der.
+
+### 12 Ara 16:30 · C4 · Çizim aracı
+- **Yapan:** Codex
+- **PR / branch:** — / p1/c4-cizim
+- **Ne yapıldı:** Leaflet-Geoman ile koridor ve çokgen çizim modları eklendi. Koridor modunda merkez çizgisi, en az iki enkesit, engel aralıkları ve saha ölçüleri; çokgen modunda saha sınırı ve korunan alanlar çizilebiliyor. Çizimler düzenlenip silinebiliyor, shared geometri motoruyla anlık metre/m² önizlemesi yapılıyor ve analiz kimliği varsa C5 endpoint’ine kaydediliyor.
+- **Değişen dosyalar:** client/src/DrawStep.tsx, client/src/map/DrawingMap.tsx, client/src/map/drawTools.ts, client/src/api.ts, client/src/App.tsx, client/src/styles.css, client/src/__tests__/App.test.tsx, client/src/__tests__/drawTools.test.ts, client/package.json, package-lock.json, client/README.md
+- **Testler:** Client Vitest: 10/10 geçti. Client typecheck ve production build geçti.
+- **Elle doğrulama:** Çizim bileşeni ve Geoman entegrasyonu build/test ile doğrulandı; tarayıcıda gerçek çizim etkileşimi ayrıca denenmeli.
+- **Sözleşme etkisi:** yok
+- **Varsayımlar / bilinmeyenler:** C8 analiz oluşturma akışını bağlayana kadar DrawStep analiz kimliği olmadan çalışır; geçerli çizimde kaydetme Türkçe analiz kimliği uyarısı verir.
+- **Açık işler / riskler:** C8 ile analysisId, gerçek analiz modu ve wizard state bağlanmalı. Geoman paketinin üretim bundle’ı 500 kB uyarısı üretiyor; işlevsel hata değil, C8/P1 optimizasyonunda ele alınabilir.
+
 ### 12 Ara 15:35 · C3 · Harita ve konum seçimi
 - **Yapan:** Codex
 - **PR / branch:** — / p1/c3-harita
