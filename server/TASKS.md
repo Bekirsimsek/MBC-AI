@@ -19,6 +19,8 @@ Her görev tek bir branch ve tek bir PR'dır. Bitince kutuyu işaretle ve `REPOR
 
 ### [ ] C6 · AI fotoğraf servisi
 
+- **Durum (12 Ara 16:28):** d1a6fb9 üzerinde server 37/37, repo 155/155, typecheck/build yeşil; T18 gemini-2.5-flash ile başarılı. 3.8 Flash 45 sn zaman aşımı verdi. Ekip incelemesi, bağımlılık tercihi onayı, güncel main entegrasyonu ve uçtan uca doğrulama bekleniyor.
+
 - **Faz / hedef:** F1 · 15:30–19:30 — kontrol: G0 (duman testi), G1
 - **Bağımlılık:** C1, C5
 - **Ne / nasıl:** `PROMPTS.md` içindeki C6 promptu. Özet:
@@ -41,7 +43,7 @@ Her görev tek bir branch ve tek bir PR'dır. Bitince kutuyu işaretle ve `REPOR
 
 ## Elle yapılacak işler
 
-- [ ] Gemini API anahtarını Google AI Studio'dan al, `server/.env` içine koy (F0, 15:30'dan önce).
+- [x] Gemini API anahtarını Google AI Studio'dan al, `server/.env` içine koy (12 Ara doğrulandı; T18 2.5 Flash başarılı).
 - [ ] Gerekirse Groq anahtarını yedek olarak al.
 - [ ] Uydu için ArcGIS Location Platform ücretsiz hesabını dene; olmazsa uydu olmadan devam kararı (G0).
 - [ ] Demo laptopta temiz kurulum ve ağsız çalıştırma testi (F4).

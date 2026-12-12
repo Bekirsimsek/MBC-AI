@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 16:28 · C6 · Yerel doğrulama ve gerçek Gemini T18 başarılı
+- **Yapan:** P2 (Windows PowerShell) + ChatGPT (rapor)
+- **PR / branch:** p2/c6-ai; doğrulanan commit d1a6fb9.
+- **Ne yapıldı:** Gemini anahtarı yerel server/.env içine kondu; git check-ignore ile dışlandığı ve model listeleme HTTP 200 doğrulandı. İlk gemini-3.8-flash fotoğraf çağrısı 45 sn içinde tamamlanmadı (AI_TIMEOUT); gemini-2.5-flash ile gerçek sokak fotoğrafında T18 başarılı: şema geçerli, area_type street, unknowns 3. Kullanıcının yerel model ayarı 2.5 Flash olarak değiştirildi; anahtar ve fotoğraf repoya eklenmedi.
+- **Değişen dosyalar:** server/REPORT.md ve server/TASKS.md (yalnız kayıt).
+- **Testler:** npm test 155/155 (shared 112, server 37, client 6); npm run typecheck ve npm run build tüm workspace'lerde başarılı. T15/T16 mock testleri ve T18 gerçek sağlayıcı duman testi başarılı. Ekip üyesinin terminal çıktısı esas alındı.
+- **Elle doğrulama:** Git çalışma alanı temiz ve branch origin ile güncel (rapor öncesi). Vite PLUGIN_TIMINGS bilgi mesajı; build hatası değil.
+- **Sözleşme etkisi:** yok.
+- **Varsayımlar / bilinmeyenler:** 2.5 Flash tek canlı duman testinde başarılı; süre/kota kararlılığı, canlı HTTP upload + gerçek provider birleşik akışı, Groq, kamera arayüzü ve yeni main entegrasyonu henüz doğrulanmadı. SDK/Multer yerine REST + Node FormData tercihinin ekip onayı bekliyor. S2 fotoğraf düzeltmelerini senaryoya doğrudan almıyor; P3 ile değerlendirilmeli.
+- **Açık işler:** İnsan diff incelemesi, başka parçadan PR onayı, güncel main entegrasyonu ve canlı uçtan uca doğrulama; C6 kutusu açık bırakıldı. Demo bilgisayarlarında GEMINI_MODEL=gemini-2.5-flash ayarlanmalı.
+
 ### 12 Ara · C6 · Fotoğraf AI ilk uygulaması (yerel doğrulama bekliyor)
 - **Yapan:** P2 + ChatGPT
 - **PR / branch:** p2/c6-ai, main 5c1b060 tabanlı.
