@@ -1,14 +1,43 @@
 import express from 'express';
-import { CONTRACT_VERSION } from '@urban2053/shared';
+import { CONTRACT_VERSION, computeMeasurements, filterPlants, buildScenarios } from '@urban2053/shared';
+import { createAnalysisStore } from './store.js';
+import { createAnalysesRouter, type AnalysisDependencies } from './routes/analyses.js';
+import { createCatalogRouter } from './routes/catalog.js';
+import { createGeocodeRouter } from './routes/geocode.js';
+import { createDemoRouter } from './routes/demo.js';
+import { createClimateService } from './services/openMeteo.js';
+import { createGeocoder } from './services/nominatim.js';
+import { loadCatalog } from './services/catalog.js';
+import { apiError, errorHandler } from './errors.js';
 
-// C1 skeleton only. Routes, services and validation are added by P2 (C5, C6, C10).
-export function createApp() {
+export interface AppOptions {
+  env?: NodeJS.ProcessEnv;
+  dependencies?: Partial<AnalysisDependencies>;
+  geocode?: ReturnType<typeof createGeocoder>;
+  demoDirectory?: string;
+}
+
+export function createApp(options: AppOptions = {}) {
   const app = express();
+  const env = options.env ?? process.env;
+  const deps: AnalysisDependencies = {
+    measure: computeMeasurements, plants: filterPlants, scenarios: buildScenarios,
+    climate: createClimateService(), catalog: loadCatalog, ...options.dependencies,
+  };
+  app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
-
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, contract_version: CONTRACT_VERSION });
+    const ai_configured = (env.AI_PROVIDER === 'gemini' && Boolean(env.GEMINI_API_KEY?.trim())) ||
+      (env.AI_PROVIDER === 'groq' && Boolean(env.GROQ_API_KEY?.trim()));
+    // Only report readiness; never expose private API keys in this response.
+    const satellite_configured = Boolean(env.SATELLITE_TILE_URL?.trim() && env.SATELLITE_ATTRIBUTION?.trim());
+    res.json({ ok: true, contract_version: CONTRACT_VERSION, ai_configured, satellite_configured });
   });
-
+  app.use('/api/analyses', createAnalysesRouter(createAnalysisStore(), deps));
+  app.use('/api/catalog', createCatalogRouter(deps.catalog));
+  app.use('/api/geocode', createGeocodeRouter(options.geocode ?? createGeocoder(env.APP_CONTACT)));
+  app.use('/api/demo', createDemoRouter(options.demoDirectory));
+  app.use((_req, res) => apiError(res, 404, 'NOT_FOUND', 'İstenen servis bulunamadı.'));
+  app.use(errorHandler);
   return app;
 }

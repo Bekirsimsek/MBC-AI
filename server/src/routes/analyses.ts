@@ -1,0 +1,131 @@
+import { Router } from 'express';
+import {
+  AnalysisSchema, DesignParamsSchema, FieldMeasurementSchema, SiteGeometrySchema,
+  UserCorrectionsSchema, computeMeasurements, filterPlants, buildScenarios,
+} from '@urban2053/shared';
+import type { AnalysisStore } from '../store.js';
+import type { createClimateService } from '../services/openMeteo.js';
+import type { loadCatalog } from '../services/catalog.js';
+import { apiError } from '../errors.js';
+
+const CreateSchema = AnalysisSchema.pick({ location: true, mode: true, goal: true }).strict();
+const GeometrySchema = AnalysisSchema.pick({ params: true }).extend({
+  geometry: SiteGeometrySchema, field_measurements: FieldMeasurementSchema.array(),
+}).strict();
+const ScenarioRequest = AnalysisSchema.pick({ goal: true }).extend({ params: DesignParamsSchema }).strict();
+const CorrectionsRequest = UserCorrectionsSchema.partial().strict();
+
+export interface AnalysisDependencies {
+  measure: typeof computeMeasurements;
+  climate: ReturnType<typeof createClimateService>;
+  catalog: typeof loadCatalog;
+  plants: typeof filterPlants;
+  scenarios: typeof buildScenarios;
+}
+
+export function createAnalysesRouter(store: AnalysisStore, deps: AnalysisDependencies) {
+  const router = Router();
+  router.post('/', (req, res) => {
+    const input = CreateSchema.safeParse(req.body);
+    if (!input.success) { apiError(res, 400, 'INVALID_REQUEST', 'Analiz bilgilerini kontrol edin.', input.error.issues); return; }
+    res.status(201).json(store.create(input.data));
+  });
+  router.get('/:id', (req, res) => {
+    const analysis = store.get(req.params.id);
+    if (!analysis) { apiError(res, 404, 'ANALYSIS_NOT_FOUND', 'Analiz bulunamadı.'); return; }
+    res.json(analysis);
+  });
+  router.put('/:id/geometry', (req, res) => {
+    const analysis = store.get(req.params.id);
+    if (!analysis) { apiError(res, 404, 'ANALYSIS_NOT_FOUND', 'Analiz bulunamadı.'); return; }
+    const input = GeometrySchema.safeParse(req.body);
+    if (!input.success) { apiError(res, 422, 'INVALID_GEOMETRY', 'Geometri bilgilerini kontrol edin.', input.error.issues); return; }
+    const { geometry, params, field_measurements } = input.data;
+    if ((analysis.mode === 'corridor' && geometry.site.type !== 'LineString') ||
+        (analysis.mode === 'polygon' && geometry.site.type !== 'Polygon')) {
+      apiError(res, 422, 'INVALID_GEOMETRY', 'Geometri tipi analiz moduna uygun değil.'); return;
+    }
+    const result = deps.measure(geometry, analysis.mode, params, field_measurements);
+    if (!result.ok) {
+      const pending = result.errors.some(e => e.code === 'NOT_IMPLEMENTED');
+      apiError(res, pending ? 503 : 422, pending ? 'NOT_IMPLEMENTED' : 'INVALID_GEOMETRY',
+        result.errors[0]?.message_tr ?? 'Geometri hesaplanamadı.', result.errors); return;
+    }
+    store.save({ ...analysis, geometry, params, measurements: result.value.measurements,
+      plant_candidates: [], scenarios: [], warnings: [...new Set([...analysis.warnings, ...result.warnings])] });
+    store.setFieldMeasurements(analysis.id, field_measurements);
+    res.json({ measurements: result.value.measurements, warnings: result.warnings });
+  });
+  // C6 replaces this explicit placeholder with the memory-only upload and AI adapter.
+  router.post('/:id/photo', (req, res) => {
+    const analysis = store.get(req.params.id);
+    if (!analysis) { apiError(res, 404, 'ANALYSIS_NOT_FOUND', 'Analiz bulunamadı.'); return; }
+    const photo = { status: 'failed' as const, model: 'unconfigured',
+      error: { code: 'AI_NOT_CONFIGURED', message_tr: 'Görsel analiz servisi henüz hazır değil.' } };
+    store.save({ ...analysis, photo, warnings: [...new Set([...analysis.warnings, photo.error.message_tr])] });
+    res.json(photo);
+  });
+  router.patch('/:id/observations', (req, res) => {
+    const analysis = store.get(req.params.id);
+    if (!analysis) { apiError(res, 404, 'ANALYSIS_NOT_FOUND', 'Analiz bulunamadı.'); return; }
+    const input = CorrectionsRequest.safeParse(req.body);
+    if (!input.success) { apiError(res, 400, 'INVALID_REQUEST', 'Düzeltme bilgilerini kontrol edin.', input.error.issues); return; }
+    const corrections = input.data;
+    const photo = analysis.photo?.status === 'ok'
+      ? { ...analysis.photo, user_corrections: { ...analysis.photo.user_corrections, ...corrections } }
+      : analysis.photo;
+    if ((corrections.obstacles_added || corrections.obstacles_removed) && photo?.status !== 'ok') {
+      apiError(res, 409, 'PHOTO_REQUIRED', 'Engel düzeltmesi için önce görsel analiz gereklidir.'); return;
+    }
+    const area_type = corrections.area_type != null
+      ? { value: corrections.area_type, source: 'user' as const, confirmed: true }
+      : analysis.area_type;
+    res.json(store.save({ ...analysis, area_type, photo, scenarios: [] }));
+  });
+  router.post('/:id/climate', async (req, res) => {
+    const analysis = store.get(req.params.id);
+    if (!analysis) { apiError(res, 404, 'ANALYSIS_NOT_FOUND', 'Analiz bulunamadı.'); return; }
+    const climate = await deps.climate(analysis.location).catch(() => null);
+    const latest = store.get(analysis.id)!;
+    const warning = 'İklim verisi alınamadı; iklim uygunluğu doğrulanamadı.';
+    const warnings = latest.warnings.filter(w => w !== warning);
+    if (!climate) warnings.push(warning);
+    store.save({ ...latest, climate, warnings, plant_candidates: [], scenarios: [] });
+    res.json(climate);
+  });
+  router.post('/:id/scenarios', async (req, res) => {
+    const analysis = store.get(req.params.id);
+    if (!analysis) { apiError(res, 404, 'ANALYSIS_NOT_FOUND', 'Analiz bulunamadı.'); return; }
+    if (!analysis.geometry) { apiError(res, 409, 'GEOMETRY_REQUIRED', 'Önce alan geometrisini kaydedin.'); return; }
+    const input = ScenarioRequest.safeParse(req.body);
+    if (!input.success) { apiError(res, 400, 'INVALID_REQUEST', 'Senaryo tercihlerini kontrol edin.', input.error.issues); return; }
+    const { goal, params } = input.data;
+    const catalog = await deps.catalog();
+    if (!catalog.ok) { apiError(res, 503, 'CATALOG_UNAVAILABLE', 'Kaynaklı katalog henüz hazır değil.', catalog.errors); return; }
+    const latest = store.get(analysis.id)!;
+    if (!latest.geometry) { apiError(res, 409, 'GEOMETRY_REQUIRED', 'Önce alan geometrisini kaydedin.'); return; }
+    const measurements = deps.measure(latest.geometry, latest.mode, params, store.getFieldMeasurements(latest.id));
+    if (!measurements.ok) {
+      const pending = measurements.errors.some(e => e.code === 'NOT_IMPLEMENTED');
+      apiError(res, pending ? 503 : 422, pending ? 'NOT_IMPLEMENTED' : 'INVALID_GEOMETRY',
+        measurements.errors[0]?.message_tr ?? 'Ölçüm hesaplanamadı.', measurements.errors); return;
+    }
+    const values = measurements.value.measurements;
+    const plant_candidates = deps.plants(catalog.value.plants, latest.climate, {
+      mode: latest.mode, candidate_strip_width_m: values.find(m => m.key === 'candidate_strip_width')?.value ?? null,
+      irrigation: params.irrigation, light: params.light,
+    });
+    const result = deps.scenarios({ mode: latest.mode, goal, params, measurements: values,
+      excluded_intervals: latest.geometry.excluded_intervals, climate: latest.climate,
+      plant_candidates, interventions: catalog.value.interventions });
+    if (!result.ok) {
+      const pending = result.errors.some(e => e.code === 'NOT_IMPLEMENTED');
+      apiError(res, pending ? 503 : 422, pending ? 'NOT_IMPLEMENTED' : 'SCENARIO_FAILED',
+        result.errors[0]?.message_tr ?? 'Senaryo oluşturulamadı.', result.errors); return;
+    }
+    store.save({ ...latest, goal, params, measurements: values, plant_candidates, scenarios: result.value.scenarios,
+      warnings: [...new Set([...latest.warnings, ...measurements.warnings, ...result.warnings])] });
+    res.json({ plant_candidates, scenarios: result.value.scenarios });
+  });
+  return router;
+}
