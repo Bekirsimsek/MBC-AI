@@ -174,7 +174,7 @@ describe('corridor scenarios', () => {
     const list = scenarios(corridorInput(0.6, 20, { plant_candidates: plants }));
     const eco = byGoal(list, 'ecological');
     expect(eco.valid).toBe(true);
-    expect(eco.allocations).toEqual([{ intervention_id: 'planting', area_m2: 12, length_m: 20, count: null }]);
+    expect(eco.allocations).toEqual([{ intervention_id: 'planting', area_m2: 12, length_m: 20, count: null, plant_id: 'test_plant' }]);
     expect(eco.metrics.planted_m2).toBe(12);
 
     // Balanced widens the pedestrian path by 0.15 m, social by 0.3 m.
@@ -199,7 +199,7 @@ describe('corridor scenarios', () => {
     const eco = byGoal(scenarios(input), 'ecological');
     expect(eco.valid).toBe(true);
     // free stretches 5 m and 20 m, c 1, s 2 → 2 + 10 = 12 trees
-    expect(eco.allocations[0]).toEqual({ intervention_id: 'tree_planting', area_m2: null, length_m: 25, count: 12 });
+    expect(eco.allocations[0]).toEqual({ intervention_id: 'tree_planting', area_m2: null, length_m: 25, count: 12, plant_id: 'tree' });
     expect(eco.allocations[1]).toMatchObject({ intervention_id: 'planting', area_m2: 30 });
   });
 
@@ -513,5 +513,59 @@ describe('lot with a chosen land use (trees or agriculture)', () => {
   it('ignores the land use in corridor mode', () => {
     const list = scenarios(corridorInput(1, 20, { params: { ...params, land_use: 'trees', tree_kind: 'fruit' } }));
     expect(list).toHaveLength(3);
+  });
+});
+
+describe('photo observations and climate drive the corridor engine', () => {
+  const facts = (o: Partial<NonNullable<ScenarioInput['photo_facts']>> = {}): NonNullable<ScenarioInput['photo_facts']> => ({
+    model: 'gemini-2.5-flash', blocking_obstacles: [], existing_trees: [], vegetation: [], bare_ground: [], impervious: [], recommended: [], ...o,
+  });
+  const treeInput = (overrides: Partial<ScenarioInput> = {}) => {
+    const tree = plant({ id: 'tree', type: 'tree', min_strip_width_m: 1.0, spacing_m: 5 });
+    return corridorInput(1.2, 20, {
+      plant_candidates: filterPlants([tree], climate(), { mode: 'corridor', candidate_strip_width_m: 1.2, irrigation: 'no', light: 'sun' }),
+      ...overrides,
+    });
+  };
+
+  it('without photo facts the balanced strip is fully planted and has no evidence links', () => {
+    const bal = byGoal(scenarios(treeInput()), 'balanced');
+    expect(bal.allocations.map((a) => a.intervention_id)).toEqual(['tree_planting', 'planting']);
+    expect(bal.evidence_links).toBeUndefined();
+  });
+
+  it('sealed ground in the photo turns the balanced strip into tree pits with permeable paving between', () => {
+    const bal = byGoal(scenarios(treeInput({ photo_facts: facts({ impervious: ['Kaldırım tamamen beton'] }) })), 'balanced');
+    // strip 1.2 − 0.15 = 1.05 m; 20 m, end clearance 1 m, spacing 5 m → 4 trees → 4 m of pits
+    const tree = bal.allocations.find((a) => a.intervention_id === 'tree_planting')!;
+    expect(tree.count).toBe(4);
+    expect(bal.allocations.find((a) => a.intervention_id === 'planting')).toMatchObject({ area_m2: 4.2, length_m: 4 });
+    expect(bal.allocations.find((a) => a.intervention_id === 'permeable_paving')).toMatchObject({ area_m2: 16.8, length_m: 16 });
+    expect(bal.valid).toBe(true);
+    expect(bal.evidence_links?.[0]).toMatchObject({ basis: 'photo', observation: 'Geçirimsiz zemin: Kaldırım tamamen beton' });
+    // Ecological keeps the whole strip planted.
+    const eco = byGoal(scenarios(treeInput({ photo_facts: facts({ impervious: ['beton'] }) })), 'ecological');
+    expect(eco.allocations.some((a) => a.intervention_id === 'permeable_paving')).toBe(false);
+  });
+
+  it('blocking obstacles and unmarked existing trees become conditions and links', () => {
+    const list = scenarios(treeInput({ photo_facts: facts({ blocking_obstacles: ['Kaldırıma park etmiş araç'], existing_trees: ['Genç çınar'] }) }));
+    const eco = byGoal(list, 'ecological');
+    expect(eco.conditions.some((c) => c.includes('Kaldırıma park etmiş araç'))).toBe(true);
+    expect(eco.conditions.some((c) => c.includes('mevcut ağaç var'))).toBe(true);
+    expect(eco.evidence_links?.map((l) => l.observation)).toEqual(['Mevcut ağaç: Genç çınar', 'Yaya engeli: Kaldırıma park etmiş araç']);
+    expect(eco.valid).toBe(true);
+  });
+
+  it('in a dry climate the water-saving plant wins among plants that fit', () => {
+    const thirsty = plant({ id: 'thirsty', type: 'shrub', min_strip_width_m: 0.6, water_need: 'medium', spacing_m: 1 });
+    const frugal = plant({ id: 'frugal', type: 'shrub', min_strip_width_m: 0.4, water_need: 'low', spacing_m: 1 });
+    const dry = climate({ aridity_index: 0.3 });
+    const pool = filterPlants([thirsty, frugal], dry, { mode: 'corridor', candidate_strip_width_m: 1, irrigation: 'no', light: 'sun' });
+    const eco = byGoal(scenarios(corridorInput(1, 20, { climate: dry, plant_candidates: pool })), 'ecological');
+    expect(eco.allocations[0]!.plant_id).toBe('frugal');
+    expect(eco.evidence_links?.[0]?.basis).toBe('climate');
+    const wet = byGoal(scenarios(corridorInput(1, 20, { plant_candidates: pool })), 'ecological');
+    expect(wet.allocations[0]!.plant_id).toBe('thirsty');
   });
 });

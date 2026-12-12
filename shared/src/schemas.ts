@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AiPhotoAnalysisSchema, AreaTypeSchema } from './aiSchema.js';
+import { AiInterventionIdSchema, AiPhotoAnalysisSchema, AreaTypeSchema } from './aiSchema.js';
 
 /**
  * S1 data contract (published by P3). Every type is derived with z.infer; never hand-write these types.
@@ -239,11 +239,33 @@ export const PhotoAnalysisSchema = z.discriminatedUnion('status', [
 
 // ---------- Scenarios ----------
 
+/**
+ * Photo observations the scenario engine uses (from a live AI photo analysis, never from mock results).
+ * Only descriptions and intervention ids: no number from the language model enters the engine here.
+ */
+export const PhotoFactsSchema = z.object({
+  model: z.string().min(1),
+  blocking_obstacles: z.array(z.string()),
+  existing_trees: z.array(z.string()),
+  vegetation: z.array(z.string()),
+  bare_ground: z.array(z.string()),
+  impervious: z.array(z.string()),
+  recommended: z.array(AiInterventionIdSchema),
+});
+
+export const EvidenceLinkSchema = z.object({
+  basis: z.enum(['photo', 'climate']),
+  observation: z.string().min(1),
+  effect: z.string().min(1),
+});
+
 export const AllocationSchema = z.object({
   intervention_id: z.string().min(1),
   area_m2: z.number().nonnegative().nullable(),
   length_m: z.number().nonnegative().nullable(),
   count: z.number().int().nonnegative().nullable(),
+  // Additive (12 Dec): catalog plant chosen for a planting allocation, so water need and tree facts can be looked up.
+  plant_id: z.string().nullable().optional(),
 });
 
 export const ScenarioSchema = z.object({
@@ -264,6 +286,8 @@ export const ScenarioSchema = z.object({
   score: z.object({ value: z.number(), formula: z.string().min(1) }),
   conditions: z.array(z.string()),
   assumptions: z.array(z.string()),
+  // Additive (12 Dec): which photo observation or climate fact changed this scenario, and how.
+  evidence_links: z.array(EvidenceLinkSchema).optional(),
 });
 
 export const ScenarioInputSchema = z.object({
@@ -275,6 +299,8 @@ export const ScenarioInputSchema = z.object({
   climate: ClimateSummarySchema.nullable(),
   plant_candidates: z.array(PlantCandidateSchema),
   interventions: z.array(InterventionSchema),
+  // Additive (12 Dec): structured photo observations for the engine; null without a live photo analysis.
+  photo_facts: PhotoFactsSchema.nullable().optional(),
 });
 
 // ---------- Analysis (one record per site) ----------
@@ -347,6 +373,8 @@ export type UserCorrections = z.infer<typeof UserCorrectionsSchema>;
 export type ErrorDetail = z.infer<typeof ErrorDetailSchema>;
 export type PhotoAnalysis = z.infer<typeof PhotoAnalysisSchema>;
 export type Allocation = z.infer<typeof AllocationSchema>;
+export type PhotoFacts = z.infer<typeof PhotoFactsSchema>;
+export type EvidenceLink = z.infer<typeof EvidenceLinkSchema>;
 export type Scenario = z.infer<typeof ScenarioSchema>;
 export type ScenarioInput = z.infer<typeof ScenarioInputSchema>;
 export type Location = z.infer<typeof LocationSchema>;

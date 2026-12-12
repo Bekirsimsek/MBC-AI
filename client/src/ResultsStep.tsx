@@ -12,6 +12,9 @@ import { ScenarioCompare } from './results/ScenarioCompare';
 import { SourcesPanel } from './results/SourcesPanel';
 import { StreetAdvice } from './results/StreetAdvice';
 import { DesignDecisions } from './results/DesignDecisions';
+import { StreetDesignTable } from './results/StreetDesignTable';
+import { StreetPlanSvg } from './results/StreetPlanSvg';
+import { AlternativeCompare } from './results/AlternativeCompare';
 import { explainResult, keyFacts } from './results/explain';
 import { ScenarioStories } from './results/ScenarioStories';
 import { climateAdvice, climateSentences } from './results/plain';
@@ -53,6 +56,9 @@ export function ResultsStep({ analysis, placeLabel = null, streetLabel = null, s
       {explain.map((line) => <p key={line} className="explain">{line}</p>)}
       {facts.length > 0 && <dl className="fact-row">{facts.map((item) => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd><small>{item.note}</small></div>)}</dl>}
     </div>
+    {sidewalk && <StreetDesignTable analysis={analysis} />}
+    {sidewalk && <StreetPlanSvg analysis={analysis} />}
+    {!landUse && !noPlanting && !designMode && <AlternativeCompare analysis={analysis} />}
     {sidewalk && <DesignDecisions analysis={analysis} />}
     <section className="result-card climate-plain" aria-labelledby="place-heading">
       <h3 id="place-heading">{placeLabel ? `${placeLabel}: iklim` : 'Bu yerin iklimi'}</h3>

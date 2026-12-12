@@ -42,6 +42,10 @@ export * from './advice.js';
 export * from './roadWidth.js';
 export * from './designDecisions.js';
 export * from './treeFacts.js';
+export * from './photoFacts.js';
+export * from './streetDesign.js';
+export * from './alternatives.js';
+export * from './streetPlan.js';
 export type { Result } from './result.js';
 
 

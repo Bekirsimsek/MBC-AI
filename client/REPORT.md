@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 22:05 · Sonuç · Sokağa özel tasarım tablosu, alternatifler, şematik plan, ürün tanımı
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** #12 / claude/project-thread-80djbf
+- **Ne yapıldı:** Sonuç ekranına "Bu sokağa özel tasarım" (Mevcut durum | Önerilen dönüşüm | Amaç | Dayanak, altında fotoğraf/iklimin hesabı nasıl değiştirdiği), "Kuş bakışı şematik sokak planı" (SVG, hesaplanan bantlar, ağaç yerleri, çukurlar, engeller) ve "Tasarım alternatiflerinin karşılaştırması" (6 ölçüt, en dengeli seçenek) eklendi. Başlık ve giriş metni "karar destek sistemi" tanımına göre güncellendi.
+- **Değişen dosyalar:** client/src/results/StreetDesignTable.tsx, StreetPlanSvg.tsx, AlternativeCompare.tsx, ResultsStep.tsx, App.tsx, styles.css, index.html, testler
+- **Testler:** streetDesign.test.tsx (4), App.test.tsx güncellendi; client 87/87
+- **Elle doğrulama:** Playwright ekran görüntüleri (tablo, plan, karşılaştırma)
+- **Sözleşme etkisi:** yok
+- **Varsayımlar / bilinmeyenler:** Plan şematiktir; genişlikler uzunluktan farklı ölçekte, yol kısaltılmış çizilir. Fotoğraftan yeni görsel üretme yapılmadı (ücretsiz görsel model yok; proje sorumlusu kararı).
+- **Açık işler / riskler:** Yok.
+
 ### 12 Ara 21:44 · Sonuç · Ağaç kartlarında dikim bilgileri
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** #11 / claude/project-thread-80djbf

@@ -6,9 +6,12 @@
  */
 import { freeSegments, plantingCount } from './geometry.js';
 import { conflictTextTr, METHOD_LABEL_TR } from './measurements.js';
+import { DRY_ARIDITY_INDEX } from './plants.js';
+import { TREE_PIT_MIN_M } from './sidewalkStandard.js';
 import type { Result } from './result.js';
 import type {
   Allocation,
+  EvidenceLink,
   Goal,
   Intervention,
   Measurement,
@@ -232,6 +235,7 @@ function finish(
   extraReasons: string[],
   assumptions: string[],
   extraConditions: string[] = [],
+  links: EvidenceLink[] = [],
 ): Scenario {
   const checks = [...commonChecks(input, candidateM2, usages, extraPedestrianM2), ...extraChecks];
   const nonEmpty = usages.some((u) => (u.allocation.area_m2 ?? 0) > 0 || (u.allocation.count ?? 0) > 0);
@@ -249,6 +253,7 @@ function finish(
     score: scoreOf(goal, metrics, candidateM2),
     conditions: [...new Set([...conditionsFor(input.interventions, usages.map((u) => u.allocation.intervention_id), input), ...extraConditions])],
     assumptions: [...COMMON_ASSUMPTIONS, ...assumptions],
+    ...(links.length > 0 ? { evidence_links: links } : {}),
   };
 }
 
@@ -480,7 +485,17 @@ function landUseScenario(landUse: 'trees' | 'agriculture', input: ScenarioInput)
 const BY_TYPE_PRIORITY: readonly PlantCandidate['type'][] = ['tree', 'shrub', 'groundcover', 'perennial', 'grass'];
 
 /** Widest plant solution that fits the width: tree, then shrub, then groundcover/perennial/grass. */
-function bestPlant(input: ScenarioInput, widthM: number): PlantCandidate | null {
+const WATER_RANK: Record<string, number> = { low: 0, medium: 1, high: 2 };
+export const WATER_TR: Record<'low' | 'medium' | 'high', string> = { low: 'düşük', medium: 'orta', high: 'yüksek' };
+const lowerFirst = (s: string): string => s.charAt(0).toLocaleLowerCase('tr') + s.slice(1);
+
+/** Aridity index below DRY_ARIDITY_INDEX (precipitation / ET0): water-saving plants come first. */
+export function isDryClimate(input: Pick<ScenarioInput, 'climate'>): boolean {
+  const a = input.climate?.aridity_index ?? null;
+  return a !== null && a < DRY_ARIDITY_INDEX;
+}
+
+function bestPlant(input: ScenarioInput, widthM: number, dry = isDryClimate(input)): PlantCandidate | null {
   const usable = ornamental(input).filter(
     (p) => p.fit !== 'excluded' && p.min_strip_width_m !== null && p.min_strip_width_m <= widthM + 1e-9,
   );
@@ -489,7 +504,10 @@ function bestPlant(input: ScenarioInput, widthM: number): PlantCandidate | null 
     if (ofType.length > 0) {
       // Prefer suitable over conditional, then the widest requirement (largest plant that still fits), then catalog order.
       return [...ofType].sort(
-        (a, b) => Number(b.fit === 'suitable') - Number(a.fit === 'suitable') || b.min_strip_width_m! - a.min_strip_width_m!,
+        (a, b) =>
+          Number(b.fit === 'suitable') - Number(a.fit === 'suitable') ||
+          (dry ? (WATER_RANK[a.water_need ?? ''] ?? 3) - (WATER_RANK[b.water_need ?? ''] ?? 3) : 0) ||
+          b.min_strip_width_m! - a.min_strip_width_m!,
       )[0]!;
     }
   }
@@ -538,6 +556,9 @@ function corridorScenario(goal: Goal, input: ScenarioInput): Scenario {
   const extraChecks: Check[] = [];
   const assumptions: string[] = [];
   const extraConditions: string[] = [];
+  const links: EvidenceLink[] = [];
+  const facts = input.photo_facts ?? null;
+  const dryPick = isDryClimate(input);
   if (extra > 0) assumptions.push(`Yaya geçişi ${fmt(extra)} m genişletildi (prototip parametresi); kalan şerit ${fmt(strip)} m.`);
 
   if (width <= 0 && w !== null) reasons.push('Bu kesitte yaya geçişini ve tamponu koruyarak bitkilendirme alanı yok.');
@@ -569,14 +590,47 @@ function corridorScenario(goal: Goal, input: ScenarioInput): Scenario {
       const count = plantingCount(segments, input.params.end_clearance_m, plant.spacing_m);
       if (plant.type === 'tree') {
         usages.push({
-          allocation: { intervention_id: 'tree_planting', area_m2: null, length_m: round2(le), count },
+          allocation: { intervention_id: 'tree_planting', area_m2: null, length_m: round2(le), count, plant_id: plant.id },
           categories: categoriesOf(input.interventions, 'tree_planting', ['planted']),
         });
       }
+      // Balanced + sealed ground seen in the photo (or permeable paving recommended): tree pits only, permeable paving between.
+      const sealed = facts !== null && (facts.impervious.length > 0 || facts.recommended.includes('permeable_paving'));
+      const pits = goal === 'balanced' && sealed && plant.type === 'tree' && count !== null && count > 0 && permeableFits && !permissionBlocked(input, 'permeable_paving');
+      const plantedLength = pits ? Math.min(le, count! * TREE_PIT_MIN_M) : le;
       usages.push({
-        allocation: { intervention_id: 'planting', area_m2: round2(strip * le), length_m: round2(le), count: plant.type === 'tree' ? null : count },
+        allocation: { intervention_id: 'planting', area_m2: round2(strip * plantedLength), length_m: round2(plantedLength), count: plant.type === 'tree' ? null : count, plant_id: plant.id },
         categories: categoriesOf(input.interventions, 'planting', ['planted']),
       });
+      if (pits && le - plantedLength > 0) {
+        const paved = round2(strip * (le - plantedLength));
+        usages.push({
+          allocation: { intervention_id: 'permeable_paving', area_m2: paved, length_m: round2(le - plantedLength), count: null },
+          categories: categoriesOf(input.interventions, 'permeable_paving', ['permeable']),
+        });
+        assumptions.push(`Ağaç çukurları en az ${fmt(TREE_PIT_MIN_M)} m uzunlukta (yönetmelik md. 10); şeridin kalanı su geçiren kaplama.`);
+        links.push({
+          basis: 'photo',
+          observation: facts!.impervious.length > 0 ? `Geçirimsiz zemin: ${facts!.impervious.join('; ')}` : 'Yapay zekâ su geçiren kaplama önerdi',
+          effect: `Şerit ${count} ağaç çukuru ve aralarında ${fmt(paved)} m² su geçiren kaplama olarak bölündü; yağmur suyu toprağa geçer.`,
+        });
+      }
+      // Only claim the dry-climate rule when it actually changed the choice.
+      const wetPick = verified && dryPick ? bestPlant(input, strip, false) : null;
+      if (dryPick && plant.water_need && wetPick && wetPick.id !== plant.id) {
+        links.push({ basis: 'climate', observation: `Kurak iklim: kuraklık indeksi ${fmt(input.climate!.aridity_index!)} (${fmt(DRY_ARIDITY_INDEX)} altı)`,
+          effect: `Şeride sığan uygun bitkiler arasından su ihtiyacı daha düşük olan seçildi: ${plant.name_tr} (su ihtiyacı ${WATER_TR[plant.water_need]}), ${lowerFirst(wetPick.name_tr)} yerine.` });
+      }
+      if (facts && plant.type === 'tree' && facts.existing_trees.length > 0) {
+        const marked = input.excluded_intervals.some((i) => /ağaç/i.test(i.reason));
+        links.push({ basis: 'photo', observation: `Mevcut ağaç: ${facts.existing_trees.join('; ')}`,
+          effect: marked ? 'Ağaç olarak girdiğiniz aralıklar dikim dışında bırakıldı; adet buna göre hesaplandı.' : 'Mevcut ağaçların yeri girilmedi; hesaplanan yeni ağaç sayısı üst sınırdır, mevcut ağaçların yanına dikilmez.' });
+        if (!marked) extraConditions.push('Fotoğrafta mevcut ağaç var: yerlerini engel aralığı olarak girin; yeni ağaç sayısı ona göre azalır.');
+      }
+      if (facts && facts.bare_ground.length > 0) {
+        links.push({ basis: 'photo', observation: `Çıplak toprak: ${facts.bare_ground.join('; ')}`,
+          effect: `Bu yerler ${lowerFirst(plant.name_tr)} dikimine öncelikli; toprak zaten açık olduğu için kaplama sökülmez.` });
+      }
       const widthNote = verified
         ? `en az ${fmt(plant.min_strip_width_m!)} m şerit, ${plant.fit === 'suitable' ? 'uygun' : 'sahada kontrol edilmeli'}`
         : UNVERIFIED_WIDTH_NOTE;
@@ -617,7 +671,21 @@ function corridorScenario(goal: Goal, input: ScenarioInput): Scenario {
   );
   if (strip > 0 && usages.length === 0) reasons.push('Kalan şeride sığan, kaynakla doğrulanmış müdahale yok.');
 
-  return finish(goal, 'corridor', input, candidateM2, usages, extraPedestrianM2, 0, extraChecks, reasons, assumptions, extraConditions);
+  if (facts && facts.blocking_obstacles.length > 0) {
+    const what = facts.blocking_obstacles.join('; ');
+    extraConditions.push(`Fotoğrafta yürüyüşü kapatan engel var (${what}): engelsiz yürüme alanı ancak bu engel kaldırılır veya yol tarafındaki şeride alınırsa sağlanır.`);
+    links.push({ basis: 'photo', observation: `Yaya engeli: ${what}`,
+      effect: `Engelin kaldırılması bu seçeneğin koşullarına eklendi; ${fmt(input.params.pedestrian_clear_m + extra)} m yürüme alanı engelsiz kalmalı.` });
+  }
+  const hasTrees = usages.some((u) => u.allocation.intervention_id === 'tree_planting' && (u.allocation.count ?? 0) > 0);
+  if (facts?.recommended.includes('shade_structure') && !hasTrees) {
+    extraConditions.push('Yapay zekâ gölgelik önerdi; ağaç olmayan bu seçenekte gölge için gölgelik düşünülebilir (ölçüsü ve maliyeti için kaynaklı veri yok).');
+  }
+  if (facts?.recommended.includes('rain_garden') && goal === 'ecological') {
+    extraConditions.push('Yapay zekâ yağmur bahçesi önerdi; şerit drenajı ve zemin geçirgenliği bilinmediği için boyutlandırılmadı, sahada kontrol edin.');
+  }
+
+  return finish(goal, 'corridor', input, candidateM2, usages, extraPedestrianM2, 0, extraChecks, reasons, assumptions, extraConditions, links);
 }
 
 /** S2 engine behind buildScenarios: one scenario per goal, the requested goal first. Invalid ones carry reasons. */

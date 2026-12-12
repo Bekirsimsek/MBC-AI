@@ -1,8 +1,13 @@
 # URBAN2053
 
-**GENÇLİK 2053 Yapay Zekâ ve İnovasyon Hackathonu** projesi. URBAN2053; sokak, cadde ve boş kentsel arazileri saha
-fotoğrafı, harita çizimi ve konuma bağlı iklim verisiyle analiz eden, fiziksel kısıtları kontrol edilmiş sürdürülebilir
-kentsel dönüşüm senaryoları üreten bir karar destek prototipidir.
+**GENÇLİK 2053 Yapay Zekâ ve İnovasyon Hackathonu** projesi.
+
+URBAN2053, mevcut şehir dokusunu yapay zekâ ile analiz eden; iklim, erişilebilirlik ve fiziksel kısıtları birlikte değerlendirerek sürdürülebilir sokak tasarımları üreten, alternatifleri karşılaştıran ve geleceğin şehirlerini görselleştiren bir karar destek sistemidir.
+
+Saha fotoğrafı (Gemini), harita (OpenStreetMap), iklim verisi (Open-Meteo / ERA5), kaldırım yönetmeliği ve kaynaklı bitki kataloğu
+birlikte değerlendirilir. Sonuç ekranında sokağa özel tasarım tablosu (Mevcut durum → Önerilen dönüşüm → Amaç), altı
+ölçütlü alternatif karşılaştırması ve hesaplanan tasarımdan çizilen kuş bakışı şematik plan bulunur. Sayılar yalnız
+deterministik hesap motorundan gelir; yapay zekâ gözlem yapar, ölçü uydurmaz.
 
 > Önce alanı anla, sonra ölç, kısıtları kontrol et, en son tasarla.
 

@@ -71,6 +71,8 @@ interface PhotoAnalyzer {
 
 **Değişiklik kuralları:** 12 Aralık 19:30'dan (G1 öncesi entegrasyon başlangıcı) sonra S1 ve S2'de yalnız geriye uyumlu değişiklik yapılır (alan eklemek serbest, silmek veya yeniden adlandırmak yasak). 23:30'dan sonra sözleşmeler dondurulur.
 
+12 Aralık 22:05 geriye uyumlu S2 eklemeleri (isteğe bağlı): `ScenarioInput.photo_facts` (canlı fotoğraf gözlemleri, yalnız açıklama ve müdahale kimliği; sayı yok), `Scenario.evidence_links` (hangi gözlem/iklim verisi senaryoyu nasıl değiştirdi), `Allocation.plant_id` (seçilen katalog bitkisi).
+
 
 ## Ücretsiz AI API kararı
 

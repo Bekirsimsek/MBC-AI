@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 22:05 · Senaryolar · Fotoğraf gözlemleri hesaba bağlandı
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** #12 / claude/project-thread-80djbf
+- **Ne yapıldı:** `runScenarios` senaryo motoruna canlı fotoğraf analizinden `photo_facts` geçirir; deneme (mock) sonucu geçmez.
+- **Değişen dosyalar:** server/src/routes/analyses.ts, server/src/__tests__/photoWidths.test.ts
+- **Testler:** canlı analizdeki yaya engelinin senaryo koşuluna ve `evidence_links`'e yansıdığı test; server 112/112
+- **Elle doğrulama:** Playwright akışı
+- **Sözleşme etkisi:** yok (S2'deki isteğe bağlı alan kullanıldı)
+- **Varsayımlar / bilinmeyenler:** Yok.
+- **Açık işler / riskler:** Gerçek Gemini ile deneme bu ortamda yapılamadı.
+
 ### 12 Ara 21:12 · Kaldırım · Overpass ile yol genişliği, fotoğraftan genişlik
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** #9 / claude/project-thread-80djbf

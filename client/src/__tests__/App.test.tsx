@@ -12,10 +12,11 @@ vi.mock('../map/DrawingMap', () => ({
 import { App } from '../App';
 
 describe('App skeleton', () => {
-  it('renders the product name and Turkish tagline', () => {
+  it('renders the product name and describes it as a decision support system', () => {
     const html = renderToString(<App />);
     expect(html).toContain('URBAN2053');
-    expect(html).toContain('Önce alanı anla');
+    expect(html).toContain('karar destek sistemi');
+    expect(html).toContain('alternatifleri karşılaştıran ve geleceğin şehirlerini görselleştiren bir karar destek sistemidir.');
   });
 
   it('starts with two separate sections: lot greening and street landscape design', () => {
