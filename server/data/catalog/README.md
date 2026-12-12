@@ -39,8 +39,8 @@ Her sayısal değerin `sources[]` içinde aynı `field` adıyla bir kaynak URL's
   olmadığı için `false`, belediye/mülk sahibi onayı `requires[]` içinde koşul olarak yazılıdır.
 
 ## Bilinmeyenler (null)
-- Ağaç dışı bitkilerin `min_strip_width_m` değeri: kaynak bulunamadı. Bu yüzden koridor modunda dar şeritte yalnız
-  ağaçlar genişlik kontrolünden geçebilir; çalı/yer örtücü önerilmez, motor geçirgen zemini alternatif sunar. TODO(kaynak)
+- Ağaç dışı bitkilerin `min_strip_width_m` değeri: kaynak bulunamadı. Koridor modunda kaynaklı genişlikle sığan bitki
+  yoksa motor bu bitkilerden birini (önce yer örtücü) "genişliği doğrulanmamış koşullu aday" olarak seçer; ağaç asla zorlanmaz. TODO(kaynak)
 - Ağaç dışı bitkilerin `spacing_m` değeri (damkoruğu hariç, 30 cm): kaynak bulunamadı; adet hesaplanmaz. TODO(kaynak)
 - `planting`, `permeable_paving`, `rain_garden`, `shade_structure` için en az alan/genişlik: kaynak bulunamadı. TODO(kaynak)
 - Yönetmelik Ek-2 Tablo-1 (yol tipine göre kaldırım genişlikleri) metin olarak okunamadı; kullanılmadı. TODO(kaynak)
