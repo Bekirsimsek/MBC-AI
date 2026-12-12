@@ -49,6 +49,20 @@ Gerçek AI için `AI_PROVIDER=gemini`, `GEMINI_MODEL=gemini-2.5-flash` ve kendi 
 `APP_CONTACT` için ekibin iletişim bilgisini yazın; uydu değerleri yoksa OSM kullanılır. Anahtarı ve fotoğrafı commit etmeyin.
 Sunucu: `npm run start -w server`; bütün uygulama: `npm run dev`. Health: `GET /api/health`.
 
+### Yol genişliği ve Overpass bağlantısı
+
+- `POST /api/map/road-width` için `OVERPASS_URL` boşsa Türkiye çevresinde önce
+  [Dresel Avrupa](https://ovp.dresel.systems/) denenir. [Geofabrik Avrupa](https://download.geofabrik.de/europe.html)
+  Türkiye'yi de kapsar. Diğer bölgelerde ilk adres private.coffee'dir. Yedek overpass-api.de'dir.
+  Bölgesel yanıt boşsa küresel sunucudan doğrulama istenir. Toplam ağ bütçesi 45 saniyedir.
+- Süreçte tanımlı `OVERPASS_URL`, `server/.env` içindeki değerden önce gelir. Özel adres kullanılırsa
+  çizgi otomatik olarak başka sağlayıcıya gönderilmez. Ayar değişikliğinden sonra sunucuyu yeniden başlatın.
+- Proxy gerektiren ağlarda Node 22.21+ veya 24.5+ kullanın. Varsayılan yol sorguları `HTTPS_PROXY` ve
+  `NO_PROXY` değerlerini (küçük harfli biçimleri dahil) kullanır. Süreçte `NODE_USE_ENV_PROXY` açıkça
+  ayarlanmışsa ya da özel Overpass adresi varsa bağlantıyı Node'un kendi `fetch` ayarları yönetir.
+- `[road-width]` kayıtlarında HTTP durumu, süre ve hata türünü kontrol edin. HTTP 200 ile gelen HTML hata
+  sayfaları harita verisi sayılmaz. Bina izlerinden hesaplanan değer tahmindir. Eksik genişlikler `null` kalır.
+
 ### Kayıt ve ağsız prova
 
 - Canlı analizde geometri ve ölçüm kaydedilip en az bir geçerli senaryo üretildikten sonra, yerel operatör izinli sonuçları
