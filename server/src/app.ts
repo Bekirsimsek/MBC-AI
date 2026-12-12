@@ -34,7 +34,7 @@ export function createApp(options: AppOptions = {}) {
     const satellite_configured = Boolean(env.SATELLITE_TILE_URL?.trim() && env.SATELLITE_ATTRIBUTION?.trim());
     res.json({ ok: true, contract_version: CONTRACT_VERSION, ai_configured, satellite_configured });
   });
-  app.use('/api/analyses', createAnalysesRouter(createAnalysisStore(), deps));
+  app.use('/api/analyses', createAnalysesRouter(createAnalysisStore(), deps, options.demoDirectory));
   app.use('/api/catalog', createCatalogRouter(deps.catalog));
   app.use('/api/geocode', createGeocodeRouter(options.geocode ?? createGeocoder(env.APP_CONTACT)));
   app.use('/api/demo', createDemoRouter(options.demoDirectory));

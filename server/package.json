@@ -9,7 +9,8 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
     "build": "tsc -p tsconfig.json",
-    "smoke:ai": "tsx src/services/ai/smoke.ts"
+    "smoke:ai": "tsx src/services/ai/smoke.ts",
+    "warm:demo": "tsx src/services/warmDemoCli.ts"
   },
   "dependencies": {
     "@urban2053/shared": "*",

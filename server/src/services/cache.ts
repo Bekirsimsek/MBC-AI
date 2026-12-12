@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -11,13 +11,13 @@ export async function readCache(directory: string, key: string): Promise<unknown
   catch { return null; }
 }
 export async function writeCache(directory: string, key: string, value: unknown): Promise<void> {
+  const file = join(directory, key + '.json');
+  const temporary = file + '.' + randomUUID() + '.tmp';
   try {
     await mkdir(directory, { recursive: true });
-    const file = join(directory, key + '.json');
-    const temporary = file + '.' + randomUUID() + '.tmp';
     await writeFile(temporary, JSON.stringify(value), 'utf8');
     await rename(temporary, file);
   } catch {
     // Cache failures must not prevent a live analysis.
-  }
+  } finally { await unlink(temporary).catch(() => undefined); }
 }
