@@ -1,0 +1,49 @@
+# P2 · Sunucu ve dış servisler — Yapılacaklar
+
+Her görev tek bir branch ve tek bir PR'dır. Bitince kutuyu işaretle ve `REPORT.md`'ye kayıt ekle. Görev metninin tamamı ve teknik ayrıntılar `PROMPTS.md` ve `../docs/plan.md` içindedir.
+
+## Ajan görevleri
+
+### [ ] C5 · Sunucu çekirdeği ve endpointler
+
+- **Faz / hedef:** F1 · 15:30–19:30 — kontrol: G1
+- **Bağımlılık:** C1 (S2 stub'ları yeterli)
+- **Ne / nasıl:** `PROMPTS.md` içindeki C5 promptu. Özet:
+
+  > server/src: Express uygulaması, store.ts (Map<id, Analysis>, saveDemo/loadDemo JSON), routes/analyses.ts, routes/catalog.ts, routes/geocode.ts. Plandaki endpoint tablosunun tamamını uygula; gövdeleri shared Zod şemalarıyla doğrula; hata biçimi { error: { code, message_tr, details } }. Geometri endpointi ölçümleri shared/geometry ile SUNUCUDA yeniden hesaplar. Nominatim servisi: 1 istek/sn kuyruğu, APP_CONTACT içeren User-Agent, dosya önbelleği. Open-Meteo servisi (server/src/services/openMeteo.ts): archive-api.open-meteo.com/v1/archive, son 10 tam yıl, models=era5, timezone=auto, dosya önbelleği (0.01 derece), özet için shared summarizeClimate. /api/health { ok, ai_configured, satellite_configured }.
+
+- **Kabul ölçütü:** supertest ile her endpoint için mutlu yol + 1 hata testi; geometri olmadan senaryo isteği 409.
+- **Bitti sayılması için:** testler yeşil, diff okundu, `REPORT.md` kaydı var, PR başka parçadan biri tarafından incelendi.
+
+### [ ] C6 · AI fotoğraf servisi
+
+- **Faz / hedef:** F1 · 15:30–19:30 — kontrol: G0 (duman testi), G1
+- **Bağımlılık:** C1, C5
+- **Ne / nasıl:** `PROMPTS.md` içindeki C6 promptu. Özet:
+
+  > shared/src/aiSchema.ts: plandaki fotoğraf analizi şeması (Zod; tüm alanlar required, additionalProperties false, sayısal alan yok, intervention_id katalog enum'u). server/src/services/ai/: PhotoAnalyzer arayüzü + gemini (@google/genai, inlineData görsel responseMimeType application/json + responseJsonSchema), groq (qwen/qwen3.8-27b, json_schema strict) ve mock sağlayıcıları; seçim process.env.AI_PROVIDER, model GEMINI_MODEL / GROQ_MODEL. Planda verilen sistem talimatını kullan. Yanıtı Zod ile yeniden doğrula; başarısızsa 1 kez tekrar dene, sonra { status: 'failed' } döndür. multer memoryStorage, yalnız image/jpeg ve image/png, en fazla 8 MB, fotoğraf diske yazılmaz.
+
+- **Kabul ölçütü:** mock ile T15, T16; GEMINI_API_KEY varsa gerçek tek fotoğrafla duman testi (T18) ayrı script olarak.
+- **Bitti sayılması için:** testler yeşil, diff okundu, `REPORT.md` kaydı var, PR başka parçadan biri tarafından incelendi.
+
+### [ ] C10 · Dayanıklılık ve demo modu
+
+- **Faz / hedef:** F3–F4 · 23:30–10:00 — kontrol: G2, G3
+- **Bağımlılık:** C5, C6, C7
+- **Ne / nasıl:** `PROMPTS.md` içindeki C10 promptu. Özet:
+
+  > Her dış çağrıya zaman aşımı (AI 45 sn, Open-Meteo 15 sn, Nominatim 10 sn). Hata durumunda alan null + Türkçe uyarı; sunucu asla çökmez. Gerçek analiz tamamlanınca "Demo olarak kaydet" (server/data/demo/*.json, is_demo true). /api/demo/:name ve arayüzde "Kayıtlı demo" rozeti. Demo konumları için iklim önbelleğini önceden doldur. README: kurulum, .env, atfılar (OSM, Open-Meteo, uydu sağlayıcısı), bilinen sınırlar.
+
+- **Kabul ölçütü:** E2E-3 (ağ kapalıyken uygulama açılır, kayıtlı demo gösterilir, canlı sonuç gibi sunulmaz).
+- **Bitti sayılması için:** testler yeşil, diff okundu, `REPORT.md` kaydı var, PR başka parçadan biri tarafından incelendi.
+
+## Elle yapılacak işler
+
+- [ ] Gemini API anahtarını Google AI Studio'dan al, `server/.env` içine koy (F0, 15:30'dan önce).
+- [ ] Gerekirse Groq anahtarını yedek olarak al.
+- [ ] Uydu için ArcGIS Location Platform ücretsiz hesabını dene; olmazsa uydu olmadan devam kararı (G0).
+- [ ] Demo laptopta temiz kurulum ve ağsız çalıştırma testi (F4).
+
+## Ek işler
+
+Geliştirme sırasında ortaya çıkan işler buraya eklenir (`- [ ] açıklama — neden`).

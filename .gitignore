@@ -1,0 +1,30 @@
+# Gizli bilgiler: ASLA commit etme
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Bağımlılıklar ve derleme çıktıları
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# Sunucu önbelleği (iklim, geocode)
+server/data/cache/
+
+# Kişisel veri içerebilecek saha fotoğrafları (demo için izinli olanlar ayrıca seçilir)
+uploads/
+*.heic
+
+# Editör ve işletim sistemi
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log
+npm-debug.log*
