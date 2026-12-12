@@ -21,6 +21,15 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 17:45 · C8 · İnceleme düzeltmeleri
+- **Yapan:** Claude Code (entegrasyon incelemesi, Bekir'in isteğiyle)
+- **PR / branch:** — / p1/c8-sihirbaz
+- **Ne yapıldı:** Analiz oluşunca iklim isteği arka planda başlıyor, durumu ekranda yazıyor (geç gelirse sunucu senaryoları yeniden hesaplar). Her adımdan sonra kayıt sunucudan yeniden okunuyor. Sonuç adımı geçerli senaryo sayısını, geçersiz senaryoların nedenlerini ve tüm uyarıları gösteriyor; geçerli senaryo yoksa "tamamlandı" demiyor. Çizim adımına geri dönünce kaydedilmiş geometri ve engeller haritaya geri yükleniyor. Fotoğrafta yalnız JPEG/PNG, okunamayan dosyada Türkçe hata; mock sonuç "Deneme verisi" rozetiyle; engel kutusu "Çıkar" diye etiketli. Tercihlerde boş/0 genişlik engelleniyor. Reducer `wizardState.ts` dosyasına alındı. StrictMode'da kayıtlı katmanların iki kez çizilmesi önlendi. `main` branch'e alındı (squash çakışmaları branch içeriğiyle çözüldü).
+- **Değişen dosyalar:** `client/src/App.tsx`, `client/src/wizardState.ts` (yeni), `client/src/api.ts`, `client/src/PhotoStep.tsx`, `client/src/PreferencesStep.tsx`, `client/src/DrawStep.tsx`, `client/src/map/DrawingMap.tsx`, `client/src/map/drawTools.ts`, `client/src/lib/imageResize.ts`, `client/src/styles.css`, `client/src/__tests__/api.test.ts`, `client/src/__tests__/wizard.test.ts` (yeni)
+- **Testler:** 15 yeni test (API çağrıları, reducer, sonuç özeti, fotoğraf türü/çözme hatası, tercih doğrulama, geometri geri yükleme); client 31/31, tüm repo yeşil.
+- **Elle doğrulama:** `npm run dev` + mock AI ile konum → çokgen → fotoğraf (geçersiz dosya ve geçerli JPEG) → tercihler (boş yaya genişliği engellendi) → 3 geçerli senaryo → geri dönüşte çizim yerinde. Ağ kaydında `POST /climate` analiz oluşur oluşmaz çağrılıyor; bu ortamda Open-Meteo erişilemediği için "alınamadı" durumu doğru gösterildi.
+- **Açık işler / riskler:** Saha ölçüsü girişleri sunucuda saklanıyor ama geri dönüşte forma yüklenmiyor (kullanıcıya yazıyor). Ayrıntılı sonuç ekranı C9.
+
 ### 12 Ara 17:20 · C8 · Sihirbaz ve API bağlantısı
 - **Yapan:** Codex
 - **PR / branch:** — / p1/c8-sihirbaz
