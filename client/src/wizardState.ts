@@ -6,13 +6,15 @@ export type ClimateStatus = 'idle' | 'loading' | 'ready' | 'failed';
 export type WizardState = {
   step: Step; location: LatLngLiteral | null; mode: GeometryMode; goal: Goal; params: DesignParams;
   analysis: Analysis | null; climate: ClimateStatus; prefsValid: boolean; loading: boolean; error: string | null;
+  placeLabel: string | null;
 };
 export type WizardAction =
   | { type: 'location'; location: LatLngLiteral } | { type: 'mode'; mode: GeometryMode }
   | { type: 'analysis'; analysis: Analysis } | { type: 'step'; step: Step }
   | { type: 'goal'; goal: Goal } | { type: 'params'; params: DesignParams } | { type: 'prefsValid'; valid: boolean }
   | { type: 'climate'; id: string; status: ClimateStatus; analysis?: Analysis }
-  | { type: 'loading'; loading: boolean } | { type: 'error'; error: string | null };
+  | { type: 'loading'; loading: boolean } | { type: 'error'; error: string | null }
+  | { type: 'place'; label: string | null };
 
 export const STEP_LABELS = ['Konum', 'Çizim', 'Fotoğraf', 'Tercihler', 'Sonuç'] as const;
 
@@ -51,13 +53,14 @@ export function paramsForMode(mode: GeometryMode, params: DesignParams): DesignP
 }
 
 export const initialWizardState: WizardState = {
-  step: 0, location: null, mode: 'corridor', goal: 'balanced', params: { ...DESIGN_PARAM_DEFAULTS },
-  analysis: null, climate: 'idle', prefsValid: true, loading: false, error: null,
+  step: 0, location: null, mode: 'polygon', goal: 'balanced', params: { ...DESIGN_PARAM_DEFAULTS },
+  analysis: null, climate: 'idle', prefsValid: true, loading: false, error: null, placeLabel: null,
 };
 
 export function wizardReducer(state: WizardState, action: WizardAction): WizardState {
   switch (action.type) {
-    case 'location': return { ...state, location: action.location, error: null };
+    case 'location': return { ...state, location: action.location, placeLabel: null, error: null };
+    case 'place': return { ...state, placeLabel: action.label };
     case 'mode': return { ...state, mode: action.mode };
     case 'analysis': {
       // A new analysis id means a fresh start: its climate lookup has not begun yet.

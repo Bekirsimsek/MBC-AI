@@ -6,7 +6,7 @@ import { createCatalogRouter } from './routes/catalog.js';
 import { createGeocodeRouter } from './routes/geocode.js';
 import { createDemoRouter } from './routes/demo.js';
 import { createClimateService } from './services/openMeteo.js';
-import { createGeocoder } from './services/nominatim.js';
+import { createGeocoder, type Geocoder } from './services/nominatim.js';
 import { loadCatalog } from './services/catalog.js';
 import { createPhotoAnalyzer } from './services/ai/index.js';
 import { apiError, errorHandler } from './errors.js';
@@ -14,7 +14,7 @@ import { apiError, errorHandler } from './errors.js';
 export interface AppOptions {
   env?: NodeJS.ProcessEnv;
   dependencies?: Partial<AnalysisDependencies>;
-  geocode?: ReturnType<typeof createGeocoder>;
+  geocode?: Geocoder;
   demoDirectory?: string;
 }
 

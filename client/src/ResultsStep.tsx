@@ -10,7 +10,8 @@ import { PlantList } from './results/PlantList';
 import { ScenarioCompare } from './results/ScenarioCompare';
 import { SourcesPanel } from './results/SourcesPanel';
 import { explainResult, keyFacts } from './results/explain';
-import { displayValue } from './results/format';
+import { ScenarioStories } from './results/ScenarioStories';
+import { climateAdvice, climateSentences } from './results/plain';
 
 function choiceLabel(analysis: Analysis): string | null {
   const landUse = analysis.mode === 'polygon' ? analysis.params.land_use : null;
@@ -20,7 +21,7 @@ function choiceLabel(analysis: Analysis): string | null {
   return LAND_USE_TR[landUse];
 }
 
-export function ResultsStep({ analysis }: { analysis: Analysis }) {
+export function ResultsStep({ analysis, placeLabel = null }: { analysis: Analysis; placeLabel?: string | null }) {
   const summary = resultSummary(analysis);
   const landUse = analysis.mode === 'polygon' ? analysis.params.land_use : null;
   const facts = keyFacts(analysis);
@@ -32,17 +33,21 @@ export function ResultsStep({ analysis }: { analysis: Analysis }) {
         <h2 id="result-heading">Sonuç</h2>
         {choice && <span className="pill">{choice}</span>}
         {analysis.is_demo && <span className="badge">Kayıtlı demo</span>}
+        <button type="button" className="print-button" onClick={() => window.print()}>Yazdır / PDF kaydet</button>
       </div>
       <p className={summary.valid > 0 ? 'headline ok' : 'headline bad'} role={summary.valid > 0 ? 'status' : 'alert'}><span aria-hidden="true">{summary.valid > 0 ? '✓ ' : '✗ '}</span>{summary.headline}</p>
       {explainResult(analysis).map((line) => <p key={line} className="explain">{line}</p>)}
       {facts.length > 0 && <dl className="fact-row">{facts.map((item) => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd><small>{item.note}</small></div>)}</dl>}
-      <p className="climate-line">{climate
-        ? `İklim: yılda ortalama ${displayValue(climate.annual_precip_mm, 'mm')} yağış, en sıcak ayda ortalama en yüksek ${displayValue(climate.hottest_month_mean_max_c, '°C')}.`
-        : 'İklim verisi alınamadı; bitki uygunluğu doğrulanamadı.'}</p>
     </div>
-    {landUse ? <LandUsePlan analysis={analysis} /> : analysis.mode === 'corridor' ? <CrossSection measurements={analysis.measurements} params={analysis.params} /> : <AllocationBar scenarios={analysis.scenarios} measurements={analysis.measurements} />}
+    <section className="result-card climate-plain" aria-labelledby="place-heading">
+      <h3 id="place-heading">{placeLabel ? `${placeLabel}: iklim` : 'Bu yerin iklimi'}</h3>
+      {climateSentences(climate).map((line) => <p key={line}>{line}</p>)}
+      {climateAdvice(climate, analysis).length > 0 && <ul className="advice-list">{climateAdvice(climate, analysis).map((line) => <li key={line}>{line}</li>)}</ul>}
+      {climate && <p className="source-attribution">Kaynak: Open-Meteo / ERA5 (yaklaşık 25 km'lik bölge ortalaması), CC BY 4.0.</p>}
+    </section>
+    {landUse ? <LandUsePlan analysis={analysis} /> : analysis.mode === 'corridor' ? <><ScenarioStories scenarios={analysis.scenarios} /><CrossSection measurements={analysis.measurements} params={analysis.params} /></> : <AllocationBar scenarios={analysis.scenarios} measurements={analysis.measurements} />}
     <details className="details-panel">
-      <summary>Ayrıntılar: ölçümler, iklim, kontroller ve kaynaklar</summary>
+      <summary>Ayrıntılar: tüm ölçüler, iklim tablosu, hesap kontrolleri ve kaynaklar</summary>
       <div className="details-body">
         <MeasurementTable measurements={analysis.measurements} />
         <ClimateCard climate={analysis.climate} />

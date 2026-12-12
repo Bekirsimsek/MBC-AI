@@ -65,6 +65,14 @@ export function geocode(query: string): Promise<GeocodeResult[]> {
   return getJson<GeocodeResult[]>(`/api/geocode?q=${encodeURIComponent(query)}`);
 }
 
+/** Short place name for a picked point, or null when the server cannot name it. */
+export async function reverseGeocode(lat: number, lon: number): Promise<string | null> {
+  try {
+    const result = await getJson<{ label: string }>(`/api/geocode/reverse?lat=${lat}&lon=${lon}`);
+    return typeof result.label === 'string' ? result.label : null;
+  } catch { return null; }
+}
+
 export function createAnalysis(input: Pick<Analysis, 'location' | 'mode' | 'goal'>): Promise<Analysis> {
   return sendJson<Analysis>('/api/analyses', 'POST', input);
 }

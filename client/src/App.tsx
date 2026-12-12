@@ -1,6 +1,6 @@
 import { CONTRACT_VERSION, type GeometryMode } from '@urban2053/shared';
 import { useReducer } from 'react';
-import { createAnalysis, getAnalysis, requestClimate, saveScenarios } from './api';
+import { createAnalysis, getAnalysis, requestClimate, reverseGeocode, saveScenarios } from './api';
 import { LocationStep } from './LocationStep';
 import { DrawStep } from './DrawStep';
 import { PhotoStep } from './PhotoStep';
@@ -45,11 +45,13 @@ export function App() {
         const analysis = await createAnalysis({ location: { lat: state.location.lat, lon: state.location.lng, label: null }, mode: state.mode, goal: state.goal });
         dispatch({ type: 'analysis', analysis });
         startClimate(analysis.id);
+        // One reverse lookup per new analysis, in the background; the place name is display only.
+        void reverseGeocode(state.location.lat, state.location.lng).then((label) => dispatch({ type: 'place', label }));
         dispatch({ type: 'step', step: 1 }); dispatch({ type: 'loading', loading: false });
       } catch (error) { dispatch({ type: 'error', error: error instanceof Error ? error.message : 'Analiz başlatılamadı.' }); }
       return;
     }
-    if (state.step === 1 && !state.analysis?.geometry) { dispatch({ type: 'error', error: 'Devam etmek için geçerli geometriyi kaydedin.' }); return; }
+    if (state.step === 1 && !state.analysis?.geometry) { dispatch({ type: 'error', error: 'Devam etmek için önce çizimi yapıp "Çizimi kaydet" düğmesine basın.' }); return; }
     if (state.step === 3 && state.analysis) {
       if (!prefsReady) { dispatch({ type: 'error', error: state.mode === 'polygon' ? 'Devam etmek için bir seçim yapın.' : 'Tercihlerdeki hatalı değerleri düzeltin.' }); return; }
       dispatch({ type: 'loading', loading: true });
@@ -72,7 +74,7 @@ export function App() {
       </div>
     </header>
     <main className="app-main">
-      {state.step > 0 && <p className="mode-banner">{MODE_TITLE_TR[state.mode]}</p>}
+      {state.step > 0 && <p className="mode-banner">{MODE_TITLE_TR[state.mode]}{state.placeLabel ? ` · ${state.placeLabel}` : ''}</p>}
       <nav aria-label="Analiz adımları" className="wizard-progress"><ol>{steps.map((step, index) => <li key={step} aria-current={state.step === step ? 'step' : undefined} className={state.step === step ? 'current' : steps.indexOf(state.step) > index ? 'done' : ''}><span className="step-dot" aria-hidden="true">{steps.indexOf(state.step) > index ? '✓' : index + 1}</span><span className="step-label">{stepLabel(step, state.mode)}</span></li>)}</ol></nav>
       {state.analysis && state.step < 4 && <p className="climate-status" role="status"><span className={`climate-dot ${state.climate}`} aria-hidden="true" />{CLIMATE_STATUS_TR[state.climate]}</p>}
       <div className="step-card">
@@ -82,7 +84,7 @@ export function App() {
         {state.step === 1 && state.analysis && <DrawStep key={state.analysis.id} analysisId={state.analysis.id} initialMode={state.mode} lockedMode center={state.location} savedGeometry={state.analysis.geometry} savedMeasurements={state.analysis.measurements} onModeChange={(mode) => dispatch({ type: 'mode', mode })} onSaved={() => { void refresh(state.analysis!.id); }} />}
         {state.step === 2 && state.analysis && <PhotoStep analysis={state.analysis} onAnalysisChange={(analysis) => dispatch({ type: 'analysis', analysis })} />}
         {state.step === 3 && <PreferencesStep mode={state.mode} goal={state.goal} params={state.params} onGoalChange={(goal) => dispatch({ type: 'goal', goal })} onParamsChange={(params) => dispatch({ type: 'params', params })} onValidityChange={(valid) => dispatch({ type: 'prefsValid', valid })} />}
-        {state.step === 4 && state.analysis && <ResultsStep analysis={state.analysis} />}
+        {state.step === 4 && state.analysis && <ResultsStep analysis={state.analysis} placeLabel={state.placeLabel} />}
         {state.error && <p role="alert" className="error-banner">{state.error}</p>}
         {state.loading && <p role="status" className="loading-note">İşlem sürüyor…</p>}
       </div>

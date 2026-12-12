@@ -10,6 +10,7 @@ Bu dosya, endpoint uygulandıkça P2 tarafından örnek istek/yanıtlarla doldur
 | --- | --- | --- | --- |
 | GET | `/api/health` | `{ ok, ai_configured, satellite_configured }` | Arayüz uydu düğmesini buna göre gösterir |
 | GET | `/api/geocode?q=` | `[{ label, lat, lon }]` | Nominatim vekili, 1 istek/sn, önbellek |
+| GET | `/api/geocode/reverse?lat=&lon=` | `{ label }` (ör. "Moda, Kadıköy, İstanbul") | Seçilen nokta için bir kez; ~100 m yuvarlanmış önbellek, 1 istek/sn; yoksa 503 `REVERSE_GEOCODE_UNAVAILABLE` |
 | POST | `/api/analyses` | `{ location, mode, goal }` → `Analysis` | Kimlik üretir |
 | GET | `/api/analyses/:id` | `Analysis` |  |
 | PUT | `/api/analyses/:id/geometry` | `{ geometry, params, field_measurements[] }` → `{ measurements, warnings }` | Geçersiz geometri 422 + Türkçe mesaj |

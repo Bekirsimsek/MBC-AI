@@ -1,7 +1,7 @@
 import { Router } from 'express';
-import type { createGeocoder } from '../services/nominatim.js';
+import type { Geocoder } from '../services/nominatim.js';
 import { apiError } from '../errors.js';
-export function createGeocodeRouter(geocode: ReturnType<typeof createGeocoder>) {
+export function createGeocodeRouter(geocode: Geocoder) {
   const router = Router();
   router.get('/', async (req, res) => {
     const q = req.query.q;
@@ -11,6 +11,16 @@ export function createGeocodeRouter(geocode: ReturnType<typeof createGeocoder>) 
     const results = await geocode(q.trim()).catch(() => null);
     if (!results) { apiError(res, 503, 'GEOCODE_UNAVAILABLE', 'Konum araması yapılamadı. Haritadan konum seçebilirsiniz.'); return; }
     res.json(results);
+  });
+  router.get('/reverse', async (req, res) => {
+    const lat = Number(req.query.lat);
+    const lon = Number(req.query.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+      apiError(res, 400, 'INVALID_POINT', 'Geçerli bir enlem ve boylam gönderin.'); return;
+    }
+    const label = typeof geocode.reverse === 'function' ? await geocode.reverse(lat, lon).catch(() => null) : null;
+    if (!label) { apiError(res, 503, 'REVERSE_GEOCODE_UNAVAILABLE', 'Yer adı bulunamadı.'); return; }
+    res.json({ label });
   });
   return router;
 }
