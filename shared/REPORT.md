@@ -21,6 +21,24 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 15:25 · C2 · Geometri motoru ve ölçüm birleştirme
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** PR henüz açılmadı / p3/c2-geometri
+- **Ne yapıldı:** `shared/src/geometry.ts` (Turf.js): `validatePolygon` (kapalı halka, ≥3 farklı köşe, `kinks` yok, 1 < alan < 50.000 m²), `polygonAreaM2`, `lineLengthM`, `protectedAreaWithinSite` (union ile çakışma bir kez, intersect ile sahaya kırpma, taşmada uyarı), `candidateAreaPolygon`, `mergeIntervals`, `effectiveLength`, `freeSegments`, `corridorCandidate` (en dar genişlikle temkinli değer + en geniş ölçüyle üst sınır), `plantingCount` (aralık başına `floor((ℓ−2c)/s)+1`, `s` null ise null). `shared/src/measurements.ts`: öncelik field > map > photo_calibrated > ai_observation, %15 üzeri farkta `conflict_with`, ortalama yok; S2 `computeMeasurements` artık gerçek (çokgen: site/protected/candidate alanı; koridor: uzunluk, etkin uzunluk, kaldırım genişliği min/max, aday şerit, aday alan).
+- **Değişen dosyalar:** `shared/src/{geometry,measurements,result}.ts` (yeni), `shared/src/index.ts` (stub yerine motor çağrısı, yeni modüllerin dışa aktarımı), `shared/src/__tests__/{geometry,measurements}.test.ts` + `helpers.ts` (yeni), `shared/src/__tests__/stubs.test.ts` (computeMeasurements artık stub değil), `shared/fixtures/street.analysis.json` (yalnız bir uyarı metni), `shared/package.json` + `package-lock.json` (`@turf/turf` ^7.5.1), `shared/TASKS.md`, `shared/REPORT.md`.
+- **Testler:** shared 75/75 geçti (43 yeni); tüm repo `npm test`, `npm run typecheck`, `npm run build` yeşil. Kabul testleri: T1 (20×8 m, metre ofsetinden, 160 m² ±%0,5), T2 (100 m ±%0,5), T3 (papyon ve 2 köşeli çokgen → Türkçe hata), T4 (saha ölçüsü 0 / −0,5 reddedilir), T5 (taşan korunan alan kırpılır + uyarı), T6 (50+50 m², 10 m² ortak → 90 m²), T7 (L 20, w 2,6 → 0,6 m, 12 m²), T8 (w 1,9 → 0 ve "alan yok" uyarısı), T9 (L 30, [5–8] [7–10] → 25 m), T10 (ℓ 10, c 1, s 2 → 5; s null → null). Ayrıca iki fixture'ın ölçümlerinin motorla aynı çıktığı test edildi.
+- **Elle doğrulama:** yok (saf kütüphane; arayüz/sunucu bağlantısı P1/P2'de).
+- **Sözleşme etkisi:** S1 değişmedi (CONTRACT_VERSION 1). S2 imzaları değişmedi; `index.ts` yalnız ek dışa aktarım yapıyor (geriye uyumlu): geometri/ölçüm yardımcıları ve `Result` artık `result.ts`'den geliyor.
+- **Varsayımlar / bilinmeyenler:**
+  - Bağımlılık gerekçesi: `shared/AGENTS.md` geometri için Turf.js'yi zorunlu kılıyor; repoda başka geometri paketi yoktu. Tek paket `@turf/turf` (ESM, ağaç sallamalı) seçildi.
+  - Türetilmiş değerin `method`'u girdilerinin en zayıfıdır (ör. uzunluk haritadan, genişlik sahadan → aday alan `map`). Fixture'da bu alanlar `field` yazıyor; değerler aynı, yalnız etiket farklı.
+  - Koridor üst sınır genişliği için S1'de ayrı anahtar yok; `candidate_strip_width.uncertainty` metninde "Üst sınır … senaryoda kullanılmaz" olarak veriliyor.
+  - Ölçüm değerleri 2 ondalığa yuvarlanıyor. Korunan alan taşması 0,01 m² altındaysa çizim gürültüsü sayılıp uyarı verilmiyor.
+  - Çakışma eşiği seçilen (öncelikli) değere göre bağıl fark; tam %15 çakışma sayılmıyor.
+- **Açık işler / riskler:**
+  - Koridorda aday şeridin ayrı çokgen olarak çizilmesi (plan adım 5) yapılmadı; `TASKS.md` "Ek işler"e eklendi.
+  - P2 `PUT /geometry` uç noktası `ok: false` sonucunu 422'ye çevirmeli (hata kodları: `POLYGON_*`, `LINE_TOO_SHORT`, `GEOMETRY_MODE_MISMATCH`, `FIELD_*`).
+
 ### 12 Ara 15:15 · C1 · Monorepo iskeleti, S1 şemaları ve S2 stub'ları
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** PR henüz açılmadı / p3/c1-iskelet
