@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 16:30 · C4 · Çizim aracı
+- **Yapan:** Codex
+- **PR / branch:** — / p1/c4-cizim
+- **Ne yapıldı:** Leaflet-Geoman ile koridor ve çokgen çizim modları eklendi. Koridor modunda merkez çizgisi, en az iki enkesit, engel aralıkları ve saha ölçüleri; çokgen modunda saha sınırı ve korunan alanlar çizilebiliyor. Çizimler düzenlenip silinebiliyor, shared geometri motoruyla anlık metre/m² önizlemesi yapılıyor ve analiz kimliği varsa C5 endpoint’ine kaydediliyor.
+- **Değişen dosyalar:** client/src/DrawStep.tsx, client/src/map/DrawingMap.tsx, client/src/map/drawTools.ts, client/src/api.ts, client/src/App.tsx, client/src/styles.css, client/src/__tests__/App.test.tsx, client/src/__tests__/drawTools.test.ts, client/package.json, package-lock.json, client/README.md
+- **Testler:** Client Vitest: 10/10 geçti. Client typecheck ve production build geçti.
+- **Elle doğrulama:** Çizim bileşeni ve Geoman entegrasyonu build/test ile doğrulandı; tarayıcıda gerçek çizim etkileşimi ayrıca denenmeli.
+- **Sözleşme etkisi:** yok
+- **Varsayımlar / bilinmeyenler:** C8 analiz oluşturma akışını bağlayana kadar DrawStep analiz kimliği olmadan çalışır; geçerli çizimde kaydetme Türkçe analiz kimliği uyarısı verir.
+- **Açık işler / riskler:** C8 ile analysisId, gerçek analiz modu ve wizard state bağlanmalı. Geoman paketinin üretim bundle’ı 500 kB uyarısı üretiyor; işlevsel hata değil, C8/P1 optimizasyonunda ele alınabilir.
+
 ### 12 Ara 15:35 · C3 · Harita ve konum seçimi
 - **Yapan:** Codex
 - **PR / branch:** — / p1/c3-harita
