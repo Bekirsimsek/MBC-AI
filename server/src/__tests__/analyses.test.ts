@@ -110,6 +110,17 @@ describe('C5 analysis HTTP core', () => {
     await errorCode(await fetch(baseUrl + '/api/geocode?q=x'), 400, 'INVALID_QUERY');
     await errorCode(await fetch(baseUrl + '/api/geocode?q=missing'), 503, 'GEOCODE_UNAVAILABLE');
   });
+  it('rejects obstacle corrections without a successful photo analysis', async () => {
+    const a = await create();
+    await errorCode(await send('/api/analyses/' + a.id + '/observations', 'PATCH', { obstacles_added: ['Test'] }), 409, 'PHOTO_REQUIRED');
+  });
+  it('rejects invalid scenario preferences after valid geometry has been saved', async () => {
+    const a = await create();
+    const saved = await send('/api/analyses/' + a.id + '/geometry', 'PUT', { geometry, params: {}, field_measurements: [] });
+    expect(saved.status).toBe(200);
+    await saved.json();
+    await errorCode(await send('/api/analyses/' + a.id + '/scenarios', 'POST', { goal: 'invalid', params: {} }), 400, 'INVALID_REQUEST');
+  });
   it('returns the common error envelope for malformed JSON and unknown routes', async () => {
     await errorCode(await fetch(baseUrl + '/api/analyses', { method: 'POST',
       headers: { 'content-type': 'application/json' }, body: '{' }), 400, 'INVALID_JSON');

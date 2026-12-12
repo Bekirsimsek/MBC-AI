@@ -21,6 +21,15 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara · C5 · HTTP kabul testleri genişletildi (yerel doğrulama bekliyor)
+- **Yapan:** P2 + ChatGPT
+- **PR / branch:** p2/c5-server
+- **Ne yapıldı:** 9 ek HTTP testi: demo başarı/hata, katalog hataları, iklim başarı/kayıt, yapılandırma bilgisi ve anahtar gizliliği, bekleyen hesap motoru, bulunmayan analiz, geçersiz senaryo ve fotoğrafsız engel düzeltmesi.
+- **Değişen dosyalar:** server/src/__tests__/acceptance.test.ts, analyses.test.ts ve REPORT.md.
+- **Testler:** Ek testler yazıldı; henüz çalıştırılmadı. Önceki 49/49 sonucu önceki commit içindir. Native fetch + Vitest korunarak ortak lockfile değişikliği önlendi; Supertest şartının eşdeğer test altyapısıyla karşılanması ekip onayı gerektirir.
+- **Sözleşme etkisi:** yok. Üretim kodu değiştirilmedi.
+- **Açık işler:** Yerel test/build, ekip incelemesi, P3 API dokümantasyonu ve gerçek servis/hesap motoru entegrasyonu.
+
 ### 12 Ara 15:45 · C5 · Yerel doğrulama (ekip incelemesi bekliyor)
 - **Yapan:** P2 (yerel Windows PowerShell) + ChatGPT (rapor ve GitHub)
 - **PR / branch:** p2/c5-server; doğrulanan kod commit e0c77bb.
