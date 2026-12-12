@@ -35,6 +35,21 @@ ile eklenecektir. Planlanan yığın: TypeScript, React + Vite + Leaflet (`clien
 └─ shared/   # P3 · Hesap çekirdeği    → AGENTS.md, README.md, TASKS.md, PROMPTS.md, REPORT.md
 ```
 
+## Kurulum ve komutlar
+
+Gereksinim: Node.js 20.19 veya üstü (npm ile gelir).
+
+```bash
+npm install          # tüm workspace'lerin (client, server, shared) bağımlılıklarını kurar
+npm run dev          # sunucu (http://localhost:3001) ve arayüz (http://localhost:5173) birlikte açılır
+npm test             # tüm workspace'lerde Vitest testleri
+npm run build        # tip denetimi + arayüz üretim derlemesi (client/dist)
+npm run typecheck    # yalnız tip denetimi
+```
+
+Sunucu ayarları için `.env.example` dosyasını `server/.env` olarak kopyalayın; `server/.env` asla commit edilmez.
+Arayüz geliştirme sunucusu `/api` isteklerini 3001 portundaki sunucuya yönlendirir.
+
 ## Ekip için hızlı başlangıç
 
 1. [`AGENTS.md`](AGENTS.md) ve [`docs/workflow.md`](docs/workflow.md) dosyalarını oku.

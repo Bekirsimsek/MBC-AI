@@ -4,7 +4,7 @@ Her görev tek bir branch ve tek bir PR'dır. Bitince kutuyu işaretle ve `REPOR
 
 ## Ajan görevleri
 
-### [ ] C1 · Monorepo iskeleti ve şemalar
+### [x] C1 · Monorepo iskeleti ve şemalar
 
 - **Faz / hedef:** F0 · 12 Ara 14:30–15:30 — kontrol: G0
 - **Bağımlılık:** Yok (ilk görev)

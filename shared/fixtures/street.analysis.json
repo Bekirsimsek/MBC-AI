@@ -1,0 +1,80 @@
+{
+  "id": "fixture-street",
+  "created_at": "2026-12-12T12:00:00+03:00",
+  "is_demo": false,
+  "location": { "lat": 41.0, "lon": 28.98, "label": "Örnek veri (fixture) · İstanbul sokak kesiti" },
+  "mode": "corridor",
+  "area_type": { "value": "street", "source": "ai", "confirmed": true },
+  "goal": "balanced",
+  "geometry": {
+    "site": { "type": "LineString", "coordinates": [[28.98, 41.0], [28.980238, 41.0]] },
+    "sections": [
+      { "type": "LineString", "coordinates": [[28.9800595, 41.0], [28.9800595, 41.00002336]] },
+      { "type": "LineString", "coordinates": [[28.9801785, 41.0], [28.9801785, 41.00002336]] }
+    ],
+    "protected": [],
+    "excluded_intervals": []
+  },
+  "params": {
+    "pedestrian_clear_m": 1.8,
+    "buffer_m": 0.2,
+    "end_clearance_m": 1.0,
+    "allow_vehicle_conversion": false,
+    "irrigation": "unknown",
+    "light": "unknown"
+  },
+  "measurements": [
+    { "key": "corridor_length", "value": 20, "unit": "m", "method": "map", "source": "Harita çizimi (Turf.js, WGS84)", "uncertainty": "çizim hassasiyetine bağlı", "conflict_with": [] },
+    { "key": "effective_length", "value": 20, "unit": "m", "method": "map", "source": "Harita çizimi, engel aralığı yok", "uncertainty": "çizim hassasiyetine bağlı", "conflict_with": [] },
+    { "key": "sidewalk_width_min", "value": 2.6, "unit": "m", "method": "field", "source": "Saha ölçümü (şerit metre)", "uncertainty": null, "conflict_with": [] },
+    { "key": "sidewalk_width_max", "value": 2.6, "unit": "m", "method": "field", "source": "Saha ölçümü (şerit metre)", "uncertainty": null, "conflict_with": [] },
+    { "key": "candidate_strip_width", "value": 0.6, "unit": "m", "method": "field", "source": "2,6 − 1,8 (yaya) − 0,2 (tampon)", "uncertainty": null, "conflict_with": [] },
+    { "key": "candidate_area", "value": 12, "unit": "m2", "method": "field", "source": "20 m × 0,6 m", "uncertainty": null, "conflict_with": [] }
+  ],
+  "photo": {
+    "status": "ok",
+    "model": "mock",
+    "area_type": { "value": "street", "certainty": "medium", "evidence": "Örnek veri: iki yanında kaldırım bulunan tek şeritli yol." },
+    "observations": [
+      { "class": "sidewalk", "description": "Örnek veri: beton kaplı kaldırım.", "certainty": "high" },
+      { "class": "pole", "description": "Örnek veri: kaldırım üzerinde aydınlatma direği.", "certainty": "medium" }
+    ],
+    "obstacles": [
+      { "type": "direk", "description": "Örnek veri: aydınlatma direği.", "blocks_pedestrians": "no" }
+    ],
+    "candidate_zones": [
+      { "description": "Örnek veri: kaldırımın yol tarafındaki şerit.", "location_hint": "bordür boyunca", "suggested_uses": ["planting", "permeable_paving"] }
+    ],
+    "reference_candidates": [
+      { "object": "bordür taşı", "why_useful": "Standart boyutlu olabilir", "size_reliability": "low" }
+    ],
+    "recommended_interventions": [
+      { "intervention_id": "planting", "rationale": "Örnek veri: kaldırımda bitki yok.", "conditions": ["Yer altı hatları saha kontrolüyle doğrulanmalı."] }
+    ],
+    "sustainability_issues": [
+      { "issue": "Geçirimsiz yüzey", "evidence": "Örnek veri: kaldırımın tamamı beton." }
+    ],
+    "unknowns": ["Toprak derinliği", "Yer altı altyapısı"],
+    "user_corrections": { "area_type": null, "obstacles_removed": [], "obstacles_added": [] }
+  },
+  "climate": {
+    "source": "Open-Meteo Historical Weather API (ERA5)",
+    "period": { "start": "2016-01-01", "end": "2025-12-31" },
+    "annual_precip_mm": null,
+    "summer_precip_mm": null,
+    "hottest_month_mean_max_c": null,
+    "coldest_month_mean_min_c": null,
+    "abs_min_c": null,
+    "hot_days_over_30_per_year": null,
+    "aridity_index": null,
+    "grid_note": "~25 km ızgara, kentsel mikroklima yansımaz"
+  },
+  "plant_candidates": [],
+  "scenarios": [],
+  "warnings": [
+    "Örnek veri (fixture): canlı sonuç değildir.",
+    "Ölçüm değerleri gereksinim §10 örneğidir; C2 geometri motoru tamamlanınca yeniden üretilecek.",
+    "İklim değerleri bilinmiyor: gerçek değerler Open-Meteo'dan C5/C7 ile gelecek, uydurulmadı.",
+    "Koridor senaryoları katalog değerleri (min. şerit genişliği) kaynaklarıyla girildikten sonra C7 ile üretilecek."
+  ]
+}

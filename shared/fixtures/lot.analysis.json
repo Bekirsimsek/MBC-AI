@@ -1,0 +1,90 @@
+{
+  "id": "fixture-lot",
+  "created_at": "2026-12-12T12:00:00+03:00",
+  "is_demo": false,
+  "location": { "lat": 41.0, "lon": 28.98, "label": "Örnek veri (fixture) · İstanbul boş arazi" },
+  "mode": "polygon",
+  "area_type": { "value": "vacant_lot", "source": "user", "confirmed": true },
+  "goal": "balanced",
+  "geometry": {
+    "site": {
+      "type": "Polygon",
+      "coordinates": [[[28.98, 41.0], [28.98035708, 41.0], [28.98035708, 41.00017966], [28.98, 41.00017966], [28.98, 41.0]]]
+    },
+    "sections": [],
+    "protected": [
+      {
+        "type": "Polygon",
+        "coordinates": [[[28.9800595, 41.00004492], [28.98015473, 41.00004492], [28.98015473, 41.00013475], [28.9800595, 41.00013475], [28.9800595, 41.00004492]]]
+      }
+    ],
+    "excluded_intervals": []
+  },
+  "params": {
+    "pedestrian_clear_m": 1.8,
+    "buffer_m": 0.2,
+    "end_clearance_m": 1.0,
+    "allow_vehicle_conversion": false,
+    "irrigation": "unknown",
+    "light": "unknown"
+  },
+  "measurements": [
+    { "key": "site_area", "value": 600, "unit": "m2", "method": "map", "source": "Harita çizimi (Turf.js, WGS84)", "uncertainty": "çizim hassasiyetine bağlı", "conflict_with": [] },
+    { "key": "protected_area", "value": 80, "unit": "m2", "method": "map", "source": "Harita çizimi (Turf.js, WGS84)", "uncertainty": "çizim hassasiyetine bağlı", "conflict_with": [] },
+    { "key": "candidate_area", "value": 520, "unit": "m2", "method": "map", "source": "Saha alanı − korunan alan", "uncertainty": "çizim hassasiyetine bağlı", "conflict_with": [] }
+  ],
+  "photo": {
+    "status": "failed",
+    "model": "mock",
+    "error": { "code": "AI_INVALID_RESPONSE", "message_tr": "Görsel analiz yapılamadı." }
+  },
+  "climate": null,
+  "plant_candidates": [],
+  "scenarios": [
+    {
+      "id": "fixture-lot-balanced",
+      "goal": "balanced",
+      "valid": true,
+      "invalid_reasons": [],
+      "allocations": [
+        { "intervention_id": "planting", "area_m2": 208, "length_m": null, "count": null },
+        { "intervention_id": "permeable_paving", "area_m2": 130, "length_m": null, "count": null },
+        { "intervention_id": "seating", "area_m2": 104, "length_m": null, "count": null },
+        { "intervention_id": "rain_garden", "area_m2": 78, "length_m": null, "count": null }
+      ],
+      "metrics": { "planted_m2": 208, "permeable_m2": 208, "pedestrian_m2": 130, "social_m2": 104, "protected_kept_m2": 80, "candidate_used_m2": 520 },
+      "checks": [
+        { "name": "Toplam alan ≤ aday alan", "passed": true, "detail": "520 m² ≤ 520 m²" },
+        { "name": "Korunan alan kullanılmadı", "passed": true, "detail": "80 m² korundu" }
+      ],
+      "score": { "value": 0.3125, "formula": "S = (0,25·A_bitkili + 0,25·A_geçirgen + 0,25·A_yaya + 0,25·A_sosyal) / A_aday" },
+      "conditions": ["Altyapı ve mülkiyet bilinmiyor: saha kontrolü gerekir.", "Yağmur bahçesi drenaj doğrulanırsa uygulanabilir."],
+      "assumptions": ["Örnek veri (fixture): dengeli şablon 40/25/20/15; C7 senaryo motoru tamamlanınca yeniden üretilecek."]
+    },
+    {
+      "id": "fixture-lot-ecological",
+      "goal": "ecological",
+      "valid": true,
+      "invalid_reasons": [],
+      "allocations": [
+        { "intervention_id": "planting", "area_m2": 286, "length_m": null, "count": null },
+        { "intervention_id": "permeable_paving", "area_m2": 78, "length_m": null, "count": null },
+        { "intervention_id": "seating", "area_m2": 52, "length_m": null, "count": null },
+        { "intervention_id": "rain_garden", "area_m2": 104, "length_m": null, "count": null }
+      ],
+      "metrics": { "planted_m2": 286, "permeable_m2": 182, "pedestrian_m2": 78, "social_m2": 52, "protected_kept_m2": 80, "candidate_used_m2": 520 },
+      "checks": [
+        { "name": "Toplam alan ≤ aday alan", "passed": true, "detail": "520 m² ≤ 520 m²" },
+        { "name": "Korunan alan kullanılmadı", "passed": true, "detail": "80 m² korundu" }
+      ],
+      "score": { "value": 0.3625, "formula": "S = (0,4·A_bitkili + 0,3·A_geçirgen + 0,15·A_yaya + 0,15·A_sosyal) / A_aday" },
+      "conditions": ["Altyapı ve mülkiyet bilinmiyor: saha kontrolü gerekir.", "Yağmur bahçesi drenaj doğrulanırsa uygulanabilir."],
+      "assumptions": ["Örnek veri (fixture): ekolojik şablon 55/15/10/20; C7 senaryo motoru tamamlanınca yeniden üretilecek."]
+    }
+  ],
+  "warnings": [
+    "Örnek veri (fixture): canlı sonuç değildir.",
+    "Ölçüm ve senaryo değerleri plan örneğidir (30 m × 20 m saha, 8 m × 10 m korunan alan, 520 m² aday); C2/C7 ile yeniden üretilecek.",
+    "İklim verisi yok: bitki önerileri en fazla koşullu olur."
+  ]
+}
