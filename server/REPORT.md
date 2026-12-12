@@ -21,6 +21,16 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara · C6 · Fotoğraf AI ilk uygulaması (yerel doğrulama bekliyor)
+- **Yapan:** P2 + ChatGPT
+- **PR / branch:** p2/c6-ai, main 5c1b060 tabanlı.
+- **Ne yapıldı:** S4 PhotoAnalyzer, Gemini/Groq/mock, ortak Zod doğrulama ve tek tekrar, toplam 45 sn süre sınırı, bellek içi multipart yükleme, JPEG/PNG imza ve 8 MB kontrolü, analiz kaydı ve gerçek AI duman testi eklendi.
+- **Değişen dosyalar:** Yalnız server/src/services/ai, routes/analyses.ts, app.ts, testler, server/package.json ve bu rapor.
+- **Testler:** 12 yeni test ve C5 eski fotoğraf placeholder testinin yeni davranışa uyarlanması; henüz çalıştırılmadı. Kullanıcının Gemini model listeleme isteği HTTP 200; gemini-3.8-flash listede. Gerçek görsel üretim/kota henüz doğrulanmadı.
+- **Sözleşme etkisi:** S1/S2 değişmedi, S3 multipart photo ve S4 uygulandı. P1 mock modelini Deneme verisi olarak etiketlemeli; P3 API örneklerini ve senaryo motoruna fotoğraf düzeltmesi aktarımını değerlendirmeli.
+- **Varsayımlar / bilinmeyenler:** Ortak lockfile değiştirilmedi: SDK ve Multer yerine sağlayıcı REST ve Express raw + Node FormData kullanıldı. Ekip onayı gerekli. İmza kontrolü tam görüntü decode veya yüz/plaka tespiti değildir; yalnız izinli ve kişisel veri içermeyen fotoğraf gönderilmeli, EXIF temizliği P1'de. Groq canlı test edilmedi. Gerçek hesap motoru entegrasyonu sonraki doğrulamada.
+- **Açık işler / riskler:** npm ci/test/typecheck/build, gerçek sokak fotoğrafı ile T18, ekip incelemesi. C6 kutusu açık.
+
 ### 12 Ara · C5 · HTTP kabul testleri genişletildi (main'e alındı, doğrulandı)
 - **Yapan:** P2 + ChatGPT
 - **PR / branch:** p2/c5-server
