@@ -21,6 +21,18 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 20:56 · Kaldırım · Konumdan sokak türü ve AI sokak yorumu
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** #8 / claude/project-thread-80djbf
+- **Ne yapıldı:** `/api/geocode/reverse?detail=street` tek Nominatim isteğiyle sokak adı ve tahmini bölgeyi döner. Yeni `POST /api/analyses/:id/advice`: fotoğraf bulguları, yer ve yönetmelik olgularıyla AI yorumu; yanıtta rakam varsa reddedilir, anahtar yoksa veya AI başarısızsa etiketli kural özeti döner.
+- **Değişen dosyalar:** server/src/services/nominatim.ts, routes/geocode.ts, routes/analyses.ts, services/ai/advice.ts, services/ai/index.ts, app.ts, testler
+- **Testler:** advice.test.ts (5), services/analyses testlerine ekler; server 104/104
+- **Elle doğrulama:** AI_PROVIDER=mock ve anahtarsız sunucuyla sonuç ekranı
+- **Sözleşme etkisi:** API'ye yeni uç eklendi (docs/api.md)
+- **Varsayımlar / bilinmeyenler:** Canlı Gemini/Groq yanıtı bu ortamda denenemedi (anahtar yok).
+- **Açık işler / riskler:** Canlı modelde rakam yasağı yüzünden yanıt sık reddedilirse kural özetine düşer.
+
+
 ### 12 Ara · Ek · Tıklanan noktanın cadde adı
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** #7 / claude/project-thread-80djbf

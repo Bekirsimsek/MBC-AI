@@ -1,12 +1,13 @@
 import { Router } from 'express';
 import {
   AnalysisSchema, DesignParamsSchema, FieldMeasurementSchema, SiteGeometrySchema,
-  UserCorrectionsSchema, PhotoAnalysisSchema, computeMeasurements, filterPlants, buildScenarios, type Analysis,
+  UserCorrectionsSchema, PhotoAnalysisSchema, AdviceRequestSchema, adviceFacts, computeMeasurements, filterPlants, buildScenarios, type Analysis,
 } from '@urban2053/shared';
 import type { AnalysisStore } from '../store.js';
 import type { createClimateService } from '../services/openMeteo.js';
 import type { loadCatalog } from '../services/catalog.js';
 import type { PhotoAnalyzer } from '../services/ai/index.js';
+import type { AdviceWriter } from '../services/ai/advice.js';
 import { photoBody, readPhoto, PhotoInputError } from '../services/ai/upload.js';
 import { demoDirectory, saveDemo, validDemoName } from '../services/demo.js';
 import { apiError } from '../errors.js';
@@ -25,6 +26,7 @@ export interface AnalysisDependencies {
   plants: typeof filterPlants;
   scenarios: typeof buildScenarios;
   photo: PhotoAnalyzer;
+  advice: AdviceWriter;
 }
 
 type ScenarioRun =
@@ -186,6 +188,16 @@ export function createAnalysesRouter(store: AnalysisStore, deps: AnalysisDepende
       }
     }
     res.json(climate);
+  });
+  router.post('/:id/advice', async (req, res) => {
+    const analysis = store.get(req.params.id);
+    if (!analysis) { apiError(res, 404, 'ANALYSIS_NOT_FOUND', 'Analiz bulunamadı.'); return; }
+    const input = AdviceRequestSchema.safeParse(req.body ?? {});
+    if (!input.success) { apiError(res, 400, 'INVALID_REQUEST', 'Yorum isteğini kontrol edin.', input.error.issues); return; }
+    if (!analysis.geometry) { apiError(res, 409, 'GEOMETRY_REQUIRED', 'Önce alan geometrisini kaydedin.'); return; }
+    const facts = adviceFacts(analysis, input.data);
+    if (!facts) { apiError(res, 422, 'ADVICE_STREET_ONLY', 'Yorum yalnız sokak ve cadde analizlerinde hazırlanır.'); return; }
+    res.json(await deps.advice.write(facts));
   });
   router.post('/:id/scenarios', async (req, res) => {
     const analysis = store.get(req.params.id);

@@ -1,14 +1,16 @@
 import { useRef, useState } from 'react';
 import type { LatLngLiteral } from 'leaflet';
-import { geocode, reverseGeocode, type GeocodeResult } from './api';
+import { geocode, streetInfo, type GeocodeResult, type StreetInfo } from './api';
 import { MapView } from './map/MapView';
 
 type LocationStepProps = {
   selectedPosition: LatLngLiteral | null;
   onPositionSelect: (position: LatLngLiteral) => void;
+  /** Street name and use guessed for the picked point (null when nothing was found). */
+  onStreetInfo?: (info: StreetInfo | null) => void;
 };
 
-export function LocationStep({ selectedPosition, onPositionSelect }: LocationStepProps) {
+export function LocationStep({ selectedPosition, onPositionSelect, onStreetInfo }: LocationStepProps) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<GeocodeResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -44,14 +46,17 @@ export function LocationStep({ selectedPosition, onPositionSelect }: LocationSte
     setResults([]); setNotFound(null); setError(null);
     const seq = ++clickSeq.current;
     setQuery('Adres bulunuyor…');
-    void reverseGeocode(position.lat, position.lng, 'street').then((label) => {
+    void streetInfo(position.lat, position.lng).then((info) => {
       if (seq !== clickSeq.current) return;
-      setQuery(label ?? `${position.lat.toFixed(5)}, ${position.lng.toFixed(5)}`);
+      setQuery(info?.label ?? `${position.lat.toFixed(5)}, ${position.lng.toFixed(5)}`);
+      onStreetInfo?.(info);
     });
   }
 
   function selectResult(result: GeocodeResult) {
-    clickSeq.current += 1;
+    const seq = ++clickSeq.current;
+    // Same single lookup as a map click, only to guess the street's use; the chosen label stays in the box.
+    void streetInfo(result.lat, result.lon).then((info) => { if (seq === clickSeq.current) onStreetInfo?.(info); });
     onPositionSelect({ lat: result.lat, lng: result.lon });
     setQuery(result.label ?? `${result.lat}, ${result.lon}`);
     setResults([]); setNotFound(null);

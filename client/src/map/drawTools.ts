@@ -77,9 +77,8 @@ export function geometryForMode(
     const sections = layers
       .filter((layer) => layer.role === 'corridor-section' && layer.geometry.type === 'LineString')
       .map((layer) => layer.geometry as LineString);
-    if (sections.length < 2 && !hasFieldWidth) {
-      return { geometry: null, error: 'Koridor için en az 2 enkesit çizgisi çizin veya en dar kaldırım genişliğini saha ölçüsü olarak girin.' };
-    }
+    // Sidewalk sections are optional: without them the result shows the sidewalk the street should have.
+    void hasFieldWidth;
     const roadSections = layers
       .filter((layer) => layer.role === 'corridor-road' && layer.geometry.type === 'LineString')
       .map((layer) => layer.geometry as LineString);

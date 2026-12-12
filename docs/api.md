@@ -10,7 +10,7 @@ Bu dosya, endpoint uygulandıkça P2 tarafından örnek istek/yanıtlarla doldur
 | --- | --- | --- | --- |
 | GET | `/api/health` | `{ ok, ai_configured, ai_mode, satellite_configured }` | `ai_mode`: `live` (anahtarlı model), `mock` (etiketli deneme), `off` (fotoğraf analizi çalışmaz). Arayüz uydu düğmesini ve fotoğraf adımı uyarısını buna göre gösterir |
 | GET | `/api/geocode?q=` | `[{ label, lat, lon }]` | Nominatim vekili, 1 istek/sn, önbellek |
-| GET | `/api/geocode/reverse?lat=&lon=[&detail=street]` | `{ label }` (ör. "Moda, Kadıköy, İstanbul"; `detail=street` ile "Bahariye Caddesi, Moda Mahallesi, Kadıköy, İstanbul") | Seçilen nokta için bir kez (haritaya tıklama); ~100 m (cadde için ~10 m) yuvarlanmış önbellek, 1 istek/sn; yoksa 503 `REVERSE_GEOCODE_UNAVAILABLE` |
+| GET | `/api/geocode/reverse?lat=&lon=[&detail=street]` | `{ label }` (ör. "Moda, Kadıköy, İstanbul"; `detail=street` ile `{ label, street_use, street_use_evidence }`: "Bahariye Caddesi, Moda Mahallesi, Kadıköy, İstanbul" ve tıklanan bina/yerin OSM etiketlerinden sokak bölgesi tahmini (`guessStreetUse`; bulunamazsa `null`)) | Seçilen nokta için bir kez (haritaya tıklama); ~100 m (cadde için ~10 m) yuvarlanmış önbellek, 1 istek/sn; yoksa 503 `REVERSE_GEOCODE_UNAVAILABLE` |
 | POST | `/api/analyses` | `{ location, mode, goal }` → `Analysis` | Kimlik üretir |
 | GET | `/api/analyses/:id` | `Analysis` |  |
 | PUT | `/api/analyses/:id/geometry` | `{ geometry, params, field_measurements[] }` → `{ measurements, warnings }` | Geçersiz geometri 422 + Türkçe mesaj |
@@ -18,6 +18,7 @@ Bu dosya, endpoint uygulandıkça P2 tarafından örnek istek/yanıtlarla doldur
 | PATCH | `/api/analyses/:id/observations` | `{ area_type?, obstacles_removed?, obstacles_added? }` | Kullanıcı düzeltmesi |
 | POST | `/api/analyses/:id/climate` | → `ClimateSummary` veya `null` + uyarı | Önbellek: koordinat 0,01°'ye yuvarlanır |
 | POST | `/api/analyses/:id/scenarios` | `{ goal, params }` → `{ plant_candidates, scenarios }` | Geometri yoksa 409 |
+| POST | `/api/analyses/:id/advice` | `{ place_label?, street_use_evidence? }` → `Advice` (`source: ai\|mock\|rules`, `comment_tr`, `recommendations_tr`, `fallback_reason_tr`) | Yalnız sokak. Sayılar motordan gelir; AI yanıtında rakam varsa reddedilir, anahtar yoksa etiketli kural özeti döner. Geometri yoksa 409, boş arazide 422 |
 | GET | `/api/catalog/plants`, `/api/catalog/interventions` | katalog JSON |  |
 | GET | `/api/demo/:name` | `Analysis` (`is_demo: true`) | Arayüzde "Kayıtlı demo" rozeti |
 | POST | `/api/analyses/:id/demo/:name` | gövdesiz → `Analysis` (`is_demo: true`), 201 | Yerel operatör işlemi; kimlik doğrulama yok, yalnız yerel ağda kullanın |

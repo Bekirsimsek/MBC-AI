@@ -10,6 +10,7 @@ import { MeasurementTable } from './results/MeasurementTable';
 import { PlantList } from './results/PlantList';
 import { ScenarioCompare } from './results/ScenarioCompare';
 import { SourcesPanel } from './results/SourcesPanel';
+import { StreetAdvice } from './results/StreetAdvice';
 import { explainResult, keyFacts } from './results/explain';
 import { ScenarioStories } from './results/ScenarioStories';
 import { climateAdvice, climateSentences } from './results/plain';
@@ -22,7 +23,7 @@ function choiceLabel(analysis: Analysis): string | null {
   return LAND_USE_TR[landUse];
 }
 
-export function ResultsStep({ analysis, placeLabel = null }: { analysis: Analysis; placeLabel?: string | null }) {
+export function ResultsStep({ analysis, placeLabel = null, streetLabel = null, streetUseEvidence = null }: { analysis: Analysis; placeLabel?: string | null; streetLabel?: string | null; streetUseEvidence?: string | null }) {
   const summary = resultSummary(analysis);
   const landUse = analysis.mode === 'polygon' ? analysis.params.land_use : null;
   const facts = keyFacts(analysis);
@@ -30,9 +31,14 @@ export function ResultsStep({ analysis, placeLabel = null }: { analysis: Analysi
   const climate = analysis.climate;
   const sidewalk = analysis.mode === 'corridor' ? assessSidewalk(analysis.measurements, analysis.params) : null;
   const noPlanting = sidewalk?.planting === 'none';
-  const headline = noPlanting ? 'Bu kaldırım bitkilendirmeye uygun değil.' : summary.headline;
-  const headlineOk = !noPlanting && summary.valid > 0;
-  const explain = noPlanting ? [sidewalk!.notes[2]!, 'Bu yüzden bitki önerilmiyor; aşağıda yönetmeliğe göre eksikler ve kaldırım için yapılabilecekler var.'] : explainResult(analysis);
+  // Street drawn without today's sidewalk: the result is the sidewalk the street should have, and a design for it.
+  const designMode = sidewalk !== null && sidewalk.planting === null;
+  const m = (v: number) => String(v).replace('.', ',');
+  const headline = noPlanting ? 'Bu kaldırım bitkilendirmeye uygun değil.'
+    : designMode ? `Bu sokakta kaldırım en az ${m(sidewalk!.required.total_m)} m olmalı; ağaçlı bir kaldırım için en az ${m(sidewalk!.with_trees_m)} m.` : summary.headline;
+  const headlineOk = designMode || (!noPlanting && summary.valid > 0);
+  const explain = noPlanting ? [sidewalk!.notes[2]!, 'Bu yüzden bitki önerilmiyor; aşağıda yönetmeliğe göre eksikler ve kaldırım için yapılabilecekler var.']
+    : designMode ? ['Bugünkü kaldırım ölçülmediği için aşağıdaki öneri, kaldırım yönetmeliğe göre yenilendiğinde yapılabilecek peyzajı anlatır.'] : explainResult(analysis);
   const streetPlants = analysis.plant_candidates.filter(isOrnamental).filter((p) => sidewalk?.planting !== 'low_planting' || p.type !== 'tree');
   return <section className="results-step" aria-labelledby="result-heading">
     <div className="summary-card">
@@ -54,13 +60,14 @@ export function ResultsStep({ analysis, placeLabel = null }: { analysis: Analysi
     </section>
     {sidewalk && <SidewalkPanel assessment={sidewalk} />}
     {sidewalk && <StreetDesignGuide assessment={sidewalk} />}
-    {landUse ? <LandUsePlan analysis={analysis} /> : sidewalk ? (!noPlanting && <><CrossSection measurements={analysis.measurements} params={analysis.params} /><PlantList plants={streetPlants} analysis={analysis} heading={sidewalk.planting === 'low_planting' ? 'Bu kaldırıma uygun alçak bitkiler' : 'Bu sokağa uygun ağaç ve bitkiler'} /><ScenarioStories scenarios={analysis.scenarios} /></>) : <AllocationBar scenarios={analysis.scenarios} measurements={analysis.measurements} />}
+    {sidewalk && !analysis.is_demo && <StreetAdvice analysis={analysis} placeLabel={streetLabel ?? placeLabel} streetUseEvidence={streetUseEvidence} />}
+    {landUse ? <LandUsePlan analysis={analysis} /> : designMode ? <PlantList plants={streetPlants} analysis={analysis} heading="Yenilenen kaldırım için önerilen ağaç ve bitkiler" /> : sidewalk ? (!noPlanting && <><CrossSection measurements={analysis.measurements} params={analysis.params} /><PlantList plants={streetPlants} analysis={analysis} heading={sidewalk.planting === 'low_planting' ? 'Bu kaldırıma uygun alçak bitkiler' : 'Bu sokağa uygun ağaç ve bitkiler'} /><ScenarioStories scenarios={analysis.scenarios} /></>) : <AllocationBar scenarios={analysis.scenarios} measurements={analysis.measurements} />}
     <details className="details-panel">
-      <summary>{landUse ? 'Ayrıntılar: tüm ölçüler, iklim tablosu ve kaynaklar' : 'Ayrıntılar: tüm ölçüler, iklim tablosu, seçeneklerin karşılaştırması ve kaynaklar'}</summary>
+      <summary>{landUse || designMode || noPlanting ? 'Ayrıntılar: tüm ölçüler, iklim tablosu ve kaynaklar' : 'Ayrıntılar: tüm ölçüler, iklim tablosu, seçeneklerin karşılaştırması ve kaynaklar'}</summary>
       <div className="details-body">
         <MeasurementTable measurements={analysis.measurements} />
         <ClimateCard climate={analysis.climate} />
-        {!landUse && !noPlanting && <ScenarioCompare scenarios={analysis.scenarios} />}
+        {!landUse && !noPlanting && !designMode && <ScenarioCompare scenarios={analysis.scenarios} />}
         {analysis.mode === 'polygon' && !landUse && <PlantList plants={analysis.plant_candidates.filter(isOrnamental)} analysis={analysis} />}
         <SourcesPanel analysis={analysis} />
       </div>

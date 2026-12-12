@@ -131,3 +131,21 @@ describe('alan (çokgen) akışı', () => {
     expect(paramsForMode('polygon', params)).toMatchObject({ land_use: 'trees', tree_kind: 'fruit' });
   });
 });
+
+describe('sokak türü: konumdan tahmin, kullanıcı seçimi', () => {
+  it('pre-selects a guessed use with its regulation widths, and the user choice wins', async () => {
+    const { initialWizardState, wizardReducer } = await import('../wizardState');
+    const guessed = wizardReducer(initialWizardState, { type: 'streetGuess', use: 'mixed_commercial', evidence: 'Tıkladığınız yerde kafe var.' });
+    expect(guessed).toMatchObject({ streetUseSource: 'guess', streetUseEvidence: 'Tıkladığınız yerde kafe var.' });
+    expect(guessed.params).toMatchObject({ street_use: 'mixed_commercial', pedestrian_clear_m: 2, buffer_m: 0.5 });
+    const chosen = wizardReducer(guessed, { type: 'streetUse', use: 'residential', roadWidth: null });
+    expect(chosen).toMatchObject({ streetUseSource: 'user' });
+    expect(wizardReducer(chosen, { type: 'streetGuess', use: 'industrial', evidence: 'x' }).params.street_use).toBe('residential');
+  });
+  it('asks when the map says nothing, and forgets a guess when the point moves', async () => {
+    const { initialWizardState, wizardReducer } = await import('../wizardState');
+    expect(wizardReducer(initialWizardState, { type: 'streetGuess', use: null, evidence: null }).streetUseSource).toBeNull();
+    const guessed = wizardReducer(initialWizardState, { type: 'streetGuess', use: 'residential', evidence: 'e' });
+    expect(wizardReducer(guessed, { type: 'location', location: { lat: 1, lng: 1 } }).streetUseSource).toBeNull();
+  });
+});

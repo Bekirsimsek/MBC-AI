@@ -21,7 +21,7 @@ export function App() {
   // One catalog read per session, on the lot flow; without it the gate still checks the area.
   useEffect(() => { if (needsCatalog) getPlantCatalog().then(setCatalog).catch(() => setCatalog([])); }, [needsCatalog]);
   const suitability = useMemo(() => lotSuitability(state.analysis, catalog), [state.analysis, catalog]);
-  const prefsReady = state.mode === 'polygon' ? landUseReady(state.mode, state.params) && lotReady(state.params, suitability) : state.prefsValid;
+  const prefsReady = state.mode === 'polygon' ? landUseReady(state.mode, state.params) && lotReady(state.params, suitability) : state.prefsValid && state.streetUseSource !== null;
   const canAdvance = state.step === 0 ? Boolean(state.location) : state.step === 3 ? prefsReady : true;
   const steps = stepsFor(state.mode);
 
@@ -59,7 +59,7 @@ export function App() {
     }
     if (state.step === 1 && !state.analysis?.geometry) { dispatch({ type: 'error', error: 'Devam etmek için önce çizimi yapıp "Çizimi kaydet" düğmesine basın.' }); return; }
     if (state.step === 3 && state.analysis) {
-      if (!prefsReady) { dispatch({ type: 'error', error: state.mode === 'polygon' ? (suitability.suitable === false ? 'Bu alan yeşillendirmeye uygun değil.' : 'Devam etmek için bir seçim yapın.') : 'Tercihlerdeki hatalı değerleri düzeltin.' }); return; }
+      if (!prefsReady) { dispatch({ type: 'error', error: state.mode === 'polygon' ? (suitability.suitable === false ? 'Bu alan yeşillendirmeye uygun değil.' : 'Devam etmek için bir seçim yapın.') : state.streetUseSource === null ? 'Sokağın hangi bölgede olduğunu seçin.' : 'Tercihlerdeki hatalı değerleri düzeltin.' }); return; }
       dispatch({ type: 'loading', loading: true });
       try {
         await saveScenarios(state.analysis.id, state.goal, paramsForMode(state.mode, state.params));
@@ -86,11 +86,11 @@ export function App() {
       <div className="step-card">
         {state.step === 0 && <section className="wizard-step">
           <fieldset className="choice-group mode-choice"><legend><h2>Ne yapmak istiyorsunuz?</h2></legend><div className="choice-grid">{MODE_OPTIONS.map((option) => <label key={option.value} className={`choice-card big${state.mode === option.value ? ' selected' : ''}`}><input type="radio" name="analysis-mode" value={option.value} checked={state.mode === option.value} onChange={() => dispatch({ type: 'mode', mode: option.value })} /><span className="choice-title">{option.title}</span><span className="choice-text">{option.text}</span></label>)}</div></fieldset>
-          <LocationStep selectedPosition={state.location} onPositionSelect={(position) => dispatch({ type: 'location', location: position })} /></section>}
-        {state.step === 1 && state.analysis && <DrawStep key={state.analysis.id} analysisId={state.analysis.id} initialMode={state.mode} lockedMode center={state.location} savedGeometry={state.analysis.geometry} savedMeasurements={state.analysis.measurements} onModeChange={(mode) => dispatch({ type: 'mode', mode })} onSaved={() => { void refresh(state.analysis!.id); }} />}
+          <LocationStep selectedPosition={state.location} onPositionSelect={(position) => dispatch({ type: 'location', location: position })} onStreetInfo={(info) => dispatch({ type: 'streetGuess', use: info?.street_use ?? null, evidence: info?.street_use_evidence ?? null, label: info?.label ?? null })} /></section>}
+        {state.step === 1 && state.analysis && <DrawStep key={state.analysis.id} analysisId={state.analysis.id} initialMode={state.mode} lockedMode center={state.location} savedGeometry={state.analysis.geometry} savedMeasurements={state.analysis.measurements} onModeChange={(mode) => dispatch({ type: 'mode', mode })} onSaved={() => { void refresh(state.analysis!.id); }} streetUse={state.params.street_use} />}
         {state.step === 2 && state.analysis && <PhotoStep analysis={state.analysis} onAnalysisChange={(analysis) => dispatch({ type: 'analysis', analysis })} />}
-        {state.step === 3 && <PreferencesStep mode={state.mode} goal={state.goal} params={state.params} onGoalChange={(goal) => dispatch({ type: 'goal', goal })} onParamsChange={(params) => dispatch({ type: 'params', params })} onValidityChange={(valid) => dispatch({ type: 'prefsValid', valid })} suitability={suitability} measurements={state.analysis?.measurements ?? []} />}
-        {state.step === 4 && state.analysis && <ResultsStep analysis={state.analysis} placeLabel={state.placeLabel} />}
+        {state.step === 3 && <PreferencesStep mode={state.mode} goal={state.goal} params={state.params} onGoalChange={(goal) => dispatch({ type: 'goal', goal })} onParamsChange={(params) => dispatch({ type: 'params', params })} onValidityChange={(valid) => dispatch({ type: 'prefsValid', valid })} suitability={suitability} measurements={state.analysis?.measurements ?? []} streetUseSource={state.streetUseSource} streetUseEvidence={state.streetUseEvidence} onStreetUseChange={(use) => dispatch({ type: 'streetUse', use, roadWidth: state.analysis?.measurements.find((m) => m.key === 'road_width')?.value ?? null })} />}
+        {state.step === 4 && state.analysis && <ResultsStep analysis={state.analysis} placeLabel={state.placeLabel} streetLabel={state.streetLabel} streetUseEvidence={state.streetUseSource === 'guess' ? state.streetUseEvidence : null} />}
         {state.error && <p role="alert" className="error-banner">{state.error}</p>}
         {state.loading && <p role="status" className="loading-note">İşlem sürüyor…</p>}
       </div>

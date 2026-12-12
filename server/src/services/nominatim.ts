@@ -1,5 +1,5 @@
 import { cacheDirectory, cacheKey, readCache, writeCache } from './cache.js';
-import { LocationSchema, type Location } from '@urban2053/shared';
+import { guessStreetUse, LocationSchema, type Location, type StreetUse } from '@urban2053/shared';
 
 const resultSchema = LocationSchema.array();
 
@@ -33,7 +33,11 @@ export function filterExactStreets(query: string, results: Location[]): Location
   return results.filter((r) => numbers.every((n) => new RegExp(`(^|\\D)${n}\\. `).test(r.label ?? '')));
 }
 export type ReverseDetail = 'place' | 'street';
-export type Geocoder = ((query: string) => Promise<Location[] | null>) & { reverse?: (lat: number, lon: number, detail?: ReverseDetail) => Promise<string | null> };
+export type StreetInfo = { label: string | null; street_use: StreetUse | null; street_use_evidence: string | null };
+export type Geocoder = ((query: string) => Promise<Location[] | null>) & {
+  reverse?: (lat: number, lon: number, detail?: ReverseDetail) => Promise<string | null>;
+  streetInfo?: (lat: number, lon: number) => Promise<StreetInfo | null>;
+};
 
 export function createGeocoder(contact: string | undefined, fetcher: typeof fetch = fetch, directory = cacheDirectory, timeoutMs = 10_000) {
   let queue: Promise<unknown> = Promise.resolve();
@@ -115,7 +119,34 @@ export function createGeocoder(contact: string | undefined, fetcher: typeof fetc
       } catch { return null; }
     });
   };
-  return Object.assign(search, { reverse });
+  /**
+   * One request for a map click: the street name for the search box and a guess of the street's use from the
+   * building or place at that point (zoom 18). Cached to ~10 m.
+   */
+  const streetInfo = async (lat: number, lon: number): Promise<StreetInfo | null> => {
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+    const key = 'street-info-' + cacheKey(`${lat.toFixed(4)},${lon.toFixed(4)}`);
+    const cached = (await readCache(directory, key)) as StreetInfo | null;
+    if (cached && typeof cached === 'object' && 'street_use' in cached) return cached;
+    if (!contact?.trim()) return null;
+    return enqueue(async () => {
+      try {
+        const params = new URLSearchParams({ lat: String(lat), lon: String(lon), format: 'jsonv2', zoom: '18', addressdetails: '1', 'accept-language': 'tr' });
+        const response = await fetcher('https://nominatim.openstreetmap.org/reverse?' + params, {
+          headers: { 'User-Agent': 'URBAN2053/0.1 (' + contact + ')' },
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+        if (!response.ok) { await response.body?.cancel(); return null; }
+        const data = (await response.json()) as { category?: string; type?: string; address?: Record<string, unknown> } | null;
+        if (!data) return null;
+        const guess = guessStreetUse(data.category, data.type, data.address);
+        const info: StreetInfo = { label: streetLabel(data.address), street_use: guess.use, street_use_evidence: guess.evidence };
+        await writeCache(directory, key, info);
+        return info;
+      } catch { return null; }
+    });
+  };
+  return Object.assign(search, { reverse, streetInfo });
 }
 
 /** "Cadde, mahalle, ilçe, il" for the search box after a map click; no house numbers. */

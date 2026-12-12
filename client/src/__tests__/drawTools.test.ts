@@ -10,14 +10,17 @@ describe('draw tools', () => {
     });
   });
 
-  it('requires two corridor cross-sections', () => {
+  it('accepts a street drawn as one line: sidewalk sections are optional, the width stays unknown', () => {
     const result = geometryForMode('corridor', [{
       id: 'site',
       role: 'corridor-site',
       geometry: lineStringFromLatLngs([{ lat: 41, lng: 29 }, { lat: 41.001, lng: 29.001 }]),
     }], []);
-    expect(result.geometry).toBeNull();
-    expect(result.error).toContain('en az 2 enkesit');
+    expect(result.error).toBeNull();
+    expect(result.geometry?.sections).toEqual([]);
+    const preview = previewMeasurements('corridor', result.geometry);
+    if (preview?.ok) expect(preview.value.measurements.find((m) => m.key === 'sidewalk_width_min')?.value).toBeNull();
+    expect(geometryForMode('corridor', [], []).error).toContain('merkez çizgisini');
   });
 
   it('a tape-measured narrowest width makes corridor cross-sections optional', () => {
