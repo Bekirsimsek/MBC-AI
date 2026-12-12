@@ -10,7 +10,7 @@ Bu dosya, endpoint uygulandıkça P2 tarafından örnek istek/yanıtlarla doldur
 | --- | --- | --- | --- |
 | GET | `/api/health` | `{ ok, ai_configured, ai_mode, satellite_configured }` | `ai_mode`: `live` (anahtarlı model), `mock` (etiketli deneme), `off` (fotoğraf analizi çalışmaz). Arayüz uydu düğmesini ve fotoğraf adımı uyarısını buna göre gösterir |
 | GET | `/api/geocode?q=` | `[{ label, lat, lon }]` | Nominatim vekili, 1 istek/sn, önbellek |
-| GET | `/api/geocode/reverse?lat=&lon=` | `{ label }` (ör. "Moda, Kadıköy, İstanbul") | Seçilen nokta için bir kez; ~100 m yuvarlanmış önbellek, 1 istek/sn; yoksa 503 `REVERSE_GEOCODE_UNAVAILABLE` |
+| GET | `/api/geocode/reverse?lat=&lon=[&detail=street]` | `{ label }` (ör. "Moda, Kadıköy, İstanbul"; `detail=street` ile "Bahariye Caddesi, Moda Mahallesi, Kadıköy, İstanbul") | Seçilen nokta için bir kez (haritaya tıklama); ~100 m (cadde için ~10 m) yuvarlanmış önbellek, 1 istek/sn; yoksa 503 `REVERSE_GEOCODE_UNAVAILABLE` |
 | POST | `/api/analyses` | `{ location, mode, goal }` → `Analysis` | Kimlik üretir |
 | GET | `/api/analyses/:id` | `Analysis` |  |
 | PUT | `/api/analyses/:id/geometry` | `{ geometry, params, field_measurements[] }` → `{ measurements, warnings }` | Geçersiz geometri 422 + Türkçe mesaj |

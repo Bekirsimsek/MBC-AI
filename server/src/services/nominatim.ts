@@ -32,7 +32,8 @@ export function filterExactStreets(query: string, results: Location[]): Location
   if (numbers.length === 0) return results;
   return results.filter((r) => numbers.every((n) => new RegExp(`(^|\\D)${n}\\. `).test(r.label ?? '')));
 }
-export type Geocoder = ((query: string) => Promise<Location[] | null>) & { reverse?: (lat: number, lon: number) => Promise<string | null> };
+export type ReverseDetail = 'place' | 'street';
+export type Geocoder = ((query: string) => Promise<Location[] | null>) & { reverse?: (lat: number, lon: number, detail?: ReverseDetail) => Promise<string | null> };
 
 export function createGeocoder(contact: string | undefined, fetcher: typeof fetch = fetch, directory = cacheDirectory, timeoutMs = 10_000) {
   let queue: Promise<unknown> = Promise.resolve();
@@ -87,29 +88,43 @@ export function createGeocoder(contact: string | undefined, fetcher: typeof fetc
     queue = task.catch(() => null);
     return task;
   };
-  /** Short place name ("Kadıköy, İstanbul") for one picked point; cached by the point rounded to ~100 m. */
-  const reverse = async (lat: number, lon: number): Promise<string | null> => {
+  /**
+   * Name for one picked point. "place": "Moda, Kadıköy, İstanbul", cached by the point rounded to ~100 m.
+   * "street": "Bahariye Caddesi, Moda Mahallesi, Kadıköy, İstanbul", cached to ~10 m.
+   */
+  const reverse = async (lat: number, lon: number, detail: ReverseDetail = 'place'): Promise<string | null> => {
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-    const key = 'reverse-' + cacheKey(`${lat.toFixed(3)},${lon.toFixed(3)}`);
+    const street = detail === 'street';
+    const digits = street ? 4 : 3;
+    const key = (street ? 'reverse-street-' : 'reverse-') + cacheKey(`${lat.toFixed(digits)},${lon.toFixed(digits)}`);
     const cached = await readCache(directory, key);
     if (typeof cached === 'string') return cached;
     if (!contact?.trim()) return null;
     return enqueue(async () => {
       try {
-        const params = new URLSearchParams({ lat: String(lat), lon: String(lon), format: 'jsonv2', zoom: '14', 'accept-language': 'tr' });
+        const params = new URLSearchParams({ lat: String(lat), lon: String(lon), format: 'jsonv2', zoom: street ? '17' : '14', 'accept-language': 'tr' });
         const response = await fetcher('https://nominatim.openstreetmap.org/reverse?' + params, {
           headers: { 'User-Agent': 'URBAN2053/0.1 (' + contact + ')' },
           signal: AbortSignal.timeout(timeoutMs),
         });
         if (!response.ok) { await response.body?.cancel(); return null; }
         const data = (await response.json()) as { address?: Record<string, unknown> } | null;
-        const label = placeLabel(data?.address);
+        const label = street ? streetLabel(data?.address) : placeLabel(data?.address);
         if (label) await writeCache(directory, key, label);
         return label;
       } catch { return null; }
     });
   };
   return Object.assign(search, { reverse });
+}
+
+/** "Cadde, mahalle, ilçe, il" for the search box after a map click; no house numbers. */
+export function streetLabel(address: Record<string, unknown> | undefined): string | null {
+  if (!address) return null;
+  const pick = (...keys: string[]) => keys.map((k) => address[k]).find((v): v is string => typeof v === 'string' && v.trim() !== '');
+  const parts = [pick('road', 'pedestrian', 'footway'), pick('suburb', 'neighbourhood', 'quarter', 'village'), pick('town', 'city_district', 'district', 'county'), pick('province', 'city', 'state')];
+  const unique = parts.filter((p, i): p is string => Boolean(p) && parts.indexOf(p) === i);
+  return unique.length > 0 ? unique.join(', ') : null;
 }
 
 /** "Mahalle/semt, ilçe, il" from a Nominatim address block, without street numbers. */

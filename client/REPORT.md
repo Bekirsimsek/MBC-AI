@@ -21,6 +21,14 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara · Ek · Peyzaj akışı: yönetmelik, engelli erişimi, adres doldurma
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** #7 / claude/project-thread-80djbf
+- **Ne yapıldı:** Çizimde "Yolu enine çiz (binadan binaya)" aracı; elle ölçü girişi katlanır bölüme alındı. Çizim, tercih ve sonuç ekranında "Kaldırım yönetmeliğe uygun mu?" paneli (bant genişlikleri, en az ve ağaçlı kaldırım için en az, engelli erişimi, bitkilendirme, yol genişliğine göre not, kaynak). Tercihlerde "Sokak hangi bölgede?" seçimi yönetmelik değerlerini ayarlar. Sonuçta peyzaj tasarım önerisi ve engelli erişimi gereklilikleri; kaldırım bitkilendirmeye uygun değilse bitki ve seçenek gösterilmez, nedeni yazılır; dar şeritte yalnız alçak bitkiler. Haritaya tıklayınca arama kutusu cadde ve mahalleyle doluyor.
+- **Testler:** results (3 yeni), App/api/drawTools güncellendi; client 70/70
+- **Elle doğrulama:** Playwright: 1,2 m ve 3,5 m kaldırım, karma/ticari ve konut bölgesi, yol enkesiti, haritaya tıklayınca adres.
+- **Sözleşme etkisi:** yok (shared'deki eklemeleri kullanır)
+
 ### 12 Ara · Ek · Uçtan uca test düzeltmeleri
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** #6 / claude/project-thread-80djbf

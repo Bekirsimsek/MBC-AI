@@ -1,4 +1,4 @@
-import { DESIGN_PARAM_DEFAULTS, type Analysis, type DesignParams, type GeometryMode, type Goal } from '@urban2053/shared';
+import { DESIGN_PARAM_DEFAULTS, regulationParams, type Analysis, type DesignParams, type GeometryMode, type Goal } from '@urban2053/shared';
 import type { LatLngLiteral } from 'leaflet';
 
 export type Step = 0 | 1 | 2 | 3 | 4;
@@ -53,7 +53,7 @@ export function paramsForMode(mode: GeometryMode, params: DesignParams): DesignP
 }
 
 export const initialWizardState: WizardState = {
-  step: 0, location: null, mode: 'polygon', goal: 'balanced', params: { ...DESIGN_PARAM_DEFAULTS },
+  step: 0, location: null, mode: 'polygon', goal: 'balanced', params: { ...DESIGN_PARAM_DEFAULTS, ...regulationParams('residential', null) },
   analysis: null, climate: 'idle', prefsValid: true, loading: false, error: null, placeLabel: null,
 };
 

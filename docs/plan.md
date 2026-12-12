@@ -131,6 +131,7 @@ interface SiteGeometry {               // GeoJSON, WGS84 [lon, lat]
   sections: GeoJSON.LineString[];       // koridor enkesit ölçüm çizgileri (kaldırım genişliği)
   protected: GeoJSON.Polygon[];         // korunacak bölgeler (çokgen modu)
   excluded_intervals: { start_m: number; end_m: number; reason: string }[]; // koridorda giriş, direk, durak
+  road_sections?: GeoJSON.LineString[]; // koridor: yolun binadan binaya enkesiti (isteğe bağlı)
 }
 
 interface DesignParams {
@@ -140,11 +141,16 @@ interface DesignParams {
   allow_vehicle_conversion: boolean; // varsayılan false
   irrigation: 'yes' | 'no' | 'unknown';
   light: 'sun' | 'part' | 'shade' | 'unknown';
+  street_use: 'residential' | 'mixed_commercial' | 'industrial' | 'central_business' | 'public_services'; // koridor, varsayılan residential
 }
+// Sokak akışında arayüz pedestrian_clear_m ve buffer_m değerlerini yönetmelikten alır (regulationParams):
+// net yürüme alanı ve mülkiyet etki şeridi, "Yaya Yolları ve Kaldırımların Tasarım Kuralları Hakkında Yönetmelik"
+// (RG 7.11.2023, 32362) Ek-2 Tablo-1. Kontrol: shared/src/sidewalkStandard.ts (assessSidewalk).
 
 interface Measurement {
   key: 'site_area' | 'protected_area' | 'candidate_area' | 'corridor_length' | 'effective_length'
-     | 'sidewalk_width_min' | 'sidewalk_width_max' | 'candidate_strip_width';
+     | 'sidewalk_width_min' | 'sidewalk_width_max' | 'candidate_strip_width'
+     | 'road_width';                              // koridor, yalnız yol enkesiti çizildi veya ölçüldüyse
   value: number | null; unit: 'm' | 'm2';
   method: MeasureMethod; source: string;      // ör. "Harita çizimi (Turf.js, WGS84)"
   uncertainty: string | null;                  // metin: "çizim hassasiyetine bağlı"

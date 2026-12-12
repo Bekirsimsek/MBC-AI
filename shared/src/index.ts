@@ -37,6 +37,7 @@ export * from './climate.js';
 export * from './plants.js';
 export * from './scenarios.js';
 export * from './suitability.js';
+export * from './sidewalkStandard.js';
 export type { Result } from './result.js';
 
 

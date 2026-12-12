@@ -134,7 +134,7 @@ export function plainReasons(reasons: string[]): string[] {
     return reason
       .replace(/Aday şerit/g, 'Yeşil şerit').replace(/aday şerit/g, 'yeşil şerit')
       .replace(/Aday alan/g, 'Kullanılabilir alan').replace(/aday alan/g, 'kullanılabilir alan')
-      .replace('Bu kesitte yaya geçişini ve tamponu koruyarak bitkilendirme alanı yok.', 'Yürüme alanı ve güvenlik payı ayrıldıktan sonra bitkiye yer kalmıyor.')
+      .replace('Bu kesitte yaya geçişini ve tamponu koruyarak bitkilendirme alanı yok.', 'Bina önü payı ve engelsiz yürüme alanı ayrıldıktan sonra bitkiye yer kalmıyor.')
       .replace(/Korunan alan/g, 'Dokunulmayacak alan').replace(/sahayı/g, 'alanı').replace(/sahanın/g, 'alanın');
   });
   return [...new Set(out)];

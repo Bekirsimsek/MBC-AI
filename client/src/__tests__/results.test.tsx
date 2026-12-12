@@ -57,7 +57,7 @@ describe('C9 sonuç ekranı', () => {
   it('draws the corridor strip inside the sidewalk, not next to it', () => {
     const html = render(street());
     // 2.6 m sidewalk = 1.8 m pedestrian + 0.2 m buffer + 0.6 m strip
-    expect(html).toContain('Önce: kaldırım 2,6 m. Sonra: yürüme alanı 1,8 m, güvenlik payı 0,2 m, yeşil şerit 0,6 m.');
+    expect(html).toContain('Önce: kaldırım 2,6 m. Sonra: bina önü payı 0,2 m, yürüme alanı 1,8 m, yeşil şerit 0,6 m.');
   });
 
   it('writes "bilinmiyor" instead of drawing a 0 m sidewalk', () => {
@@ -240,5 +240,34 @@ describe('sade açıklamalar', () => {
     expect(html).toContain('Ekolojik (daha çok yeşil)');
     expect(html).toContain('Sosyal (daha çok insan)');
     expect(html).toContain('Yürüme alanı 30 cm genişler.');
+  });
+});
+
+describe('sokak sonucu: yönetmelik, erişim ve bitkilendirme', () => {
+  const withSidewalk = (width: number) => {
+    const analysis = street();
+    analysis.measurements = analysis.measurements.map((item) => (item.key === 'sidewalk_width_min' ? { ...item, value: width } : item));
+    return analysis;
+  };
+  it('shows the regulation check, the design guide and only low plants on a 2,6 m sidewalk', () => {
+    const html = render(withSidewalk(2.6));
+    expect(html).toContain('Kaldırım yönetmeliğe uygun mu?');
+    expect(html).toContain('Engelli erişimi');
+    expect(html).toContain('Peyzaj tasarım önerisi');
+    expect(html).toContain('Bu kaldırıma uygun alçak bitkiler');
+    expect(html).toContain('Resmî Gazete 7.11.2023');
+  });
+  it('gives no plant suggestions and says why on a 1,2 m sidewalk', () => {
+    const html = render(withSidewalk(1.2));
+    expect(html).toContain('Bu kaldırım bitkilendirmeye uygun değil.');
+    expect(html).toContain('bitki önerilmez');
+    expect(html).not.toContain('plants-heading');
+    expect(html).not.toContain('Seçeneklerin karşılaştırması');
+    expect(html).toContain('Bu kaldırım için öneriler');
+  });
+  it('suggests a tree corridor on a 3,5 m sidewalk', () => {
+    const html = render(withSidewalk(3.5));
+    expect(html).toContain('Bu sokağa uygun ağaç ve bitkiler');
+    expect(html).toContain('100 × 100 cm');
   });
 });

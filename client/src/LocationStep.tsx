@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { LatLngLiteral } from 'leaflet';
-import { geocode, type GeocodeResult } from './api';
+import { geocode, reverseGeocode, type GeocodeResult } from './api';
 import { MapView } from './map/MapView';
 
 type LocationStepProps = {
@@ -37,7 +37,21 @@ export function LocationStep({ selectedPosition, onPositionSelect }: LocationSte
     }
   }
 
+  const clickSeq = useRef(0);
+  /** A map click fills the search box with the street and neighbourhood (one request per click, no autocomplete). */
+  function pickOnMap(position: LatLngLiteral) {
+    onPositionSelect(position);
+    setResults([]); setNotFound(null); setError(null);
+    const seq = ++clickSeq.current;
+    setQuery('Adres bulunuyor…');
+    void reverseGeocode(position.lat, position.lng, 'street').then((label) => {
+      if (seq !== clickSeq.current) return;
+      setQuery(label ?? `${position.lat.toFixed(5)}, ${position.lng.toFixed(5)}`);
+    });
+  }
+
   function selectResult(result: GeocodeResult) {
+    clickSeq.current += 1;
     onPositionSelect({ lat: result.lat, lng: result.lon });
     setQuery(result.label ?? `${result.lat}, ${result.lon}`);
     setResults([]); setNotFound(null);
@@ -75,7 +89,7 @@ export function LocationStep({ selectedPosition, onPositionSelect }: LocationSte
           ))}
         </ul>
       )}
-      <MapView selectedPosition={selectedPosition} onPositionSelect={onPositionSelect} />
+      <MapView selectedPosition={selectedPosition} onPositionSelect={pickOnMap} />
       <p aria-live="polite">
         {selectedPosition
           ? `Seçilen konum: ${selectedPosition.lat.toFixed(6)}, ${selectedPosition.lng.toFixed(6)}`

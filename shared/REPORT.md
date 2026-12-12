@@ -21,6 +21,14 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara · Ek · Kaldırım yönetmeliği kontrolü
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** #7 / claude/project-thread-80djbf
+- **Ne yapıldı:** `sidewalkStandard.ts`: Yaya Yolları ve Kaldırımların Tasarım Kuralları Hakkında Yönetmelik (RG 7.11.2023, 32362) Ek-2 Tablo-1 asgari bant genişlikleri (bölge kullanımı × yol ≤30/>30 m), md. 5(4) dar yol istisnası, md. 8(2)/10(2) 1 m ağaç şeridi. `assessSidewalk` en az genişlik, tekerlekli sandalye (1,5 m) ve bitkilendirme (ağaç / alçak bitki / yok) kararını sade gerekçeyle verir; `regulationParams` motorun yürüme ve bina önü payını yönetmelikten alır. Şemaya geriye uyumlu eklemeler: `SiteGeometry.road_sections?`, `road_width` ölçümü (yalnız çizilince), `DesignParams.street_use` (varsayılan residential).
+- **Testler:** sidewalkStandard.test.ts (9); shared 157/157
+- **Sözleşme etkisi:** S1'e yalnız alan eklendi (geriye uyumlu, CONTRACT_VERSION aynı); docs/plan.md güncel.
+- **Açık işler / riskler:** TODO(kaynak): Tablo-1 değerleri tabloyu aktaran ICCAUA makalesinden alındı; resmî ek PDF'iyle karşılaştırılmalı (bu ortamdan resmigazete.gov.tr erişilemedi).
+
 ### 12 Ara · Ek · siteSuitability
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** #5 / claude/project-thread-80djbf

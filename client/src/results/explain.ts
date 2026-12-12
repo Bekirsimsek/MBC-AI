@@ -1,5 +1,4 @@
 import { plainReasons } from './plain';
-import { stripZeroExplanation } from '../corridorExplain';
 import { GOAL_TR, landUsePlants, type Analysis, type Measurement, type Scenario } from '@urban2053/shared';
 import { displayValue, interventionLabel } from './format';
 import { HOW_FOUND_TR } from '../measurementFormat';
@@ -68,12 +67,12 @@ export function explainResult(analysis: Analysis): string[] {
   }
   if (!scenario) {
     const reasons = plainReasons(analysis.scenarios.flatMap((s) => s.invalid_reasons)).slice(0, 2);
-    return ['Üç seçenekten hiçbiri bu ölçülere sığmadı.', ...(reasons.length > 0 && !stripZeroExplanation(analysis.measurements, analysis.params) ? [`Başlıca neden: ${reasons.join(' ')}`] : [])];
+    return ['Üç seçenekten hiçbiri bu ölçülere sığmadı.', ...(reasons.length > 0 ? [`Başlıca neden: ${reasons.join(' ')}`] : [])];
   }
   const what = [...new Set(scenario.allocations.filter((a) => (a.area_m2 ?? 0) > 0 || (a.count ?? 0) > 0 || a.area_m2 === null).map((a) => interventionLabel(a.intervention_id).toLocaleLowerCase('tr-TR')))];
   const trees = scenario.allocations.find((a) => a.intervention_id === 'tree_planting')?.count;
   const lines = [`${scenario.id === analysis.scenarios[0]?.id ? 'Seçtiğiniz' : 'Uygulanabilen'} seçenek: ${GOAL_TR[scenario.goal]}. Bu seçenekte ${what.length > 0 ? what.join(', ') : 'müdahale'} yer alıyor.`];
   if (typeof trees === 'number' && trees > 0) lines.push(`Engeller dışında kalan bölümlere yaklaşık ${trees} ağaç sığıyor.`);
-  if (analysis.mode === 'corridor') lines.push('Yayaların yürüme alanı ve yol kenarı güvenlik payı korunarak hesaplandı. Üç seçeneğin farkı aşağıda.');
+  if (analysis.mode === 'corridor') lines.push('Engelsiz yürüme alanı ve bina önü payı yönetmeliğe göre korunarak hesaplandı. Üç seçeneğin farkı aşağıda.');
   return lines;
 }
