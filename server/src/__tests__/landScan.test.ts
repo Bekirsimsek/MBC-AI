@@ -51,18 +51,48 @@ describe('Overpass land scan data', () => {
     expect(parseScanFeatures({ nope: 1 })).toEqual(emptyScanFeatures());
   });
 
-  it('sends one identified POST, caches it, and returns null on failure', async () => {
+  it('sends one identified POST with a Referer, caches it, and returns null on failure', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'scan-'));
     const fetcher = vi.fn(async () => new Response(JSON.stringify(overpassAnswer)));
-    const source = createScanMapSource('https://example.test/contact', 'https://overpass.test/api', fetcher as unknown as typeof fetch, dir);
+    const source = createScanMapSource('https://example.test/contact', 'https://overpass.test/api', { fetcher: fetcher as unknown as typeof fetch, directory: dir, log: () => {} });
     expect((await source(bbox))!.built_areas).toHaveLength(1);
     expect((await source(bbox))!.farm_areas).toHaveLength(1);
     expect(fetcher).toHaveBeenCalledTimes(1);
-    const [, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
-    expect((init.headers as Record<string, string>)['User-Agent']).toBe('URBAN2053/0.1 (https://example.test/contact)');
-    const failing = createScanMapSource('c', 'https://overpass.test/api', (async () => new Response('busy', { status: 429 })) as unknown as typeof fetch, await mkdtemp(join(tmpdir(), 'scan-')));
-    expect(await failing(bbox)).toBeNull();
+    const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://overpass.test/api');
+    const headers = init.headers as Record<string, string>;
+    expect(headers['User-Agent']).toBe('URBAN2053/0.1 (https://example.test/contact)');
+    expect(headers.Referer).toBe('https://example.test/contact');
   });
+
+  it('falls back to mirrors and a lighter query, and logs each real failure', async () => {
+    const log = vi.fn();
+    const calls: { url: string; query: string }[] = [];
+    const fetcher = vi.fn(async (url: string, init: RequestInit) => {
+      calls.push({ url, query: new URLSearchParams(String(init.body)).get('data') ?? '' });
+      if (calls.length === 1) return new Response('<html><body>406 Not Acceptable</body></html>', { status: 406 });
+      if (calls.length === 2) return new Response(JSON.stringify({ elements: [], remark: 'runtime error: Query timed out in "query" at line 1' }));
+      return new Response(JSON.stringify(overpassAnswer));
+    });
+    const source = createScanMapSource('c', 'https://a.test', { urls: ['https://a.test', 'https://b.test', 'https://c.test'], fetcher: fetcher as unknown as typeof fetch, directory: await mkdtemp(join(tmpdir(), 'scan-')), log });
+    const features = await source(bbox);
+    expect(features!.built_areas).toHaveLength(1);
+    expect(calls.map((c) => c.url)).toEqual(['https://a.test', 'https://b.test', 'https://c.test']);
+    expect(calls[0]!.query).toContain('relation["landuse"]');
+    expect(calls[2]!.query).not.toContain('relation["landuse"]');
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('HTTP 406 406 Not Acceptable'));
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('Query timed out'));
+  }, 10_000);
+
+  it('returns null after every try fails, and says so in the log', async () => {
+    const log = vi.fn();
+    const fetcher = vi.fn(async () => { throw new TypeError('fetch failed'); });
+    const source = createScanMapSource('c', 'https://a.test', { urls: ['https://a.test'], fetcher: fetcher as unknown as typeof fetch, directory: await mkdtemp(join(tmpdir(), 'scan-')), log });
+    expect(await source(bbox)).toBeNull();
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('TypeError: fetch failed'));
+    expect(log).toHaveBeenLastCalledWith(expect.stringContaining('hiçbir Overpass sunucusundan alınamadı'));
+  }, 10_000);
 });
 
 describe('Open-Meteo elevation', () => {
@@ -81,7 +111,7 @@ describe('Open-Meteo elevation', () => {
   it('refuses more than 100 points and returns null on a bad answer', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'elev-'));
     const fetcher = vi.fn(async () => new Response(JSON.stringify({ elevation: [1] })));
-    const source = createElevationSource(fetcher as unknown as typeof fetch, 'https://elev.test', dir);
+    const source = createElevationSource(fetcher as unknown as typeof fetch, 'https://elev.test', dir, 15_000, () => {});
     expect(await source(Array.from({ length: 101 }, () => ({ lat: 1, lon: 1 })))).toBeNull();
     expect(await source([{ lat: 1, lon: 1 }, { lat: 2, lon: 2 }])).toBeNull();
     expect(fetcher).toHaveBeenCalledTimes(1);
@@ -122,12 +152,23 @@ describe('POST /api/land-scan', () => {
     elevations = Array.from({ length: 100 }, () => 900); climateValue = climate;
   });
 
-  it('answers 503 in Turkish when the map data is unavailable', async () => {
+  it('scans on slope and climate alone when the map data is unavailable, and says so', async () => {
     features = null;
+    const response = await post({ bbox });
+    expect(response.status).toBe(200);
+    const body = await response.json() as { scan: { data_status: { map: boolean }; notes_tr: string[] }; warnings: string[] };
+    expect(body.scan.data_status.map).toBe(false);
+    expect(body.scan.notes_tr[0]).toContain('Harita verisi (OpenStreetMap) alınamadı');
+    expect(body.warnings[0]).toContain('Harita verisi alınamadı');
+    features = parseScanFeatures(overpassAnswer);
+  });
+
+  it('answers 503 in Turkish when neither map nor elevation data is available', async () => {
+    features = null; elevations = null;
     const response = await post({ bbox });
     expect(response.status).toBe(503);
     expect((await response.json() as { error: { code: string } }).error.code).toBe('MAP_DATA_UNAVAILABLE');
-    features = parseScanFeatures(overpassAnswer);
+    features = parseScanFeatures(overpassAnswer); elevations = Array.from({ length: 100 }, () => 900);
   });
 
   it('rejects invalid and oversized regions', async () => {

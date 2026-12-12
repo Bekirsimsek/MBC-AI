@@ -35,6 +35,10 @@ export function selectionStatus(bbox: ScanBBox | null): { ok: boolean; text: str
 
 /** One-sentence headline for the whole region. */
 export function scanHeadline(scan: LandScan): string {
+  return (scan.data_status.map ? '' : 'Harita verisi alınamadı; sonuç yalnız eğim ve iklime göre. ') + headlineText(scan);
+}
+
+function headlineText(scan: LandScan): string {
   const total = scan.cells.length;
   const { agriculture, trees } = scan.counts;
   if (agriculture === 0 && trees === 0) return `Bu bölgede tarım veya ağaçlandırma için uygun görünen yer bulunamadı (${total} parçanın hiçbiri).`;
@@ -57,7 +61,7 @@ export function firstInterestingCell(scan: LandScan): LandScanCell | null {
 }
 
 export const DATA_STATUS_TR = (scan: LandScan): string[] => [
-  'Arazi kullanımı ve su kaynakları: OpenStreetMap',
+  scan.data_status.map ? 'Arazi kullanımı ve su kaynakları: OpenStreetMap' : 'Arazi kullanımı ve su kaynakları: harita verisi alınamadı',
   scan.data_status.elevation ? 'Eğim: Copernicus DEM 90 m (Open-Meteo)' : 'Eğim: yükseklik verisi alınamadı',
   scan.data_status.climate ? 'İklim: Open-Meteo (ERA5), son 10 yıl' : 'İklim: veri alınamadı',
 ];

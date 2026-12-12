@@ -21,6 +21,12 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 23:55 · Ek iş · Arazi taraması: Overpass hatası
+- **Yapan:** Bekir (+ Claude Code)
+- **Ne yapıldı:** Canlı denemede her taramada "Harita verisi alınamadı" çıktı. Overpass isteğine Referer ve Accept eklendi (aşırı yüklü overpass-api.de tanımsız isteklere 406 dönüyor). En fazla 3 deneme yapılıyor: önce ayarlı sunucu, sonra kumi.systems, en son mail.ru'da hafif sorgu. Her başarısızlığın gerçek nedeni sunucu konsoluna `[land-scan]` önekiyle yazılıyor. Harita hiç alınamazsa tarama eğim ve iklimle devam ediyor ve sonuç açıkça işaretleniyor. Yol genişliği isteğine de Referer eklendi.
+- **Testler:** server 130/130, shared 232/232, client 100/100
+- **Açık işler / riskler:** Canlı Overpass bu ortamdan denenemedi.
+
 ### 12 Ara 23:40 · Ek iş · `POST /api/land-scan`
 - **Yapan:** Bekir (+ Claude Code)
 - **PR/branch:** claude/project-thread-gd4qkj

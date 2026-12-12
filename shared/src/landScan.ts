@@ -275,10 +275,13 @@ export interface CellInput {
   water_distance_m: number | null;
   built_share: number; water_share: number; forest_share: number; farm_share: number;
   aridity_index: number | null;
+  /** true when OpenStreetMap could not be read: land use and water are unknown, not absent. */
+  map_missing?: boolean;
 }
 
 /** Class and plain Turkish reasons for one cell. Exclusions first, then slope, then water and climate. */
 export function classifyCell(c: CellInput): { class: ScanClass; existing: 'farmland' | 'forest' | null; reasons_tr: string[] } {
+  if (c.map_missing) return classifyWithoutMap(c);
   const reasons: string[] = [];
   const existing = c.forest_share >= MAJORITY_SHARE ? 'forest' : c.farm_share >= MAJORITY_SHARE ? 'farmland' : null;
   if (c.water_share >= MAJORITY_SHARE) return { class: 'unsuitable', existing, reasons_tr: ['Hücrenin çoğu su yüzeyi (göl, gölet veya dere yatağı).'] };
@@ -323,6 +326,24 @@ export function classifyCell(c: CellInput): { class: ScanClass; existing: 'farml
   return { class: cls, existing, reasons_tr: reasons };
 }
 
+const MAP_MISSING_TR = 'Harita verisi alınamadı: bina, yol, su ve orman ayrılamadı, su kaynağına uzaklık bilinmiyor.';
+
+/** Without map data only slope and climate are known: no land use exclusions, and water counts as far. */
+function classifyWithoutMap(c: CellInput): { class: ScanClass; existing: null; reasons_tr: string[] } {
+  const humid = c.aridity_index !== null && c.aridity_index >= HUMID_ARIDITY;
+  const arid = c.aridity_index !== null && c.aridity_index < ARID_ARIDITY;
+  const slope = c.slope_pct;
+  const slopeText = slope === null ? 'Eğim bilinmiyor (yükseklik verisi alınamadı).' : `Arazi ${slopeClassTr(slope)} (yaklaşık %${fmt(slope, 0)} eğim).`;
+  let cls: ScanClass;
+  let why: string;
+  if (slope !== null && slope > TREE_MAX_SLOPE_PCT) { cls = 'unsuitable'; why = 'Bu eğimde dikim ve bakım zor, erozyon riski yüksek.'; }
+  else if (arid) { cls = 'unsuitable'; why = 'İklim kurak ve su kaynağı bilinmiyor: ağaçlandırma da düzenli sulama ister.'; }
+  else if ((slope === null || slope <= AGRI_MAX_SLOPE_PCT) && humid) { cls = 'agriculture'; why = 'İklim nemli; eğim tarıma elverişli.'; }
+  else if (slope === null || slope <= AGRI_MAX_SLOPE_PCT) { cls = 'trees'; why = 'Yağış tek başına yetmiyor ve sulama suyu bilinmiyor; su bulunursa tarım da düşünülebilir.'; }
+  else { cls = 'trees'; why = 'Sürülerek yapılan tarım için fazla dik, ağaçlandırma için uygun.'; }
+  return { class: cls, existing: null, reasons_tr: [slopeText, why, MAP_MISSING_TR] };
+}
+
 /** Share of a cell's sample points inside any of the rings. */
 function coverShare(bounds: ScanBBox, rings: { ring: Position[]; box: Box }[]): number {
   const near = rings.filter(({ box }) => box.maxX >= bounds.west && box.minX <= bounds.east && box.maxY >= bounds.south && box.minY <= bounds.north);
@@ -365,7 +386,10 @@ export function scanLand(input: ScanInput): Result<LandScan> {
   if (!box.success) return { ok: false, errors: [{ code: 'INVALID_BBOX', message_tr: 'Seçilen bölge geçersiz.' }] };
   const area = checkScanArea(box.data);
   if (!area.ok) return { ok: false, errors: [{ code: 'SCAN_AREA', message_tr: area.message_tr }] };
-  if (!input.features) return { ok: false, errors: [{ code: 'MAP_DATA_UNAVAILABLE', message_tr: 'Harita verisi alınamadı; arazi kullanımı bilinmeden tarama yapılamaz. Biraz sonra tekrar deneyin.' }] };
+  // Without map data the scan still runs on slope and climate, unless elevation is missing too (nothing left to judge).
+  if (!input.features && !input.elevations?.some((v) => typeof v === 'number')) return { ok: false, errors: [{ code: 'MAP_DATA_UNAVAILABLE', message_tr: 'Harita ve yükseklik verisi alınamadı; tarama yapılamaz. Biraz sonra tekrar deneyin.' }] };
+  const mapMissing = !input.features;
+  const features = input.features ?? emptyScanFeatures();
 
   const bbox = box.data;
   const grid = buildScanGrid(bbox);
@@ -374,17 +398,17 @@ export function scanLand(input: ScanInput): Result<LandScan> {
   const elevations = input.elevations && input.elevations.length === grid.cells.length ? input.elevations : null;
   const slopes = elevations ? cellSlopes(elevations, grid.rows, grid.cols, width_m / grid.cols, height_m / grid.rows) : grid.cells.map(() => null);
   const indexed = (rings: Position[][]) => rings.map((ring) => ({ ring, box: ringBox(ring) }));
-  const built = indexed(input.features.built_areas), water = indexed(input.features.water_areas);
-  const forest = indexed(input.features.forest_areas), farm = indexed(input.features.farm_areas);
+  const built = indexed(features.built_areas), water = indexed(features.water_areas);
+  const forest = indexed(features.forest_areas), farm = indexed(features.farm_areas);
   const aridity = input.climate?.aridity_index ?? null;
 
   const cells: LandScanCell[] = grid.cells.map((g, i) => {
     const c = {
       slope_pct: slopes[i] === null || slopes[i] === undefined ? null : Math.round(slopes[i]! * 10) / 10,
-      water_distance_m: (() => { const d = waterDistanceM([g.center.lon, g.center.lat], input.features!, frame); return d === null || d > WATER_SEARCH_M + Math.max(width_m, height_m) ? null : Math.round(d); })(),
+      water_distance_m: (() => { const d = waterDistanceM([g.center.lon, g.center.lat], features, frame); return d === null || d > WATER_SEARCH_M + Math.max(width_m, height_m) ? null : Math.round(d); })(),
       built_share: coverShare(g.bounds, built), water_share: coverShare(g.bounds, water),
       forest_share: coverShare(g.bounds, forest), farm_share: coverShare(g.bounds, farm),
-      aridity_index: aridity,
+      aridity_index: aridity, map_missing: mapMissing,
     };
     const decided = classifyCell(c);
     const elevation = elevations?.[i];
@@ -400,20 +424,21 @@ export function scanLand(input: ScanInput): Result<LandScan> {
   const counts = { agriculture: 0, trees: 0, unsuitable: 0 };
   for (const cell of cells) counts[cell.class]++;
   const notes = [
+    ...(mapMissing ? ['Harita verisi (OpenStreetMap) alınamadı. Sonuç yalnız eğim ve iklime dayanıyor: binalar, yollar, su yüzeyleri ve ormanlar ayrılmadı, su kaynaklarına uzaklık bilinmiyor. Biraz sonra yeniden tarayın.'] : []),
     'Ön tarama, kesin tespit değil. Toprak verisi yok: toprak derinliği, verimi, tuzluluk, mülkiyet ve imar durumu sahada kontrol edilmeli.',
     "Su kaynakları OpenStreetMap'te işaretli olanlardır; kayıtsız kuyu ve kaynaklar görünmez.",
     elevations
       ? `Eğim, ${grid.cell_size_m} m arayla hücre merkezlerinin yükseklik farkından hesaplandı (Copernicus DEM 90 m, Open-Meteo); hücre içindeki küçük yamaçlar görünmez.`
       : 'Yükseklik verisi alınamadı; eğim hesaba katılmadı.',
   ];
-  const warnings = [...(elevations ? [] : ['Yükseklik verisi alınamadı.']), ...(input.climate ? [] : ['İklim verisi alınamadı.'])];
+  const warnings = [...(mapMissing ? ['Harita verisi alınamadı; arazi kullanımı ve su kaynakları hesaba katılmadı.'] : []), ...(elevations ? [] : ['Yükseklik verisi alınamadı.']), ...(input.climate ? [] : ['İklim verisi alınamadı.'])];
   return {
     ok: true,
     warnings,
     value: {
       bbox, area_km2: Math.round(area.area_km2 * 100) / 100, cell_size_m: grid.cell_size_m, rows: grid.rows, cols: grid.cols, cells, counts,
       climate_notes_tr: scanClimateNotes(input.climate), notes_tr: notes,
-      data_status: { map: true, elevation: elevations !== null, climate: input.climate !== null },
+      data_status: { map: !mapMissing, elevation: elevations !== null, climate: input.climate !== null },
       parameters: SCAN_PARAMETERS,
     },
   };

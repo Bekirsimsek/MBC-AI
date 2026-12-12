@@ -52,7 +52,7 @@ export function createBuildingSource(contact: string, url = DEFAULT_OVERPASS_URL
       try {
         const response = await fetcher(url, {
           method: 'POST',
-          headers: { 'User-Agent': 'URBAN2053/0.1 (' + contact + ')', 'content-type': 'application/x-www-form-urlencoded' },
+          headers: { 'User-Agent': 'URBAN2053/0.1 (' + contact + ')', Referer: contact, 'content-type': 'application/x-www-form-urlencoded' },
           body: new URLSearchParams({ data: buildingQuery(street) }).toString(),
           signal: AbortSignal.timeout(timeoutMs),
         });
