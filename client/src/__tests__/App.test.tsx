@@ -25,6 +25,13 @@ describe('App skeleton', () => {
     expect(html).toContain('Boş arazi yeşillendirme');
     expect(html).toContain('Sokak / cadde peyzaj tasarımı');
   });
+
+  it('keeps the first screen clean: no step bar, no prototype label, no footer credit line', () => {
+    const html = renderToString(<App />);
+    expect(html).not.toContain('Analiz adımları');
+    expect(html).not.toContain('>Prototip<');
+    expect(html).not.toContain('Harita altlığı');
+  });
 });
 
 describe('alan tercihleri', () => {
