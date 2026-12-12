@@ -14,7 +14,7 @@ import {
 import { climate, intervention, plant } from './catalogFactories.js';
 import lotFixture from '../../fixtures/lot.analysis.json' with { type: 'json' };
 import { AnalysisSchema } from '../index.js';
-import { line } from './helpers.js';
+import { line, rect } from './helpers.js';
 
 const params = DesignParamsSchema.parse({});
 
@@ -310,5 +310,78 @@ describe('hard constraint checks are computed, not assumed', () => {
       measurements: [m('corridor_length', 20), m('effective_length', 20), m('sidewalk_width_min', 2.6), m('candidate_strip_width', 0.6)],
     });
     for (const s of scenarios(input)) expect(check(s, /Yaya geçişi/).passed).toBe(true);
+  });
+});
+
+describe('end-to-end review fixes', () => {
+  it('narrow corridor: an unsourced-width groundcover is chosen as a labelled, conditional candidate (never a tree)', () => {
+    const records = [
+      plant({ id: 'tree', type: 'tree', min_strip_width_m: 1, spacing_m: 7.62 }),
+      plant({ id: 'shrub', type: 'shrub', min_strip_width_m: null, mature_width_m: 3 }),
+      plant({ id: 'gc', type: 'groundcover', min_strip_width_m: null, mature_width_m: 0.6 }),
+    ];
+    const candidates = filterPlants(records, climate(), { mode: 'corridor', candidate_strip_width_m: 0.6, irrigation: 'unknown', light: 'unknown' });
+    expect(candidates.find((c) => c.id === 'tree')!.fit).toBe('excluded');
+    const list = scenarios(corridorInput(0.6, 20, { plant_candidates: candidates }));
+    const eco = byGoal(list, 'ecological');
+    const planting = eco.allocations.find((a) => a.intervention_id === 'planting')!;
+    expect(planting.area_m2).toBe(12);
+    expect(eco.metrics.planted_m2).toBeGreaterThan(0);
+    expect(eco.allocations.some((a) => a.intervention_id === 'tree_planting')).toBe(false);
+    expect(eco.assumptions.join(' ')).toMatch(/Test bitkisi \(genişlik gereksinimi katalogda kaynaklı değil/);
+    expect(eco.conditions.join(' ')).toMatch(/doğrulanmadı/);
+    expect(eco.conditions.join(' ')).toMatch(/Bitki uygunluğu koşullu/);
+  });
+
+  it('narrow corridor: a plant with a sourced width that fits is still preferred over an unverified one', () => {
+    const records = [
+      plant({ id: 'gc_unverified', name_tr: 'Doğrulanmamış', type: 'groundcover', min_strip_width_m: null }),
+      plant({ id: 'gc_verified', name_tr: 'Doğrulanmış', type: 'groundcover', min_strip_width_m: 0.4 }),
+    ];
+    const candidates = filterPlants(records, climate(), { mode: 'corridor', candidate_strip_width_m: 0.6, irrigation: 'unknown', light: 'unknown' });
+    const eco = byGoal(scenarios(corridorInput(0.6, 20, { plant_candidates: candidates })), 'ecological');
+    expect(eco.assumptions.join(' ')).toMatch(/Bitki: Doğrulanmış \(en az 0,4 m/);
+  });
+
+  it('a field site area far above the drawn area is shown as a conflict and no scenario is valid', () => {
+    const geometry = { site: rect(0, 0, 26, 20), sections: [], protected: [], excluded_intervals: [] };
+    const measured = computeMeasurements(geometry, 'polygon', params, [{ key: 'site_area', value: 5000, unit: 'm2', note: null }]);
+    if (!measured.ok) throw new Error('measurements failed');
+    const site = measured.value.measurements.find((x) => x.key === 'site_area')!;
+    expect(site.value).toBe(5000);
+    expect(site.conflict_with).toEqual(['map']);
+    for (const s of scenarios({ ...polygonInput(null), measurements: measured.value.measurements })) {
+      expect(s.valid).toBe(false);
+      const check = s.checks.find((c) => /çelişmez/.test(c.name))!;
+      expect(check.passed).toBe(false);
+      expect(check.detail).toMatch(/site_area \(field ↔ map\)/);
+      expect(check.detail).toMatch(/Otomatik seçim yapılmadı/);
+    }
+  });
+
+  it('agreeing sources pass the conflict check', () => {
+    for (const s of scenarios(polygonInput(520))) expect(s.checks.find((c) => /çelişmez/.test(c.name))!.passed).toBe(true);
+  });
+
+  it('shade site: every plant excluded → no planting area, share redistributed, honest condition text', () => {
+    const records = [plant({ id: 'a', light: ['sun'] }), plant({ id: 'b', light: ['sun', 'part'] })];
+    const candidates = filterPlants(records, climate(), { mode: 'polygon', candidate_strip_width_m: null, irrigation: 'unknown', light: 'shade' });
+    expect(candidates.every((c) => c.fit === 'excluded')).toBe(true);
+    const list = scenarios(polygonInput(520, { plant_candidates: candidates }));
+    for (const s of list) {
+      const planting = s.allocations.find((a) => a.intervention_id === 'planting')!;
+      expect(planting.area_m2).toBe(0);
+      expect(s.metrics.candidate_used_m2).toBe(520);
+      expect(s.assumptions.join(' ')).toMatch(/tüm bitkiler elendi; bitkili alan 0'a çekildi/);
+      expect(s.conditions.join(' ')).not.toMatch(/katalog tamamlanınca/);
+    }
+    // Balanced 40/25/20/15 without the green slot → 25/20/15 of 520 = 217 / 173 / 130 (rounding to the largest).
+    expect(areas(byGoal(list, 'balanced'))).toEqual([0, 217, 173, 130]);
+  });
+
+  it('missing catalog keeps the template and says the catalog was not loaded', () => {
+    const balanced = byGoal(scenarios(polygonInput(520)), 'balanced');
+    expect(areas(balanced)).toEqual([208, 130, 104, 78]);
+    expect(balanced.conditions.join(' ')).toMatch(/Bitki kataloğu yüklenemedi/);
   });
 });

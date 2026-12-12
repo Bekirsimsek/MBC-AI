@@ -123,9 +123,20 @@ function conditionsFor(interventions: Intervention[], ids: string[], input: Scen
   }
   const plantable = input.plant_candidates.filter((p) => p.fit !== 'excluded');
   if (ids.some((id) => id === 'planting' || id === 'tree_planting') && plantable.every((p) => p.fit !== 'suitable')) {
-    out.push(plantable.length === 0 ? 'Uygun bitki bulunamadı; bitki seçimi katalog tamamlanınca yapılmalı.' : 'Bitki uygunluğu koşullu; gerekçeler bitki listesinde.');
+    out.push(
+      input.plant_candidates.length === 0
+        ? 'Bitki kataloğu yüklenemedi; bitki seçimi doğrulanmadı.'
+        : plantable.length === 0
+          ? 'Bu alanın koşullarında katalogdaki tüm bitkiler elendi; gerekçeler bitki listesinde.'
+          : 'Bitki uygunluğu koşullu; gerekçeler bitki listesinde.',
+    );
   }
   return [...new Set(out)];
+}
+
+/** True when a catalog was given and every plant in it was excluded for this site. */
+function allPlantsExcluded(input: ScenarioInput): boolean {
+  return input.plant_candidates.length > 0 && input.plant_candidates.every((p) => p.fit === 'excluded');
 }
 
 function permissionBlocked(input: ScenarioInput, id: string): boolean {
@@ -146,8 +157,18 @@ function commonChecks(
   const blocked = usages.filter((u) => takesSomething(u.allocation) && permissionBlocked(input, u.allocation.intervention_id));
   const areaIds = usages.filter((u) => (u.allocation.area_m2 ?? 0) > 0).map((u) => u.allocation.intervention_id);
   const repeated = [...new Set(areaIds.filter((id, i) => areaIds.indexOf(id) !== i))];
+  const conflicts = input.measurements.filter((m) => m.conflict_with.length > 0);
   return [
     { name: 'Aday alan var', passed: candidateM2 > 0, detail: `Aday alan ${fmt(candidateM2)} m².` },
+    {
+      name: 'Ölçüm kaynakları çelişmez',
+      passed: conflicts.length === 0,
+      detail:
+        conflicts.length === 0
+          ? 'Ölçüm kaynakları arasında %15 üzeri fark yok.'
+          : `Kaynaklar %15'ten fazla ayrışıyor: ${conflicts.map((m) => `${m.key} (${m.method} ↔ ${m.conflict_with.join(', ')})`).join('; ')}. ` +
+            'Otomatik seçim yapılmadı; ölçüyü düzeltin veya çizimi güncelleyin.',
+    },
     {
       name: 'Toplam alan aday alanı aşmaz',
       passed: allocated <= candidateM2 + AREA_TOLERANCE_M2,
@@ -180,6 +201,7 @@ function finish(
   extraChecks: Check[],
   extraReasons: string[],
   assumptions: string[],
+  extraConditions: string[] = [],
 ): Scenario {
   const checks = [...commonChecks(input, candidateM2, usages, extraPedestrianM2), ...extraChecks];
   const nonEmpty = usages.some((u) => (u.allocation.area_m2 ?? 0) > 0 || (u.allocation.count ?? 0) > 0);
@@ -195,7 +217,7 @@ function finish(
     metrics,
     checks,
     score: scoreOf(goal, metrics, candidateM2),
-    conditions: conditionsFor(input.interventions, usages.map((u) => u.allocation.intervention_id), input),
+    conditions: [...new Set([...conditionsFor(input.interventions, usages.map((u) => u.allocation.intervention_id), input), ...extraConditions])],
     assumptions: [...COMMON_ASSUMPTIONS, ...assumptions],
   };
 }
@@ -248,7 +270,10 @@ function polygonScenario(goal: Goal, input: ScenarioInput): Scenario {
   if (candidate === null) reasons.push('Aday alan bilinmiyor; önce sahayı çizin.');
   else if (candidate <= 0) reasons.push('Korunan alan sahanın tamamını kaplıyor; geçerli çözüm yok.');
 
-  const shares = POLYGON_SLOTS.map((s, i) => (permissionBlocked(input, s.intervention_id) ? 0 : POLYGON_TEMPLATES[goal][i]!));
+  const noPlantFits = allPlantsExcluded(input);
+  const shares = POLYGON_SLOTS.map((s, i) =>
+    permissionBlocked(input, s.intervention_id) || (noPlantFits && s.intervention_id === 'planting') ? 0 : POLYGON_TEMPLATES[goal][i]!,
+  );
   const mins = POLYGON_SLOTS.map((s) => findIntervention(input.interventions, s.intervention_id)?.min_area_m2 ?? null);
   const areas = areaM2 > 0 ? allocateShares(areaM2, shares, mins) : POLYGON_SLOTS.map(() => 0);
 
@@ -264,9 +289,13 @@ function polygonScenario(goal: Goal, input: ScenarioInput): Scenario {
   });
   const dropped = POLYGON_SLOTS.filter((s, i) => POLYGON_TEMPLATES[goal][i]! > 0 && areas[i] === 0 && areaM2 > 0);
   const assumptions = [`${GOAL_TR[goal]} şablonu: ${POLYGON_SLOTS.map((s, i) => `${s.label_tr} %${POLYGON_TEMPLATES[goal][i]}`).join(', ')}.`];
-  if (dropped.length > 0) {
+  if (noPlantFits) {
+    assumptions.push("Bu koşullarda katalogdaki tüm bitkiler elendi; bitkili alan 0'a çekildi ve payı diğerlerine oransal dağıtıldı.");
+  }
+  const droppedOther = dropped.filter((s) => !(noPlantFits && s.intervention_id === 'planting'));
+  if (droppedOther.length > 0) {
     assumptions.push(
-      `${dropped.map((s) => s.label_tr).join(', ')} minimum alanın altında kaldığı veya izin gerektirdiği için 0'a çekildi; payı diğerlerine oransal dağıtıldı.`,
+      `${droppedOther.map((s) => s.label_tr).join(', ')} minimum alanın altında kaldığı veya izin gerektirdiği için 0'a çekildi; payı diğerlerine oransal dağıtıldı.`,
     );
   }
   if (mins.some((m) => m === null)) assumptions.push('Bazı müdahalelerin minimum alanı katalogda yok; minimum alan kontrolü onlar için yapılamadı.');
@@ -315,6 +344,28 @@ function bestPlant(input: ScenarioInput, widthM: number): PlantCandidate | null 
   return null;
 }
 
+/** Lowest-growing first: on a narrow strip a groundcover is the least risky unverified choice. Trees are never forced. */
+const UNVERIFIED_TYPE_PRIORITY: readonly PlantCandidate['type'][] = ['groundcover', 'grass', 'perennial', 'shrub'];
+
+/**
+ * Fallback when no plant has a sourced strip width that fits: a non-excluded, non-tree plant whose catalog width is
+ * unknown. It is only ever a conditional candidate; the caller labels it as unverified.
+ */
+function unverifiedWidthPlant(input: ScenarioInput): PlantCandidate | null {
+  const usable = input.plant_candidates.filter((p) => p.fit !== 'excluded' && p.type !== 'tree' && p.min_strip_width_m === null);
+  for (const type of UNVERIFIED_TYPE_PRIORITY) {
+    const ofType = usable.filter((p) => p.type === type);
+    if (ofType.length > 0) {
+      // Smallest known mature width first (unknown last), then catalog order.
+      return [...ofType].sort((a, b) => (a.mature_width_m ?? Infinity) - (b.mature_width_m ?? Infinity))[0]!;
+    }
+  }
+  return null;
+}
+
+export const UNVERIFIED_WIDTH_NOTE =
+  'genişlik gereksinimi katalogda kaynaklı değil; koşullu aday, şeride sığdığı doğrulanmadı';
+
 function corridorScenario(goal: Goal, input: ScenarioInput): Scenario {
   const w = measurementValue(input.measurements, 'candidate_strip_width');
   const length = measurementValue(input.measurements, 'corridor_length');
@@ -334,6 +385,7 @@ function corridorScenario(goal: Goal, input: ScenarioInput): Scenario {
   const usages: Usage[] = [];
   const extraChecks: Check[] = [];
   const assumptions: string[] = [];
+  const extraConditions: string[] = [];
   if (extra > 0) assumptions.push(`Yaya geçişi ${fmt(extra)} m genişletildi (prototip parametresi); kalan şerit ${fmt(strip)} m.`);
 
   if (width <= 0 && w !== null) reasons.push('Bu kesitte yaya geçişini ve tamponu koruyarak bitkilendirme alanı yok.');
@@ -359,7 +411,8 @@ function corridorScenario(goal: Goal, input: ScenarioInput): Scenario {
       assumptions.push('Oturma yerlerinin aralığı ve adedi saha kararıdır; alan bütçesine eklenmedi.');
     }
   } else if (strip > 0) {
-    const plant = bestPlant(input, strip);
+    const verified = bestPlant(input, strip);
+    const plant = verified ?? unverifiedWidthPlant(input);
     if (plant) {
       const count = plantingCount(segments, input.params.end_clearance_m, plant.spacing_m);
       if (plant.type === 'tree') {
@@ -372,8 +425,12 @@ function corridorScenario(goal: Goal, input: ScenarioInput): Scenario {
         allocation: { intervention_id: 'planting', area_m2: round2(strip * le), length_m: round2(le), count: plant.type === 'tree' ? null : count },
         categories: categoriesOf(input.interventions, 'planting', ['planted']),
       });
+      const widthNote = verified
+        ? `en az ${fmt(plant.min_strip_width_m!)} m şerit, ${plant.fit === 'suitable' ? 'uygun' : 'koşullu'}`
+        : UNVERIFIED_WIDTH_NOTE;
+      if (!verified) extraConditions.push(`${plant.name_tr}: ${UNVERIFIED_WIDTH_NOTE}; saha kontrolü gerekir.`);
       assumptions.push(
-        `Bitki: ${plant.name_tr} (en az ${fmt(plant.min_strip_width_m!)} m şerit, ${plant.fit === 'suitable' ? 'uygun' : 'koşullu'}).` +
+        `Bitki: ${plant.name_tr} (${widthNote}).` +
           (count === null ? ' Dikim aralığı katalogda yok; adet hesaplanmadı.' : ` Adet: engelsiz aralıklar için ⌊(ℓ − 2·${fmt(input.params.end_clearance_m)}) / ${fmt(plant.spacing_m!)}⌋ + 1.`),
       );
     } else {
@@ -408,7 +465,7 @@ function corridorScenario(goal: Goal, input: ScenarioInput): Scenario {
   );
   if (strip > 0 && usages.length === 0) reasons.push('Kalan şeride sığan, kaynakla doğrulanmış müdahale yok.');
 
-  return finish(goal, 'corridor', input, candidateM2, usages, extraPedestrianM2, 0, extraChecks, reasons, assumptions);
+  return finish(goal, 'corridor', input, candidateM2, usages, extraPedestrianM2, 0, extraChecks, reasons, assumptions, extraConditions);
 }
 
 /** S2 engine behind buildScenarios: one scenario per goal, the requested goal first. Invalid ones carry reasons. */

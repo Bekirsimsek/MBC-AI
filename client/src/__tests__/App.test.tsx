@@ -5,6 +5,10 @@ vi.mock('../map/MapView', () => ({
   MapView: () => <div>Harita</div>,
 }));
 
+vi.mock('../map/DrawingMap', () => ({
+  DrawingMap: () => <div>Çizim haritası</div>,
+}));
+
 import { App } from '../App';
 
 describe('App skeleton', () => {

@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 16:55 · C7 düzeltme · Uçtan uca incelemede bulunan senaryo hataları
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** PR açılmadı / p3/fix-senaryo
+- **Ne yapıldı:** (a) Dar koridorda kaynaklı genişlikle sığan bitki yoksa, elenmemiş ve ağaç olmayan, genişliği kaynaksız bir bitki (önce yer örtücü, sonra çim, çok yıllık, çalı; bilinen olgun genişliği küçük olan önce) "genişlik gereksinimi kaynaklı değil; koşullu aday" etiketiyle seçilir; `conditions[]` içine saha kontrolü notu düşer. Kaynaklı genişliği olan bitki varsa hâlâ o tercih edilir; ağaç asla zorlanmaz. (b) Tüm senaryolara "Ölçüm kaynakları çelişmez" sert kısıtı eklendi: herhangi bir ölçümde `conflict_with` doluysa senaryo geçersizdir, hangi anahtarın hangi kaynaklarla çeliştiği yazılır, otomatik seçim yapılmaz (519 m² çizime 5000 m² saha ölçüsü artık geçerli senaryo üretmez). (c) Katalog verildiği hâlde tüm bitkiler elendiyse (ör. ışık = gölge) çokgen modunda bitkili alan 0'a çekilir, payı diğer müdahalelere oransal dağıtılır; koşul metni "katalog tamamlanınca" yerine "bu alanın koşullarında tüm bitkiler elendi" veya katalog hiç yoksa "katalog yüklenemedi" der.
+- **Değişen dosyalar:** `shared/src/scenarios.ts`, `shared/src/__tests__/scenarios.test.ts`, `server/data/catalog/README.md` (bilinmeyenler notu), `shared/REPORT.md`.
+- **Testler:** 6 yeni test (dar koridorda koşullu yer örtücü 12 m², kaynaklı bitkinin önceliği, 5000 m² saha ölçüsü çelişkisi → tüm senaryolar geçersiz, uyumlu kaynaklar geçer, gölgede bitkili alan 0 ve dengeli 0/217/173/130, katalog yok metni). Repo: shared 126/126, server 37/37, client 6/6; typecheck ve build yeşil.
+- **Elle doğrulama:** yok (saf kütüphane).
+- **Sözleşme etkisi:** S1/S2 imzaları değişmedi; senaryo `checks[]` listesine yeni bir kontrol adı eklendi (arayüz listeyi olduğu gibi gösteriyorsa etkisi yok). Fixture'lardaki örnek senaryolar eski kontrol listesini taşıyor; şemadan geçiyorlar.
+- **Varsayımlar / bilinmeyenler:** Çelişki kontrolü tüm ölçümlere uygulanır (koridorda kaldırım genişliği çelişkisi de senaryoyu geçersiz yapar). Yağmur bahçesi payı tüm bitkiler elendiğinde korunur; bitki seçimi koşulu metinde kalır.
+- **Açık işler / riskler:** P2'nin `server/routes/analyses.ts` iklim yarışı bu branch'te ele alınmadı (P2'nin dosyası). Arayüzün çelişki mesajını kullanıcıya gösterip ölçüyü düzelttirmesi P1 işidir.
+
 ### 12 Ara 16:20 · Katalog · Kaynaklı bitki ve müdahale kataloğu
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** PR açılmadı / p3/c-katalog (güncel `main` üzerinde, C7 dahil)
