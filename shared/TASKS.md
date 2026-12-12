@@ -15,7 +15,7 @@ Her görev tek bir branch ve tek bir PR'dır. Bitince kutuyu işaretle ve `REPOR
 - **Kabul ölçütü:** npm install && npm test && npm run dev çalışır; örnek geçerli/geçersiz Analysis için şema testleri.
 - **Bitti sayılması için:** testler yeşil, diff okundu, `REPORT.md` kaydı var, PR başka parçadan biri tarafından incelendi.
 
-### [ ] C2 · Geometri motoru
+### [x] C2 · Geometri motoru
 
 - **Faz / hedef:** F1 · 15:30–19:30 — kontrol: 17:30 ara kontrol
 - **Bağımlılık:** C1
@@ -47,3 +47,5 @@ Her görev tek bir branch ve tek bir PR'dır. Bitince kutuyu işaretle ve `REPOR
 ## Ek işler
 
 Geliştirme sırasında ortaya çıkan işler buraya eklenir (`- [ ] açıklama — neden`).
+
+- [ ] Koridor modunda kullanıcının aday şeridi ayrıca çokgen olarak çizmesi (plan, koridor adım 5) — C2'de yapılmadı; P1 çizim aracı ve S1'de yeri netleşince eklenir.

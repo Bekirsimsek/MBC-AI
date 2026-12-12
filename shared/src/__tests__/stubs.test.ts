@@ -17,11 +17,12 @@ const geometry: SiteGeometry = {
   excluded_intervals: [],
 };
 
-describe('S2 stubs (until C2/C7)', () => {
-  it('computeMeasurements returns NOT_IMPLEMENTED instead of throwing', () => {
+describe('S2 entry points (C2 done, C7 stubs)', () => {
+  it('computeMeasurements is implemented (C2) and returns a Result instead of throwing', () => {
     const r = computeMeasurements(geometry, 'corridor', params, []);
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.errors[0]!.code).toBe('NOT_IMPLEMENTED');
+    expect(r.ok).toBe(true);
+    const bad = computeMeasurements({ ...geometry, site: { type: 'Polygon', coordinates: [] } }, 'polygon', params, []);
+    expect(bad.ok).toBe(false);
   });
 
   it('summarizeClimate returns nulls, never invented values', () => {
