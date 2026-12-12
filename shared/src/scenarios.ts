@@ -144,6 +144,8 @@ function commonChecks(
   const takesSomething = (a: Allocation): boolean =>
     (a.area_m2 ?? 0) > 0 || (a.count ?? 0) > 0 || (a.area_m2 === null && a.count === null);
   const blocked = usages.filter((u) => takesSomething(u.allocation) && permissionBlocked(input, u.allocation.intervention_id));
+  const areaIds = usages.filter((u) => (u.allocation.area_m2 ?? 0) > 0).map((u) => u.allocation.intervention_id);
+  const repeated = [...new Set(areaIds.filter((id, i) => areaIds.indexOf(id) !== i))];
   return [
     { name: 'Aday alan var', passed: candidateM2 > 0, detail: `Aday alan ${fmt(candidateM2)} m².` },
     {
@@ -158,8 +160,11 @@ function commonChecks(
     },
     {
       name: 'Alan iki kez sayılmaz',
-      passed: true,
-      detail: 'Müdahaleler birbirini dışlar; ortak kullanım yalnız metriklerde (counts_as) gösterilir.',
+      passed: repeated.length === 0,
+      detail:
+        repeated.length === 0
+          ? 'Her müdahaleye ayrı alan ayrıldı; ortak kullanım yalnız metriklerde (counts_as) gösterilir.'
+          : `Aynı müdahaleye birden fazla alan ayrıldı: ${repeated.join(', ')}.`,
     },
   ];
 }
@@ -237,6 +242,7 @@ export function allocateShares(areaM2: number, shares: readonly number[], minAre
 function polygonScenario(goal: Goal, input: ScenarioInput): Scenario {
   const candidate = measurementValue(input.measurements, 'candidate_area');
   const protectedKept = measurementValue(input.measurements, 'protected_area') ?? 0;
+  const siteArea = measurementValue(input.measurements, 'site_area');
   const areaM2 = candidate ?? 0;
   const reasons: string[] = [];
   if (candidate === null) reasons.push('Aday alan bilinmiyor; önce sahayı çizin.');
@@ -268,8 +274,11 @@ function polygonScenario(goal: Goal, input: ScenarioInput): Scenario {
   const extraChecks: Check[] = [
     {
       name: 'Korunan alan ve yaya geçişi müdahaleye verilmez',
-      passed: true,
-      detail: `Korunan ${fmt(protectedKept)} m² aday alana dahil değil.`,
+      passed: siteArea === null || areaM2 + protectedKept <= siteArea + AREA_TOLERANCE_M2,
+      detail:
+        siteArea === null
+          ? `Korunan ${fmt(protectedKept)} m² aday alana dahil değil (saha alanı bilinmediği için toplam ayrıca doğrulanamadı).`
+          : `Aday ${fmt(areaM2)} m² + korunan ${fmt(protectedKept)} m² ≤ saha ${fmt(siteArea)} m²; korunan alan müdahaleye verilmez.`,
     },
     {
       name: 'Her müdahale 0 veya minimum alanın üstünde',
@@ -314,6 +323,7 @@ function corridorScenario(goal: Goal, input: ScenarioInput): Scenario {
   if (w === null || effective === null) reasons.push('Aday şerit genişliği veya etkin uzunluk bilinmiyor; önce enkesit çizin veya saha ölçüsü girin.');
 
   const width = w ?? 0;
+  const sidewalkMin = measurementValue(input.measurements, 'sidewalk_width_min');
   const le = effective ?? 0;
   const candidateM2 = width * le;
   const extra = Math.min(CORRIDOR_EXTRA_PEDESTRIAN_M[goal], width);
@@ -381,8 +391,14 @@ function corridorScenario(goal: Goal, input: ScenarioInput): Scenario {
   extraChecks.push(
     {
       name: 'Yaya geçişi ve tampon korunur',
-      passed: strip + extra <= width + 1e-9,
-      detail: `Yaya ${fmt(input.params.pedestrian_clear_m + extra)} m + tampon ${fmt(input.params.buffer_m)} m ayrıldı; müdahale şeridi ${fmt(strip)} m.`,
+      passed:
+        strip + extra <= width + 1e-9 &&
+        (sidewalkMin === null || input.params.pedestrian_clear_m + input.params.buffer_m + width <= sidewalkMin + 0.01),
+      detail:
+        `Yaya ${fmt(input.params.pedestrian_clear_m + extra)} m + tampon ${fmt(input.params.buffer_m)} m ayrıldı; müdahale şeridi ${fmt(strip)} m` +
+        (sidewalkMin === null
+          ? ' (kaldırım genişliği bilinmediği için toplam ayrıca doğrulanamadı).'
+          : `; yaya + tampon + aday şerit ${fmt(input.params.pedestrian_clear_m + input.params.buffer_m + width)} m ≤ en dar kaldırım ${fmt(sidewalkMin)} m.`),
     },
     {
       name: 'Müdahaleler minimum genişliği sağlar',

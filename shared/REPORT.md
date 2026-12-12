@@ -21,6 +21,14 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 16:20 · C7 · İnceleme düzeltmesi: sert kısıt kontrolleri gerçekten hesaplanıyor
+- **Yapan:** Claude Code (entegrasyon incelemesi, Bekir'in isteğiyle)
+- **PR / branch:** — / p3/c7-senaryo
+- **Ne yapıldı:** Önceden her zaman `passed: true` dönen üç kontrol artık hesaplanıyor: "Alan iki kez sayılmaz" (aynı müdahaleye birden fazla alan ayrılırsa kalır), çokgende "Korunan alan … verilmez" (saha alanı biliniyorsa aday + korunan ≤ saha), koridorda "Yaya geçişi ve tampon korunur" (en dar kaldırım biliniyorsa yaya + tampon + aday şerit ≤ kaldırım; saha ölçüsüyle girilen fazla geniş şerit yakalanır). Bilinmeyen ölçüde kontrol geçer ve detayında "doğrulanamadı" yazar.
+- **Değişen dosyalar:** `shared/src/scenarios.ts`, `shared/src/__tests__/scenarios.test.ts`, `shared/REPORT.md`
+- **Testler:** 4 yeni test; shared 112/112.
+- **Sözleşme etkisi:** yok.
+
 ### 12 Ara 16:15 · C7 · İklim özeti, bitki filtresi ve senaryo motoru
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** PR henüz açılmadı / p3/c7-senaryo

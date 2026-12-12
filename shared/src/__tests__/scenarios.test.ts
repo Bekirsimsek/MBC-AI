@@ -275,3 +275,40 @@ describe('lot fixture agrees with the engine', () => {
     }
   });
 });
+
+describe('hard constraint checks are computed, not assumed', () => {
+  const check = (s: Scenario, name: RegExp) => s.checks.find((c) => name.test(c.name))!;
+
+  it('polygon: candidate + protected larger than the site fails the protected-area check', () => {
+    const input = polygonInput(520, {
+      measurements: [m('site_area', 560), m('protected_area', 80), m('candidate_area', 520)],
+    });
+    const s = byGoal(scenarios(input), 'balanced');
+    expect(check(s, /Korunan alan/).passed).toBe(false);
+    expect(s.valid).toBe(false);
+  });
+
+  it('polygon: consistent site, protected and candidate areas pass', () => {
+    const s = byGoal(scenarios(polygonInput(520)), 'balanced');
+    expect(check(s, /Korunan alan/).passed).toBe(true);
+    expect(check(s, /iki kez/).passed).toBe(true);
+  });
+
+  it('corridor: a strip that eats into the pedestrian clearance fails', () => {
+    // Sidewalk 2.0 m, but a (field) strip of 0.6 m + 1.8 m pedestrian + 0.2 m buffer needs 2.6 m.
+    const input = corridorInput(0.6, 20, {
+      measurements: [m('corridor_length', 20), m('effective_length', 20), m('sidewalk_width_min', 2), m('candidate_strip_width', 0.6)],
+    });
+    for (const s of scenarios(input)) {
+      expect(check(s, /Yaya geçişi/).passed).toBe(false);
+      expect(s.valid).toBe(false);
+    }
+  });
+
+  it('corridor: T7 widths (2.6 = 1.8 + 0.2 + 0.6) pass the pedestrian check', () => {
+    const input = corridorInput(0.6, 20, {
+      measurements: [m('corridor_length', 20), m('effective_length', 20), m('sidewalk_width_min', 2.6), m('candidate_strip_width', 0.6)],
+    });
+    for (const s of scenarios(input)) expect(check(s, /Yaya geçişi/).passed).toBe(true);
+  });
+});
