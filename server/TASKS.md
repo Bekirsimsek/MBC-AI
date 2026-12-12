@@ -4,9 +4,9 @@ Her görev tek bir branch ve tek bir PR'dır. Bitince kutuyu işaretle ve `REPOR
 
 ## Ajan görevleri
 
-### [ ] C5 · Sunucu çekirdeği ve endpointler
+### [x] C5 · Sunucu çekirdeği ve endpointler
 
-- **Durum (12 Ara 15:45):** Kod branch'e pushlandı (e0c77bb); server 16/16, repo 49/49, server typecheck ve tüm build başarılı. Ekip incelemesi, kabul kapsamı (native fetch/Supertest kararı ve eksik endpoint testleri) ve entegrasyon bekliyor. Ayrıntı REPORT.md.
+- **Durum (12 Ara 16:00):** Entegrasyon sorumlusu tarafından `main`'e alındı; server 25/25 geçiyor, typecheck ve build yeşil. Ayrıntı REPORT.md.
 
 - **Faz / hedef:** F1 · 15:30–19:30 — kontrol: G1
 - **Bağımlılık:** C1 (S2 stub'ları yeterli)
