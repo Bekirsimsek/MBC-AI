@@ -21,6 +21,15 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara · Ek iş · Yol genişliği Overpass dayanıklılığı
+- **Yapan:** P2 (+ ChatGPT)
+- **Branch:** p2/fix-overpass-road-width
+- **Ne yapıldı:** Varsayılan Overpass sunucusu başarısız olduğunda mevcut arazi taramasının kullandığı tek yedek sunucu denenir. İstekler sıralı, en fazla iki deneme ve varsayılan 25 saniye ağ bütçesi; Accept başlığı ve güvenli hata kategorisi logları eklendi. Eksik/bozuk JSON yanıtı önbelleğe yazılmaz; geçerli boş yanıt hata sayılmaz. Özel OVERPASS_URL için otomatik yedek yok. Eski önbellek sürümü değiştirildi.
+- **Değişen dosyalar:** src/services/overpass.ts, src/__tests__/map.test.ts, REPORT.md, TASKS.md.
+- **Testler:** Beş yeni ağsız test yazıldı (yedek, kısmi/bozuk yanıt, boş yanıt, özel URL, geçersiz sorgu); yerel test/typecheck/build henüz çalıştırılmadı.
+- **Sözleşme etkisi:** yok; mevcut endpoint ve yanıt korunur.
+- **Açık işler / riskler:** Canlı Overpass erişimi ve gerçek OSM genişlik verisi doğrulanmalı. Ağ erişimi başarılı olsa bile eksik bina/etiketlerden genişlik üretilemez. PR #18 henüz birleşmedi; rapor/görev kayıtlarında entegrasyon sırasında çakışma olabilir.
+
 ### 12 Ara 23:55 · Ek iş · Arazi taraması: Overpass hatası
 - **Yapan:** Bekir (+ Claude Code)
 - **Ne yapıldı:** Canlı denemede her taramada "Harita verisi alınamadı" çıktı. Overpass isteğine Referer ve Accept eklendi (aşırı yüklü overpass-api.de tanımsız isteklere 406 dönüyor). En fazla 3 deneme yapılıyor: önce ayarlı sunucu, sonra kumi.systems, en son mail.ru'da hafif sorgu. Her başarısızlığın gerçek nedeni sunucu konsoluna `[land-scan]` önekiyle yazılıyor. Harita hiç alınamazsa tarama eğim ve iklimle devam ediyor ve sonuç açıkça işaretleniyor. Yol genişliği isteğine de Referer eklendi.

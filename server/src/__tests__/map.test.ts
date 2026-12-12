@@ -47,6 +47,59 @@ describe('Overpass street map data', () => {
     const failing = createBuildingSource('c', 'https://overpass.test/api', (async () => new Response('busy', { status: 429 })) as unknown as typeof fetch, await mkdtemp(join(tmpdir(), 'overpass-')));
     expect(await failing(street)).toBeNull();
   });
+
+  it('falls back once on an overloaded endpoint, with an Accept header and a shared cache', async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response('busy', { status: 406 }))
+      .mockResolvedValueOnce(Response.json(overpassAnswer));
+    const logs: string[] = [];
+    const source = createBuildingSource('contact', 'https://primary.test/api', fetcher, await mkdtemp(join(tmpdir(), 'overpass-')), 25_000,
+      { fallbackUrls: ['https://mirror.test/api'], log: m => logs.push(m) });
+    expect((await source(street))?.highways).toHaveLength(1);
+    expect((await source(street))?.buildings).toHaveLength(8);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher.mock.calls.map(c => c[0])).toEqual(['https://primary.test/api', 'https://mirror.test/api']);
+    expect(fetcher.mock.calls[0]![1]?.headers).toMatchObject({ Accept: 'application/json', Referer: 'contact' });
+    expect(logs.join(' ')).toContain('HTTP 406');
+  });
+
+  it('rejects partial and malformed responses and does not cache failures', async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ elements: overpassAnswer.elements, remark: 'runtime error: Query timed out' }))
+      .mockResolvedValueOnce(Response.json({ nope: true }))
+      .mockResolvedValueOnce(Response.json(overpassAnswer));
+    const logs: string[] = [];
+    const source = createBuildingSource('contact', 'https://primary.test/api', fetcher, await mkdtemp(join(tmpdir(), 'overpass-')), 25_000,
+      { fallbackUrls: ['https://mirror.test/api'], log: m => logs.push(m) });
+    expect(await source(street)).toBeNull();
+    expect(logs.filter(m => m.includes('incomplete'))).toHaveLength(2);
+    expect((await source(street))?.buildings).toHaveLength(8);
+    expect(fetcher).toHaveBeenCalledTimes(3);
+  });
+
+  it('accepts a valid empty answer without trying a mirror or inventing widths', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => Response.json({ elements: [] }));
+    const source = createBuildingSource('contact', 'https://primary.test/api', fetcher, await mkdtemp(join(tmpdir(), 'overpass-')), 25_000,
+      { fallbackUrls: ['https://mirror.test/api'], log: () => {} });
+    expect(await source(street)).toEqual({ buildings: [], highways: [] });
+    expect(await source(street)).toEqual({ buildings: [], highways: [] });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not send custom endpoint requests to an unconfigured mirror', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => new Response('busy', { status: 503 }));
+    const source = createBuildingSource('contact', 'https://custom.test/api', fetcher, await mkdtemp(join(tmpdir(), 'overpass-')), 25_000, { log: () => {} });
+    expect(await source(street)).toBeNull();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not retry an invalid query on another provider', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => new Response('bad query', { status: 400 }));
+    const source = createBuildingSource('contact', 'https://primary.test/api', fetcher, await mkdtemp(join(tmpdir(), 'overpass-')), 25_000,
+      { fallbackUrls: ['https://mirror.test/api'], log: () => {} });
+    expect(await source(street)).toBeNull();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('POST /api/map/road-width', () => {
