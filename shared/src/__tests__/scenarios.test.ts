@@ -1,0 +1,314 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DesignParamsSchema,
+  ScenarioSchema,
+  allocateShares,
+  buildScenarios,
+  computeMeasurements,
+  filterPlants,
+  type Measurement,
+  type MeasurementKey,
+  type Scenario,
+  type ScenarioInput,
+} from '../index.js';
+import { climate, intervention, plant } from './catalogFactories.js';
+import lotFixture from '../../fixtures/lot.analysis.json' with { type: 'json' };
+import { AnalysisSchema } from '../index.js';
+import { line } from './helpers.js';
+
+const params = DesignParamsSchema.parse({});
+
+const m = (key: MeasurementKey, value: number | null): Measurement => ({
+  key,
+  value,
+  unit: key.endsWith('area') ? 'm2' : 'm',
+  method: 'map',
+  source: 'test',
+  uncertainty: null,
+  conflict_with: [],
+});
+
+const polygonInput = (candidate: number | null, overrides: Partial<ScenarioInput> = {}): ScenarioInput => ({
+  mode: 'polygon',
+  goal: 'balanced',
+  params,
+  measurements: [m('site_area', candidate === null ? null : candidate + 80), m('protected_area', 80), m('candidate_area', candidate)],
+  excluded_intervals: [],
+  climate: climate(),
+  plant_candidates: [],
+  interventions: [],
+  ...overrides,
+});
+
+const corridorInput = (width: number | null, length = 20, overrides: Partial<ScenarioInput> = {}): ScenarioInput => ({
+  mode: 'corridor',
+  goal: 'ecological',
+  params,
+  measurements: [m('corridor_length', length), m('effective_length', length), m('candidate_strip_width', width), m('candidate_area', width === null ? null : width * length)],
+  excluded_intervals: [],
+  climate: climate(),
+  plant_candidates: [],
+  interventions: [],
+  ...overrides,
+});
+
+const scenarios = (input: ScenarioInput): Scenario[] => {
+  const r = buildScenarios(input);
+  if (!r.ok) throw new Error(JSON.stringify(r.errors));
+  for (const s of r.value.scenarios) expect(ScenarioSchema.safeParse(s).success).toBe(true);
+  return r.value.scenarios;
+};
+const byGoal = (list: Scenario[], goal: Scenario['goal']): Scenario => list.find((s) => s.goal === goal)!;
+const areas = (s: Scenario): (number | null)[] => s.allocations.map((a) => a.area_m2);
+
+describe('T11 · polygon scenario', () => {
+  it('candidate 520 m², balanced → 208 / 130 / 104 / 78, total 520', () => {
+    const list = scenarios(polygonInput(520));
+    expect(list.map((s) => s.goal)).toEqual(['balanced', 'ecological', 'social']);
+    const balanced = byGoal(list, 'balanced');
+    expect(balanced.valid).toBe(true);
+    expect(balanced.allocations.map((a) => a.intervention_id)).toEqual(['planting', 'permeable_paving', 'seating', 'rain_garden']);
+    expect(areas(balanced)).toEqual([208, 130, 104, 78]);
+    expect(balanced.metrics.candidate_used_m2).toBe(520);
+    expect(balanced.metrics.protected_kept_m2).toBe(80);
+    expect(balanced.checks.every((c) => c.passed)).toBe(true);
+  });
+
+  it('ecological 55/15/10/20 and social 25/35/35/5 templates', () => {
+    const list = scenarios(polygonInput(520));
+    expect(areas(byGoal(list, 'ecological'))).toEqual([286, 78, 52, 104]);
+    expect(areas(byGoal(list, 'social'))).toEqual([130, 182, 182, 26]);
+  });
+
+  it('every scenario carries a site-check condition and a transparent score formula', () => {
+    for (const s of scenarios(polygonInput(520))) {
+      expect(s.conditions[0]).toMatch(/Uygulamaya hazır değildir/);
+      expect(s.score.formula).toMatch(/A_aday/);
+      expect(s.assumptions.join(' ')).toMatch(/prototip/);
+    }
+    // balanced weights 0.25 each: (208 planted + 208 permeable + 130 pedestrian + 104 social) · 0.25 / 520 = 0.3125
+    // (walkway counts as permeable and pedestrian, rain garden as water and permeable)
+    expect(byGoal(scenarios(polygonInput(520)), 'balanced').score.value).toBe(0.3125);
+  });
+});
+
+describe('T12 · below minimum area', () => {
+  it('candidate 40 m², rain garden min 10 m², share 5 % → rain garden 0, share spread, total 40', () => {
+    const input = polygonInput(40, {
+      goal: 'social',
+      interventions: [intervention({ id: 'rain_garden', category: 'water', min_area_m2: 10 })],
+    });
+    const social = byGoal(scenarios(input), 'social');
+    expect(social.valid).toBe(true);
+    const a = areas(social) as number[];
+    expect(a[3]).toBe(0);
+    expect(a.reduce((x, y) => x + y, 0)).toBe(40);
+    expect(a).toEqual([11, 14, 15, 0]);
+    expect(allocateShares(40, [25, 35, 35, 5], [null, null, null, 10])).toEqual([11, 14, 15, 0]);
+    expect(social.assumptions.join(' ')).toMatch(/Yağmur bahçesi minimum alanın altında/);
+  });
+
+  it('allocateShares: repeated rounds, and all-below-minimum gives zeros', () => {
+    expect(allocateShares(100, [50, 30, 20], [null, 40, 25])).toEqual([100, 0, 0]);
+    expect(allocateShares(5, [50, 50], [10, 10])).toEqual([0, 0]);
+  });
+
+  it('when nothing reaches its minimum the scenario is invalid with a reason', () => {
+    const tiny = polygonInput(5, {
+      interventions: ['planting', 'permeable_paving', 'seating', 'rain_garden'].map((id) =>
+        intervention({ id, category: 'planted', min_area_m2: 10 }),
+      ),
+    });
+    for (const s of scenarios(tiny)) {
+      expect(s.valid).toBe(false);
+      expect(s.invalid_reasons.join(' ')).toMatch(/minimum alanını karşılamıyor/);
+    }
+  });
+});
+
+describe('polygon edge cases', () => {
+  it('no candidate area (fully protected) → no valid scenario', () => {
+    const r = buildScenarios(polygonInput(0));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.scenarios.every((s) => !s.valid)).toBe(true);
+    expect(r.warnings[0]).toMatch(/Geçerli senaryo yok/);
+  });
+
+  it('a permission-requiring intervention is left out unless allowed', () => {
+    const interventions = [intervention({ id: 'seating', category: 'social', needs_permission: true })];
+    const blocked = byGoal(scenarios(polygonInput(520, { interventions })), 'balanced');
+    expect(blocked.allocations.find((a) => a.intervention_id === 'seating')!.area_m2).toBe(0);
+    expect(blocked.valid).toBe(true);
+    const allowed = byGoal(
+      scenarios(polygonInput(520, { interventions, params: { ...params, allow_vehicle_conversion: true } })),
+      'balanced',
+    );
+    expect(allowed.allocations.find((a) => a.intervention_id === 'seating')!.area_m2).toBe(104);
+    expect(allowed.conditions.join(' ')).toMatch(/izin gerekir/);
+  });
+
+  it('catalog counts_as is used for metrics without double counting the area', () => {
+    const interventions = [intervention({ id: 'planting', category: 'planted', counts_as: ['permeable'] })];
+    const s = byGoal(scenarios(polygonInput(520, { interventions })), 'balanced');
+    expect(s.metrics.planted_m2).toBe(208);
+    expect(s.metrics.permeable_m2).toBe(208 + 130 + 78);
+    expect(s.metrics.candidate_used_m2).toBe(520);
+  });
+});
+
+describe('corridor scenarios', () => {
+  it('T8: strip width 0 → no valid scenario and a "no area" reason', () => {
+    const r = buildScenarios(corridorInput(0));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.scenarios.every((s) => !s.valid)).toBe(true);
+    expect(r.value.scenarios[0]!.invalid_reasons.join(' ')).toMatch(/bitkilendirme alanı yok/);
+  });
+
+  it('T7 example: 20 m × 0.6 m with a fitting groundcover → ecological plants the whole 12 m²', () => {
+    const plants = filterPlants([plant({ min_strip_width_m: 0.4 })], climate(), {
+      mode: 'corridor', candidate_strip_width_m: 0.6, irrigation: 'no', light: 'sun',
+    });
+    const list = scenarios(corridorInput(0.6, 20, { plant_candidates: plants }));
+    const eco = byGoal(list, 'ecological');
+    expect(eco.valid).toBe(true);
+    expect(eco.allocations).toEqual([{ intervention_id: 'planting', area_m2: 12, length_m: 20, count: null }]);
+    expect(eco.metrics.planted_m2).toBe(12);
+
+    // Balanced widens the pedestrian path by 0.15 m, social by 0.3 m.
+    const bal = byGoal(list, 'balanced');
+    expect(bal.valid).toBe(true);
+    expect(bal.metrics.pedestrian_m2).toBe(3);
+    expect(bal.metrics.planted_m2).toBe(9);
+    const social = byGoal(list, 'social');
+    expect(social.valid).toBe(true);
+    expect(social.allocations[0]).toMatchObject({ intervention_id: 'permeable_paving', area_m2: 6 });
+    expect(social.metrics.pedestrian_m2).toBe(6);
+    expect(social.metrics.candidate_used_m2).toBeLessThanOrEqual(12);
+  });
+
+  it('a tree that fits gets a count from free stretches between obstacles (T9 + T10 logic)', () => {
+    const tree = plant({ id: 'tree', type: 'tree', min_strip_width_m: 1.0, spacing_m: 2 });
+    const input = corridorInput(1.2, 30, {
+      plant_candidates: filterPlants([tree], climate(), { mode: 'corridor', candidate_strip_width_m: 1.2, irrigation: 'no', light: 'sun' }),
+      excluded_intervals: [{ start_m: 5, end_m: 8, reason: 'giriş' }, { start_m: 7, end_m: 10, reason: 'direk' }],
+      measurements: [m('corridor_length', 30), m('effective_length', 25), m('candidate_strip_width', 1.2), m('candidate_area', 30)],
+    });
+    const eco = byGoal(scenarios(input), 'ecological');
+    expect(eco.valid).toBe(true);
+    // free stretches 5 m and 20 m, c 1, s 2 → 2 + 10 = 12 trees
+    expect(eco.allocations[0]).toEqual({ intervention_id: 'tree_planting', area_m2: null, length_m: 25, count: 12 });
+    expect(eco.allocations[1]).toMatchObject({ intervention_id: 'planting', area_m2: 30 });
+  });
+
+  it('no sourced plant fits → permeable paving as a conditional low-area alternative', () => {
+    const eco = byGoal(scenarios(corridorInput(0.6)), 'ecological');
+    expect(eco.valid).toBe(true);
+    expect(eco.allocations.map((a) => a.intervention_id)).toEqual(['permeable_paving']);
+    expect(eco.assumptions.join(' ')).toMatch(/geçirgen zemin önerildi/);
+  });
+
+  it('unknown strip width → every scenario invalid', () => {
+    expect(scenarios(corridorInput(null)).every((s) => !s.valid)).toBe(true);
+  });
+});
+
+describe('T17 · no climate', () => {
+  it('scenarios are still produced, plants conditional, with a warning', () => {
+    const plants = filterPlants([plant()], null, { mode: 'polygon', candidate_strip_width_m: null, irrigation: 'unknown', light: 'unknown' });
+    expect(plants[0]!.fit).toBe('conditional');
+    const r = buildScenarios(polygonInput(520, { climate: null, plant_candidates: plants }));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.scenarios.filter((s) => s.valid)).toHaveLength(3);
+    expect(r.warnings.join(' ')).toMatch(/İklim verisi yok/);
+    expect(r.value.scenarios[0]!.conditions.join(' ')).toMatch(/Yağış verisi yok/);
+  });
+});
+
+describe('an invalid scenario is never valid: true', () => {
+  it('holds across many polygon and corridor inputs', () => {
+    const mins = [null, 5, 20, 60];
+    for (const candidate of [null, 0, 0.4, 3, 12, 40, 99.6, 520, 4999]) {
+      for (const min of mins) {
+        const interventions = ['planting', 'permeable_paving', 'seating', 'rain_garden'].map((id) =>
+          intervention({ id, category: 'planted', min_area_m2: min, min_width_m: min === null ? null : min / 50 }),
+        );
+        for (const s of [...scenarios(polygonInput(candidate, { interventions })), ...scenarios(corridorInput(candidate === null ? null : candidate / 50, 50, { interventions }))]) {
+          const anyFailed = s.checks.some((c) => !c.passed) || s.invalid_reasons.length > 0;
+          if (anyFailed) expect(s.valid).toBe(false);
+          if (s.valid) expect(s.metrics.candidate_used_m2).toBeLessThanOrEqual((candidate ?? 0) + 1);
+        }
+      }
+    }
+  });
+});
+
+describe('end to end with the geometry engine', () => {
+  it('drawn corridor → measurements → plants → scenarios', () => {
+    const geometry = { site: line([0, 0], [20, 0]), sections: [line([5, 0], [5, 2.6])], protected: [], excluded_intervals: [] };
+    const measured = computeMeasurements(geometry, 'corridor', params, []);
+    expect(measured.ok).toBe(true);
+    if (!measured.ok) return;
+    const w = measured.value.measurements.find((x) => x.key === 'candidate_strip_width')!.value;
+    const plants = filterPlants([plant()], climate(), { mode: 'corridor', candidate_strip_width_m: w, irrigation: 'no', light: 'sun' });
+    const list = scenarios(corridorInput(null, 20, { measurements: measured.value.measurements, plant_candidates: plants }));
+    expect(byGoal(list, 'ecological').valid).toBe(true);
+    expect(byGoal(list, 'ecological').metrics.planted_m2).toBeCloseTo(12, 0);
+  });
+});
+
+describe('lot fixture agrees with the engine', () => {
+  it('balanced and ecological allocations, metrics and scores match', () => {
+    const lot = AnalysisSchema.parse(lotFixture);
+    const list = scenarios({
+      mode: 'polygon', goal: 'balanced', params: lot.params, measurements: lot.measurements, excluded_intervals: [],
+      climate: lot.climate, plant_candidates: lot.plant_candidates, interventions: [],
+    });
+    for (const expected of lot.scenarios) {
+      const actual = byGoal(list, expected.goal);
+      expect(actual.valid).toBe(expected.valid);
+      expect(actual.allocations).toEqual(expected.allocations);
+      expect(actual.metrics).toEqual(expected.metrics);
+      expect(actual.score.value).toBe(expected.score.value);
+    }
+  });
+});
+
+describe('hard constraint checks are computed, not assumed', () => {
+  const check = (s: Scenario, name: RegExp) => s.checks.find((c) => name.test(c.name))!;
+
+  it('polygon: candidate + protected larger than the site fails the protected-area check', () => {
+    const input = polygonInput(520, {
+      measurements: [m('site_area', 560), m('protected_area', 80), m('candidate_area', 520)],
+    });
+    const s = byGoal(scenarios(input), 'balanced');
+    expect(check(s, /Korunan alan/).passed).toBe(false);
+    expect(s.valid).toBe(false);
+  });
+
+  it('polygon: consistent site, protected and candidate areas pass', () => {
+    const s = byGoal(scenarios(polygonInput(520)), 'balanced');
+    expect(check(s, /Korunan alan/).passed).toBe(true);
+    expect(check(s, /iki kez/).passed).toBe(true);
+  });
+
+  it('corridor: a strip that eats into the pedestrian clearance fails', () => {
+    // Sidewalk 2.0 m, but a (field) strip of 0.6 m + 1.8 m pedestrian + 0.2 m buffer needs 2.6 m.
+    const input = corridorInput(0.6, 20, {
+      measurements: [m('corridor_length', 20), m('effective_length', 20), m('sidewalk_width_min', 2), m('candidate_strip_width', 0.6)],
+    });
+    for (const s of scenarios(input)) {
+      expect(check(s, /Yaya geçişi/).passed).toBe(false);
+      expect(s.valid).toBe(false);
+    }
+  });
+
+  it('corridor: T7 widths (2.6 = 1.8 + 0.2 + 0.6) pass the pedestrian check', () => {
+    const input = corridorInput(0.6, 20, {
+      measurements: [m('corridor_length', 20), m('effective_length', 20), m('sidewalk_width_min', 2.6), m('candidate_strip_width', 0.6)],
+    });
+    for (const s of scenarios(input)) expect(check(s, /Yaya geçişi/).passed).toBe(true);
+  });
+});

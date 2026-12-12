@@ -1,13 +1,16 @@
 /**
  * S2 · Calculation functions (published by P3). These signatures are the contract: do not change them without asking.
  * All functions are pure and synchronous, and never throw on user error: they return a Result instead.
- * C1 published stubs; C2 implements computeMeasurements (geometry.ts, measurements.ts). C7 brings climate, plants, scenarios.
+ * C1 published stubs; C2 implements computeMeasurements (geometry.ts, measurements.ts); C7 implements
+ * summarizeClimate (climate.ts), filterPlants (plants.ts) and buildScenarios (scenarios.ts).
  */
 import { z } from 'zod';
+import { summarizeClimateImpl } from './climate.js';
 import { computeMeasurementsImpl } from './measurements.js';
+import { filterPlantsImpl } from './plants.js';
+import { buildScenariosImpl } from './scenarios.js';
 import type { Result } from './result.js';
 import {
-  CLIMATE_SOURCE,
   InterventionSchema,
   PlantRecordSchema,
   type ClimateSummary,
@@ -30,12 +33,11 @@ export * from './schemas.js';
 export * from './aiSchema.js';
 export * from './geometry.js';
 export * from './measurements.js';
+export * from './climate.js';
+export * from './plants.js';
+export * from './scenarios.js';
 export type { Result } from './result.js';
 
-const notImplemented = (task: string): { ok: false; errors: ErrorDetail[] } => ({
-  ok: false,
-  errors: [{ code: 'NOT_IMPLEMENTED', message_tr: `Bu hesap henüz hazır değil (${task} görevinde gelecek).` }],
-});
 
 /** C2: measurements from the drawn geometry and field values (priority field > map > photo > AI, no averaging). */
 export function computeMeasurements(
@@ -47,34 +49,19 @@ export function computeMeasurements(
   return computeMeasurementsImpl(geometry, mode, params, field);
 }
 
-/** Stub until C7: every indicator is null (unknown), never an invented value. */
-export function summarizeClimate(_daily: OpenMeteoDaily, period: { start: string; end: string }): ClimateSummary {
-  return {
-    source: CLIMATE_SOURCE,
-    period: { start: period.start, end: period.end },
-    annual_precip_mm: null,
-    summer_precip_mm: null,
-    hottest_month_mean_max_c: null,
-    coldest_month_mean_min_c: null,
-    abs_min_c: null,
-    hot_days_over_30_per_year: null,
-    aridity_index: null,
-    grid_note: '~25 km ızgara, kentsel mikroklima yansımaz',
-  };
+/** C7: climate indicators from the Open-Meteo daily block; an indicator is null when >10 % of its days are missing. */
+export function summarizeClimate(daily: OpenMeteoDaily, period: { start: string; end: string }): ClimateSummary {
+  return summarizeClimateImpl(daily, period);
 }
 
-/** Stub until C7: returns no candidates. */
-export function filterPlants(
-  _catalog: PlantRecord[],
-  _climate: ClimateSummary | null,
-  _ctx: PlantContext,
-): PlantCandidate[] {
-  return [];
+/** C7: every catalog record with fit (suitable | conditional | excluded) and reasons; unknown data never excludes. */
+export function filterPlants(catalog: PlantRecord[], climate: ClimateSummary | null, ctx: PlantContext): PlantCandidate[] {
+  return filterPlantsImpl(catalog, climate, ctx);
 }
 
-/** Stub until C7. */
-export function buildScenarios(_input: ScenarioInput): Result<{ scenarios: Scenario[] }> {
-  return notImplemented('C7');
+/** C7: one scenario per goal (requested goal first); an invalid scenario always has valid: false and its reasons. */
+export function buildScenarios(input: ScenarioInput): Result<{ scenarios: Scenario[] }> {
+  return buildScenariosImpl(input);
 }
 
 const PLANT_NUMERIC_FIELDS = ['mature_width_m', 'min_strip_width_m', 'spacing_m', 'min_temp_c'] as const;

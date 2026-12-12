@@ -17,7 +17,7 @@ const geometry: SiteGeometry = {
   excluded_intervals: [],
 };
 
-describe('S2 entry points (C2 done, C7 stubs)', () => {
+describe('S2 entry points (C2 and C7 implemented)', () => {
   it('computeMeasurements is implemented (C2) and returns a Result instead of throwing', () => {
     const r = computeMeasurements(geometry, 'corridor', params, []);
     expect(r.ok).toBe(true);
@@ -25,7 +25,7 @@ describe('S2 entry points (C2 done, C7 stubs)', () => {
     expect(bad.ok).toBe(false);
   });
 
-  it('summarizeClimate returns nulls, never invented values', () => {
+  it('summarizeClimate on empty data returns nulls, never invented values', () => {
     const s = summarizeClimate(
       { time: [], temperature_2m_max: [], temperature_2m_min: [], precipitation_sum: [], et0_fao_evapotranspiration: [] },
       { start: '2016-01-01', end: '2025-12-31' },
@@ -35,16 +35,17 @@ describe('S2 entry points (C2 done, C7 stubs)', () => {
     expect(s.period).toEqual({ start: '2016-01-01', end: '2025-12-31' });
   });
 
-  it('filterPlants returns an empty list', () => {
+  it('filterPlants on an empty catalog returns an empty list', () => {
     expect(filterPlants([], null, { mode: 'corridor', candidate_strip_width_m: null, irrigation: 'unknown', light: 'unknown' })).toEqual([]);
   });
 
-  it('buildScenarios returns NOT_IMPLEMENTED', () => {
+  it('buildScenarios returns a Result; without measurements no scenario is valid', () => {
     const r = buildScenarios({
       mode: 'polygon', goal: 'balanced', params, measurements: [], excluded_intervals: [],
       climate: null, plant_candidates: [], interventions: [],
     });
-    expect(r.ok).toBe(false);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.value.scenarios.every((sc) => !sc.valid)).toBe(true);
   });
 });
 
