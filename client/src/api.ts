@@ -67,9 +67,9 @@ export function geocode(query: string): Promise<GeocodeResult[]> {
 }
 
 /** Short place name for a picked point, or null when the server cannot name it. */
-export async function reverseGeocode(lat: number, lon: number): Promise<string | null> {
+export async function reverseGeocode(lat: number, lon: number, detail: 'place' | 'street' = 'place'): Promise<string | null> {
   try {
-    const result = await getJson<{ label: string }>(`/api/geocode/reverse?lat=${lat}&lon=${lon}`);
+    const result = await getJson<{ label: string }>(`/api/geocode/reverse?lat=${lat}&lon=${lon}${detail === 'street' ? '&detail=street' : ''}`);
     return typeof result.label === 'string' ? result.label : null;
   } catch { return null; }
 }

@@ -1,10 +1,10 @@
-import { stripZeroExplanation } from './corridorExplain';
 import { useMemo, useState } from 'react';
-import { DESIGN_PARAM_DEFAULTS, type FieldMeasurement, type GeometryMode, type Measurement, type SiteGeometry } from '@urban2053/shared';
+import { DESIGN_PARAM_DEFAULTS, assessSidewalk, regulationParams, type FieldMeasurement, type GeometryMode, type Measurement, type SiteGeometry } from '@urban2053/shared';
 import type { LatLngLiteral } from 'leaflet';
 import { saveGeometry } from './api';
 import { formatMeasurement, MEASUREMENT_LABEL_TR, HOW_FOUND_TR } from './measurementFormat';
 import { DrawingMap } from './map/DrawingMap';
+import { SidewalkPanel } from './SidewalkPanel';
 import { fieldFromSaved, geometryForMode, layersFromGeometry, obstaclesFromGeometry, previewMeasurements, validObstacles, type DrawnGeometry, type ObstacleDraft } from './map/drawTools';
 
 type DrawStepProps = {
@@ -33,18 +33,23 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [savedWarnings, setSavedWarnings] = useState<string[]>([]);
-  const params = DESIGN_PARAM_DEFAULTS;
   const hasFieldWidth = fieldMeasurements.some((item) => item.key === 'sidewalk_width_min');
   const geometryResult = useMemo(
     () => geometryForMode(mode, layers, validObstacles(obstacles), hasFieldWidth),
     [mode, layers, obstacles, hasFieldWidth],
   );
+  // The street's zoning use is asked later; until then the regulation's residential row (the most common) is used.
+  const params = useMemo(() => {
+    const first = previewMeasurements(mode, geometryResult.geometry, DESIGN_PARAM_DEFAULTS, fieldMeasurements);
+    const road = first?.ok ? first.value.measurements.find((m) => m.key === 'road_width')?.value ?? null : null;
+    return { ...DESIGN_PARAM_DEFAULTS, ...regulationParams('residential', road) };
+  }, [mode, geometryResult.geometry, fieldMeasurements]);
   const preview = useMemo(
     () => previewMeasurements(mode, geometryResult.geometry, params, fieldMeasurements),
     [mode, geometryResult.geometry, params, fieldMeasurements],
   );
   const measurements = preview?.ok ? preview.value.measurements : [];
-  const stripZero = stripZeroExplanation(measurements, params);
+  const sidewalk = mode === 'corridor' && measurements.length > 0 ? assessSidewalk(measurements, params) : null;
   const previewWarnings = preview?.ok ? preview.warnings : [];
   const pendingError = geometryResult.error ?? (preview && !preview.ok ? preview.errors[0]?.message_tr ?? 'Ölçüm hesaplanamadı.' : null);
   const hasInvalidObstacle = validObstacles(obstacles).length !== obstacles.length;
@@ -108,17 +113,19 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
       </div>}
       {mode === 'polygon'
         ? <ol className="howto"><li>"Alanın sınırını çiz" düğmesine basın, alanın köşelerine sırayla tıklayın ve ilk noktaya tıklayarak kapatın.</li><li>Ağaç, yapı gibi dokunulmayacak bir yer varsa onu da çizin.</li><li>"Çizimi kaydet" düğmesine basın.</li></ol>
-        : <ol className="howto"><li>"Sokak boyunca çizgi çiz" ile kaldırımın başından sonuna bir çizgi çizin.</li><li>"Kaldırımı enine çiz" ile kaldırımı bina tarafından yol tarafına çizin ya da genişliği metreyle ölçüp aşağıya yazın.</li><li>"Çizimi kaydet" düğmesine basın.</li></ol>}
+        : <ol className="howto"><li>"Sokak boyunca çizgi çiz" ile kaldırımın başından sonuna bir çizgi çizin.</li><li>"Kaldırımı enine çiz" ile kaldırımı bina tarafından yol tarafına en az iki yerde çizin.</li><li>"Yolu enine çiz" ile yolu bir binadan karşıdaki binaya çizin (isteğe bağlı); uygulama bu genişliğe göre olması gereken kaldırımı hesaplar.</li><li>"Çizimi kaydet" düğmesine basın.</li></ol>}
       {savedGeometry && <p role="note">Kaydedilmiş çizim haritada gösteriliyor. Değiştirirseniz yeniden kaydedin.</p>}
       <DrawingMap mode={mode} layers={layers} onLayersChange={setLayers} center={center} />
 
       {mode === 'corridor' && (
         <div className="field-measurements">
-          <h3>Kendi ölçtüğünüz değerler (isteğe bağlı)</h3>
-          <p>Kaldırımı şerit metreyle ölçtüyseniz buraya yazın. Yazdığınız ölçü haritadaki çizimden daha doğru kabul edilir; yazarsanız kaldırımı enine çizmeniz gerekmez. Yeşil şerit genişliğini boş bırakırsanız kaldırım genişliğinden hesaplanır; yazarsanız yürüme alanını daraltıp daraltmadığı sonuçta kontrol edilir.</p>
+          <details className="field-details">
+          <summary>Şerit metreyle ölçtüyseniz (isteğe bağlı)</summary>
+          <p>Haritadaki çizim yeterli. Kaldırımı veya yolu ölçtüyseniz buraya yazabilirsiniz; yazdığınız ölçü çizimden daha doğru kabul edilir.</p>
           <label>En dar kaldırım genişliği (m)<input type="number" min="0" step="0.1" defaultValue={fieldMeasurements.find((f) => f.key === 'sidewalk_width_min')?.value ?? ''} onChange={(event) => updateFieldMeasurement('sidewalk_width_min', event.target.value)} /></label>
-          <label>Yeşile ayırmak istediğiniz şerit genişliği (m)<input type="number" min="0" step="0.1" defaultValue={fieldMeasurements.find((f) => f.key === 'candidate_strip_width')?.value ?? ''} onChange={(event) => updateFieldMeasurement('candidate_strip_width', event.target.value)} /></label>
           <label>En geniş kaldırım genişliği (m)<input type="number" min="0" step="0.1" defaultValue={fieldMeasurements.find((f) => f.key === 'sidewalk_width_max')?.value ?? ''} onChange={(event) => updateFieldMeasurement('sidewalk_width_max', event.target.value)} /></label>
+          <label>Yol genişliği, binadan binaya (m)<input type="number" min="0" step="0.1" defaultValue={fieldMeasurements.find((f) => f.key === 'road_width')?.value ?? ''} onChange={(event) => updateFieldMeasurement('road_width', event.target.value)} /></label>
+          </details>
           <h3>Kaldırımdaki engeller (direk, durak, giriş vb.)</h3>
           {obstacles.map((obstacle, index) => (
             <div className="obstacle-row" key={index}>
@@ -136,9 +143,9 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
       <div className="measurement-preview" aria-live="polite">
         <h3>Haritadan hesaplanan ölçüler</h3>
         {measurements.length === 0 ? <p>{pendingError ?? 'Geçerli bir çizim tamamlandığında ölçümler burada görünür.'}</p> : measurements.map((measurement) => <p key={measurement.key}>{MEASUREMENT_LABEL_TR[measurement.key]}: {formatMeasurement(measurement)} <span className="note">({HOW_FOUND_TR[measurement.method]})</span></p>)}
-        {measurements.length > 0 && mode === 'corridor' && <p className="prototype-note">Yeşile ayrılabilecek genişlik = kaldırımın en dar yeri − yayalara {String(params.pedestrian_clear_m).replace('.', ',')} m yürüme alanı − {String(params.buffer_m).replace('.', ',')} m güvenlik payı (örnek değerler; Tercihler adımında değiştirebilirsiniz).</p>}
-        {mode === 'corridor' && stripZero && <div className="strip-zero" role="status"><strong>Bu kaldırımda yeşile yer kalmıyor</strong>{stripZero.map((line) => <p key={line}>{line}</p>)}</div>}
       </div>
+      {sidewalk && <SidewalkPanel assessment={sidewalk} compact />}
+      {sidewalk && <p className="note">Şimdilik konut bölgesi değerleri kullanıldı; sokağın bölgesini Tercihler adımında seçebilirsiniz.</p>}
       {(saved ? savedWarnings : previewWarnings).length > 0 && <div role="status" className="measurement-warnings"><h3>Ölçüm uyarıları</h3><ul>{(saved ? savedWarnings : previewWarnings).map((warning) => <li key={warning}>{warning}</li>)}</ul></div>}
       {error && <p role="alert">{error}</p>}
       {saved && <p role="status">Çizim kaydedildi. Devam etmek için İleri'ye basın.</p>}

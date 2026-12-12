@@ -37,15 +37,15 @@ export function CrossSection({ measurements, params }: { measurements: Measureme
     const buffer = hasStrip ? params.buffer_m : 0;
     const pedestrian = Math.max(sidewalk - buffer - (hasStrip ? strip : 0), 0);
     const before: Band[] = [{ label: 'Bina', width_m: null, className: 'cs-building' }, { label: 'Kaldırım', width_m: sidewalk, className: 'cs-walk' }, { label: 'Yol', width_m: null, className: 'cs-road' }];
-    const after: Band[] = [{ label: 'Bina', width_m: null, className: 'cs-building' }, { label: 'Yürüme alanı', width_m: pedestrian, className: 'cs-walk' }, ...(hasStrip ? [{ label: 'Güvenlik payı', width_m: buffer, className: 'cs-buffer' }, { label: 'Yeşil şerit', width_m: strip, className: 'cs-strip' }] : []), { label: 'Yol', width_m: null, className: 'cs-road' }];
+    const after: Band[] = [{ label: 'Bina', width_m: null, className: 'cs-building' }, ...(hasStrip && buffer > 0 ? [{ label: 'Bina önü payı', width_m: buffer, className: 'cs-buffer' }] : []), { label: 'Yürüme alanı', width_m: pedestrian, className: 'cs-walk' }, ...(hasStrip ? [{ label: 'Yeşil şerit', width_m: strip, className: 'cs-strip' }] : []), { label: 'Yol', width_m: null, className: 'cs-road' }];
     const totalWidth = (SCHEMATIC_M * 2 + sidewalk) * SCALE;
     return <>
-      <svg className="cross-section" viewBox={`0 0 ${totalWidth} 180`} role="img" aria-label={`Kesit. Önce: kaldırım ${displayValue(sidewalk, 'm')}. Sonra: yürüme alanı ${displayValue(pedestrian, 'm')}${hasStrip ? `, güvenlik payı ${displayValue(buffer, 'm')}, yeşil şerit ${displayValue(strip, 'm')}` : ', yeşil şerit yok'}.`}>
+      <svg className="cross-section" viewBox={`0 0 ${totalWidth} 180`} role="img" aria-label={`Kesit. Önce: kaldırım ${displayValue(sidewalk, 'm')}. Sonra: ${hasStrip && buffer > 0 ? `bina önü payı ${displayValue(buffer, 'm')}, ` : ''}yürüme alanı ${displayValue(pedestrian, 'm')}${hasStrip ? `, yeşil şerit ${displayValue(strip, 'm')}` : ', yeşil şerit yok'}.`}>
         <Row title="Önce" bands={before} y={0} />
         <Row title="Sonra" bands={after} y={92} />
       </svg>
       <ul className="allocation-legend" aria-label="Sonra kesitindeki bantlar">{after.map((band) => <li key={band.label}><span className={`swatch ${band.className}`} aria-hidden="true" />{band.label}: {band.width_m === null ? 'temsili' : displayValue(band.width_m, 'm')}</li>)}</ul>
-      {!hasStrip && <p role="status">Yeşil şerit yok: kaldırımın en dar yeri, yürüme alanı ve güvenlik payından fazlasına yetmiyor.</p>}
+      {!hasStrip && <p role="status">Yeşil şerit yok: kaldırımın en dar yeri, bina önü payı ve engelsiz yürüme alanından fazlasına yetmiyor.</p>}
     </>;
   })();
   return <section aria-labelledby="section-heading" className="result-card">

@@ -21,6 +21,12 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara · Ek · Tıklanan noktanın cadde adı
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** #7 / claude/project-thread-80djbf
+- **Ne yapıldı:** `/api/geocode/reverse?detail=street` cadde düzeyinde (zoom 17) "Cadde, mahalle, ilçe, il" döndürüyor; ~10 m önbellek, aynı 1 istek/sn kuyruğu. docs/api.md güncel.
+- **Testler:** services (1 yeni); server 98/98
+
 ### 12 Ara · Ek · Adres araması ve AI durumu
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** #6 / claude/project-thread-80djbf

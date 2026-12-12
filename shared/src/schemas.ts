@@ -51,6 +51,7 @@ export const SiteGeometrySchema = z.object({
   sections: z.array(LineStringSchema), // corridor cross-section lines (sidewalk width)
   protected: z.array(PolygonSchema), // areas to keep (polygon mode)
   excluded_intervals: z.array(ExcludedIntervalSchema), // corridor: entrances, poles, stops
+  road_sections: z.array(LineStringSchema).optional(), // corridor: road cross-section, building line to building line (optional)
 });
 
 /** Prototype design parameters, not regulation. Defaults come from docs/plan.md. */
@@ -64,7 +65,11 @@ export const DESIGN_PARAM_DEFAULTS = {
   land_use: null,
   tree_kind: null,
   farming: null,
+  street_use: 'residential',
 } as const;
+
+/** Corridor only: the zoning use of the street, which sets the regulation's sidewalk minimums. */
+export const StreetUseSchema = z.enum(['residential', 'mixed_commercial', 'industrial', 'central_business', 'public_services']);
 
 /** Polygon (vacant lot) only: what the user wants the lot used for. null = not asked (corridor, old analyses). */
 export const LandUseSchema = z.enum(['trees', 'agriculture']);
@@ -83,6 +88,7 @@ export const DesignParamsSchema = z.object({
   land_use: LandUseSchema.nullable().default(DESIGN_PARAM_DEFAULTS.land_use),
   tree_kind: TreeKindSchema.nullable().default(DESIGN_PARAM_DEFAULTS.tree_kind),
   farming: FarmingSchema.nullable().default(DESIGN_PARAM_DEFAULTS.farming),
+  street_use: StreetUseSchema.default(DESIGN_PARAM_DEFAULTS.street_use),
 });
 
 // ---------- Measurements ----------
@@ -96,6 +102,7 @@ export const MeasurementKeySchema = z.enum([
   'sidewalk_width_min',
   'sidewalk_width_max',
   'candidate_strip_width',
+  'road_width', // corridor only, when the road was drawn across or measured
 ]);
 export const MeasurementUnitSchema = z.enum(['m', 'm2']);
 
@@ -316,6 +323,7 @@ export type DesignParams = z.infer<typeof DesignParamsSchema>;
 export type LandUse = z.infer<typeof LandUseSchema>;
 export type TreeKind = z.infer<typeof TreeKindSchema>;
 export type Farming = z.infer<typeof FarmingSchema>;
+export type StreetUse = z.infer<typeof StreetUseSchema>;
 export type DesignParamsInput = z.input<typeof DesignParamsSchema>;
 export type MeasurementKey = z.infer<typeof MeasurementKeySchema>;
 export type Measurement = z.infer<typeof MeasurementSchema>;

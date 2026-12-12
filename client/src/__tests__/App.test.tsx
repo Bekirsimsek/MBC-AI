@@ -46,6 +46,7 @@ describe('alan tercihleri', () => {
     expect(agri).toContain('Açık tarım');
     expect(agri).not.toContain('Meyveli ağaç');
     const corridor = renderToString(<PreferencesStep mode="corridor" goal="balanced" params={base} onGoalChange={noop} onParamsChange={noop} suitability={suitability} />);
-    expect(corridor).toContain('Yayaların rahat yürümesi için boş kalacak genişlik');
+    expect(corridor).toContain('Sokak hangi bölgede?');
+    expect(corridor).toContain('Engelsiz yürüme alanı');
   });
 });

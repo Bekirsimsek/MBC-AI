@@ -9,6 +9,7 @@ export const MEASUREMENT_LABEL_TR: Record<Measurement['key'], string> = {
   sidewalk_width_min: 'En dar kaldırım genişliği',
   sidewalk_width_max: 'En geniş kaldırım genişliği',
   candidate_strip_width: 'Yeşile ayrılabilecek şerit genişliği',
+  road_width: 'Yol genişliği (binadan binaya)',
 };
 
 const UNIT_TR: Record<Measurement['unit'], string> = { m: 'm', m2: 'm²' };

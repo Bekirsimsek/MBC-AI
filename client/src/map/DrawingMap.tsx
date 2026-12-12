@@ -26,6 +26,11 @@ function layerGeometry(layer: Layer): DrawnGeometry['geometry'] | null {
   return null;
 }
 
+/** Road cross-sections are drawn dashed blue so they are not mistaken for sidewalk sections. */
+function styleForRole(layer: Layer, role: DrawRole) {
+  if (role === 'corridor-road' && 'setStyle' in layer) (layer as L.Path).setStyle({ color: '#1d4ed8', dashArray: '6 6', weight: 4 });
+}
+
 type ControlsProps = { map: LeafletMap; mode: GeometryMode; pendingRole: React.MutableRefObject<DrawRole | null> };
 
 // Rendered outside the map container so it never covers the zoom control and its clicks never reach the map.
@@ -39,6 +44,7 @@ function Controls({ map, mode, pendingRole }: ControlsProps) {
       {mode === 'corridor' ? <>
         <button type="button" onClick={() => startDraw('corridor-site', 'Line')}>1. Sokak boyunca çizgi çiz</button>
         <button type="button" onClick={() => startDraw('corridor-section', 'Line')}>2. Kaldırımı enine çiz</button>
+        <button type="button" onClick={() => startDraw('corridor-road', 'Line')}>3. Yolu enine çiz (binadan binaya)</button>
       </> : <>
         <button type="button" onClick={() => startDraw('polygon-site', 'Polygon')}>1. Alanın sınırını çiz</button>
         <button type="button" onClick={() => startDraw('polygon-protected', 'Polygon')}>2. Dokunulmayacak yeri çiz (isteğe bağlı)</button>
@@ -81,6 +87,7 @@ function GeomanController({ layers, onLayersChange, pendingRole, onMapReady }: G
       }
       const id = createLayerId();
       (event.layer as Layer & { c4Role?: DrawRole }).c4Role = role;
+      styleForRole(event.layer, role);
       leafletLayers.current.set(id, event.layer);
       event.layer.on('pm:edit', sync);
       event.layer.on('pm:remove', () => { leafletLayers.current.delete(id); sync(); });
@@ -91,6 +98,7 @@ function GeomanController({ layers, onLayersChange, pendingRole, onMapReady }: G
       const layer = L.geoJSON(drawn.geometry).getLayers()[0];
       if (!layer) continue;
       (layer as Layer & { c4Role?: DrawRole }).c4Role = drawn.role;
+      styleForRole(layer, drawn.role);
       layer.addTo(map);
       leafletLayers.current.set(drawn.id, layer);
       layer.on('pm:edit', sync);

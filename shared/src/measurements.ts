@@ -48,6 +48,7 @@ export const MEASUREMENT_UNITS: Record<MeasurementKey, 'm' | 'm2'> = {
   sidewalk_width_min: 'm',
   sidewalk_width_max: 'm',
   candidate_strip_width: 'm',
+  road_width: 'm',
 };
 
 /** Turkish labels for user-facing text (keys and methods are code identifiers, never shown raw). */
@@ -60,6 +61,7 @@ export const MEASUREMENT_LABEL_TR: Record<MeasurementKey, string> = {
   sidewalk_width_min: 'En dar kaldırım genişliği',
   sidewalk_width_max: 'En geniş kaldırım genişliği',
   candidate_strip_width: 'Aday şerit genişliği',
+  road_width: 'Yol genişliği (binadan binaya)',
 };
 
 export const METHOD_LABEL_TR: Record<MeasureMethod, string> = {
@@ -82,6 +84,7 @@ const CORRIDOR_KEYS: readonly MeasurementKey[] = [
   'sidewalk_width_max',
   'candidate_strip_width',
   'candidate_area',
+  'road_width',
 ];
 
 const MAP_SOURCE = 'Harita çizimi (Turf.js, WGS84)';
@@ -341,6 +344,14 @@ function corridorMeasurements(
     areaCandidates.push({ method: 'map', value: null, source: 'Aday şerit genişliği bilinmiyor', uncertainty: null });
   }
   pushResolved(out, 'candidate_area', areaCandidates);
+
+  // Road width (building line to building line): only reported when drawn or measured, so older analyses are unchanged.
+  const roadWidths = (geometry.road_sections ?? []).map(lineLengthM).filter((w) => w > 0);
+  const roadCandidates = fieldCandidates(field, 'road_width');
+  if (roadWidths.length > 0) {
+    roadCandidates.push({ method: 'map', value: Math.min(...roadWidths), source: `${MAP_SOURCE}, ${roadWidths.length} yol enkesiti (en dar)`, uncertainty: MAP_UNCERTAINTY });
+  }
+  if (roadCandidates.length > 0) pushResolved(out, 'road_width', roadCandidates);
 
   return { ok: true, value: { measurements: out }, warnings };
 }

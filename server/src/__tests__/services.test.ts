@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createClimateService, climatePeriod } from '../services/openMeteo.js';
-import { createGeocoder, filterExactStreets, normalizeAddressQuery, placeLabel } from '../services/nominatim.js';
+import { createGeocoder, filterExactStreets, normalizeAddressQuery, placeLabel, streetLabel } from '../services/nominatim.js';
 import { DEFAULT_APP_CONTACT } from '../app.js';
 import { createAnalysisStore } from '../store.js';
 import { loadDemo, saveDemo } from '../services/demo.js';
@@ -82,6 +82,14 @@ describe('C5 external services (no external network)', () => {
     expect(fetcher).toHaveBeenCalledOnce();
     expect(String(fetcher.mock.calls[0]?.[0])).toContain('/reverse?');
     expect(await createGeocoder(undefined, vi.fn<typeof fetch>(), directory + '-none').reverse(1, 1)).toBeNull();
+  });
+  it('names the clicked street for the search box, asking Nominatim at street zoom', async () => {
+    expect(streetLabel({ road: 'Bahariye Caddesi', suburb: 'Moda Mahallesi', city_district: 'Kadıköy', province: 'İstanbul', house_number: '5' })).toBe('Bahariye Caddesi, Moda Mahallesi, Kadıköy, İstanbul');
+    expect(streetLabel(undefined)).toBeNull();
+    const fetcher = vi.fn<typeof fetch>(async () => Response.json({ address: { road: '917. Cadde', suburb: 'Yeşilevler Mahallesi', town: 'Yenimahalle', province: 'Ankara' } }));
+    const geocode = createGeocoder('demo@example.invalid', fetcher, directory + '-street');
+    expect(await geocode.reverse(39.95, 32.75, 'street')).toBe('917. Cadde, Yeşilevler Mahallesi, Yenimahalle, Ankara');
+    expect(new URL(String(fetcher.mock.calls[0]?.[0])).searchParams.get('zoom')).toBe('17');
   });
   it('builds a place name without street details and without repeats', () => {
     expect(placeLabel({ city: 'Karabük', province: 'Karabük', road: 'X' })).toBe('Karabük');

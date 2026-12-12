@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import type { DesignParams, Farming, GeometryMode, Goal, LandOption, LandUse, Suitability, TreeKind } from '@urban2053/shared';
+import { assessSidewalk, regulationParams, STREET_USE_TR, type DesignParams, type Farming, type GeometryMode, type Goal, type LandOption, type LandUse, type Measurement, type StreetUse, type Suitability, type TreeKind } from '@urban2053/shared';
+import { SidewalkPanel } from './SidewalkPanel';
 
 type Props = {
   mode?: GeometryMode;
@@ -10,6 +11,8 @@ type Props = {
   onValidityChange?: (valid: boolean) => void;
   /** Lot flow only: whether the drawn site can be greened; options are asked only when it can. */
   suitability?: Suitability;
+  /** Street flow only: saved measurements, for the regulation check of the sidewalk. */
+  measurements?: Measurement[];
 };
 type WidthKey = 'pedestrian_clear_m' | 'buffer_m';
 
@@ -18,7 +21,7 @@ export function widthError(key: WidthKey, raw: string): string | null {
   const value = raw.trim() === '' ? Number.NaN : Number(raw.replace(',', '.'));
   if (!Number.isFinite(value)) return 'Bir değer girin.';
   if (key === 'pedestrian_clear_m' && value <= 0) return 'Yaya geçiş genişliği 0\'dan büyük olmalı.';
-  if (key === 'buffer_m' && value < 0) return 'Tampon negatif olamaz.';
+  if (key === 'buffer_m' && value < 0) return 'Bina önü payı negatif olamaz.';
   return null;
 }
 
@@ -93,7 +96,23 @@ export function PreferencesStep(props: Props) {
   return <CorridorPreferences {...props} />;
 }
 
-function CorridorPreferences({ goal, params, onGoalChange, onParamsChange, onValidityChange }: Props) {
+const STREET_USE_OPTIONS: { value: StreetUse; title: string; text: string }[] = [
+  { value: 'residential', title: STREET_USE_TR.residential, text: 'Evlerin olduğu sokak.' },
+  { value: 'mixed_commercial', title: STREET_USE_TR.mixed_commercial, text: 'Dükkân, kafe, otel olan cadde.' },
+  { value: 'central_business', title: STREET_USE_TR.central_business, text: 'Kalabalık çarşı ve iş merkezi.' },
+  { value: 'public_services', title: STREET_USE_TR.public_services, text: 'Okul, hastane, belediye önü.' },
+  { value: 'industrial', title: STREET_USE_TR.industrial, text: 'Sanayi sitesi, depo bölgesi.' },
+];
+
+function CorridorPreferences({ goal, params, onGoalChange, onParamsChange, onValidityChange, measurements = [] }: Props) {
+  const road = measurements.find((m) => m.key === 'road_width')?.value ?? null;
+  const assessment = assessSidewalk(measurements, params);
+  const chooseUse = (street_use: StreetUse) => {
+    const regulation = regulationParams(street_use, road);
+    setDrafts({ pedestrian_clear_m: String(regulation.pedestrian_clear_m), buffer_m: String(regulation.buffer_m) });
+    onValidityChange?.(true);
+    onParamsChange({ ...params, street_use, ...regulation });
+  };
   const [drafts, setDrafts] = useState<Record<WidthKey, string>>({
     pedestrian_clear_m: String(params.pedestrian_clear_m),
     buffer_m: String(params.buffer_m),
@@ -109,13 +128,21 @@ function CorridorPreferences({ goal, params, onGoalChange, onParamsChange, onVal
   };
   return <section aria-labelledby="preferences-heading" className="wizard-step">
     <h2 id="preferences-heading">Sokak için tercihleriniz</h2>
-    <ChoiceCards name="goal" legend="Önceliğiniz ne?" options={GOAL_OPTIONS} value={goal} onChange={onGoalChange} />
-    <p className="prototype-note">Aşağıdaki genişlikler örnek değerlerdir, yönetmelik değeri değildir. Emin değilseniz olduğu gibi bırakın.</p>
-    <label>Yayaların rahat yürümesi için boş kalacak genişlik (m)<input type="number" min="0.1" step="0.1" value={drafts.pedestrian_clear_m} aria-invalid={Boolean(errors.pedestrian_clear_m)} onChange={(event) => setWidth('pedestrian_clear_m', event.target.value)} /></label>
+    <ChoiceCards name="street-use" legend="Sokak hangi bölgede?" options={STREET_USE_OPTIONS} value={params.street_use} onChange={chooseUse} />
+    <SidewalkPanel assessment={assessment} compact />
+    {assessment.planting === 'none'
+      ? <p className="prototype-note">Bu kaldırıma bitki önerilmeyecek; sonuçta yönetmeliğe göre neyin eksik olduğu ve kaldırım için yapılabilecekler gösterilecek.</p>
+      : <ChoiceCards name="goal" legend="Önceliğiniz ne?" options={GOAL_OPTIONS} value={goal} onChange={onGoalChange} />}
+    <details className="field-details"><summary>Yönetmelik genişliklerini değiştir (uzmanlar için)</summary>
+    <p className="prototype-note">Değerler seçtiğiniz bölgeye göre yönetmelikten gelir. Değiştirirseniz sonuç yönetmeliğe göre değil sizin değerlerinize göre hesaplanır.</p>
+    <label>Engelsiz yürüme alanı (m)<input type="number" min="0.1" step="0.1" value={drafts.pedestrian_clear_m} aria-invalid={Boolean(errors.pedestrian_clear_m)} onChange={(event) => setWidth('pedestrian_clear_m', event.target.value)} /></label>
     {errors.pedestrian_clear_m && <p role="alert">{errors.pedestrian_clear_m}</p>}
-    <label>Yol kenarında bırakılacak güvenlik payı (m)<input type="number" min="0" step="0.1" value={drafts.buffer_m} aria-invalid={Boolean(errors.buffer_m)} onChange={(event) => setWidth('buffer_m', event.target.value)} /></label>
+    <label>Bina önü payı (m)<input type="number" min="0" step="0.1" value={drafts.buffer_m} aria-invalid={Boolean(errors.buffer_m)} onChange={(event) => setWidth('buffer_m', event.target.value)} /></label>
     {errors.buffer_m && <p role="alert">{errors.buffer_m}</p>}
+    </details>
+    {assessment.planting !== 'none' && <>
     <label htmlFor="irrigation">Yakında su (sulama) imkânı var mı?</label><select id="irrigation" value={params.irrigation} onChange={(event) => set('irrigation', event.target.value as DesignParams['irrigation'])}><option value="unknown">Bilinmiyor</option><option value="yes">Var</option><option value="no">Yok</option></select>
     <label htmlFor="light">Sokak ne kadar güneş alıyor?</label><select id="light" value={params.light} onChange={(event) => set('light', event.target.value as DesignParams['light'])}><option value="unknown">Bilinmiyor</option><option value="sun">Gün boyu güneş</option><option value="part">Yarım gün güneş</option><option value="shade">Çoğunlukla gölge</option></select>
+    </>}
   </section>;
 }

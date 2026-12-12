@@ -95,6 +95,7 @@ describe('DesignParamsSchema', () => {
       land_use: null,
       tree_kind: null,
       farming: null,
+      street_use: 'residential',
     });
   });
 

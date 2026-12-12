@@ -29,7 +29,7 @@ export function validObstacles(rows: readonly ObstacleDraft[]): ExcludedInterval
     .map((row) => ({ start_m: row.start_m, end_m: row.end_m, reason: row.reason.trim() }));
 }
 
-export type DrawRole = 'corridor-site' | 'corridor-section' | 'polygon-site' | 'polygon-protected';
+export type DrawRole = 'corridor-site' | 'corridor-section' | 'corridor-road' | 'polygon-site' | 'polygon-protected';
 
 export type DrawnGeometry = {
   id: string;
@@ -80,8 +80,11 @@ export function geometryForMode(
     if (sections.length < 2 && !hasFieldWidth) {
       return { geometry: null, error: 'Koridor için en az 2 enkesit çizgisi çizin veya en dar kaldırım genişliğini saha ölçüsü olarak girin.' };
     }
+    const roadSections = layers
+      .filter((layer) => layer.role === 'corridor-road' && layer.geometry.type === 'LineString')
+      .map((layer) => layer.geometry as LineString);
     return {
-      geometry: { site: site.geometry, sections, protected: [], excluded_intervals: [...excludedIntervals] },
+      geometry: { site: site.geometry, sections, protected: [], excluded_intervals: [...excludedIntervals], ...(roadSections.length > 0 ? { road_sections: roadSections } : {}) },
       error: null,
     };
   }
@@ -117,6 +120,7 @@ export function layersFromGeometry(mode: GeometryMode, geometry: SiteGeometry | 
     return [
       { id: createLayerId(), role: 'corridor-site', geometry: geometry.site },
       ...geometry.sections.map((section) => ({ id: createLayerId(), role: 'corridor-section' as const, geometry: section })),
+      ...(geometry.road_sections ?? []).map((road) => ({ id: createLayerId(), role: 'corridor-road' as const, geometry: road })),
     ];
   }
   if (geometry.site.type !== 'Polygon') return [];
@@ -131,7 +135,7 @@ export function obstaclesFromGeometry(geometry: SiteGeometry | null | undefined)
   return (geometry?.excluded_intervals ?? []).map((item) => ({ start_m: item.start_m, end_m: item.end_m, reason: item.reason }));
 }
 
-const FIELD_INPUT_KEYS = ['sidewalk_width_min', 'sidewalk_width_max'] as const;
+const FIELD_INPUT_KEYS = ['sidewalk_width_min', 'sidewalk_width_max', 'road_width'] as const;
 
 /** Tape values the server already stored (method "field"), so going back to the drawing step does not lose them. */
 export function fieldFromSaved(measurements: readonly Measurement[]): FieldMeasurement[] {
