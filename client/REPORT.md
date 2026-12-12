@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 19:30 · Alan akışı sadeleştirme ve görsel tasarım
+- **Yapan:** Claude Code (Bekir'in isteğiyle)
+- **PR / branch:** claude/project-thread-80djbf
+- **Ne yapıldı:** Boş arazi (çokgen) seçildiğinde fotoğraf adımı atlanır; tercihlerde yalnız Ağaç / Tarım, ağaçta Meyveli / Meyvesiz sorulur. Sonuç ekranı sade özet + en çok üç ölçü + "Başlamadan önce" listesine indirildi, tablolar "Ayrıntılar" altına alındı. Uygulamaya başlık, adım göstergesi, kartlar, seçim kartları ve düğmelerle tutarlı bir tasarım eklendi.
+- **Değişen dosyalar:** App.tsx, wizardState.ts, PreferencesStep.tsx, ResultsStep.tsx, DrawStep.tsx (kaydet düğmesi sınıfı), results/explain.ts, results/LandUsePlan.tsx, results/format.ts, styles.css, testler
+- **Testler:** adım atlama, seçim zorunluluğu, koridora sızmama, sade sonuç (ağaç/meyveli/tarım) testleri; client 56/56
+- **Elle doğrulama:** Playwright ile mock AI'lı yerel sunucuda konum → arazi → çizim → ağaç/tarım → sonuç akışı
+- **Sözleşme etkisi:** S1'e geriye uyumlu iki alan (params.land_use, params.tree_kind)
+- **Varsayımlar / bilinmeyenler:** Koridor akışı ve tercihleri değişmedi.
+- **Açık işler / riskler:** Kaynaklı meyve ağacı ve tarım ürünü kataloğu yok (TODO(kaynak)).
+
 ### 12 Ara 18:35 · C9 · Sonuç ekranı: main ile birleştirme ve düzeltmeler
 - **Yapan:** Claude Code (Bekir'in isteğiyle)
 - **PR / branch:** — / claude/project-thread-e4cd7j (p1/c9-sonuc + origin/main)

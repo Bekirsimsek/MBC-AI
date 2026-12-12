@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import type { DesignParams, Goal } from '@urban2053/shared';
+import type { DesignParams, GeometryMode, Goal, LandUse, TreeKind } from '@urban2053/shared';
 
 type Props = {
+  mode?: GeometryMode;
   goal: Goal;
   params: DesignParams;
   onGoalChange: (goal: Goal) => void;
@@ -19,7 +20,37 @@ export function widthError(key: WidthKey, raw: string): string | null {
   return null;
 }
 
-export function PreferencesStep({ goal, params, onGoalChange, onParamsChange, onValidityChange }: Props) {
+const LAND_USE_OPTIONS: { value: LandUse; title: string; text: string }[] = [
+  { value: 'trees', title: 'Ağaç', text: 'Alanı ağaçlandırarak gölge ve yeşil alan oluşturun.' },
+  { value: 'agriculture', title: 'Tarım', text: 'Alanı bostan veya sebze bahçesi olarak kullanın.' },
+];
+const TREE_KIND_OPTIONS: { value: TreeKind; title: string; text: string }[] = [
+  { value: 'fruit', title: 'Meyveli ağaç', text: 'Meyve veren ağaçlar (ör. dut, elma, ceviz).' },
+  { value: 'non_fruit', title: 'Meyvesiz ağaç', text: 'Gölge ve süs ağaçları (ör. ıhlamur, akçaağaç).' },
+];
+
+function ChoiceCards<T extends string>({ name, legend, options, value, onChange }: { name: string; legend: string; options: { value: T; title: string; text: string }[]; value: T | null; onChange: (value: T) => void }) {
+  return <fieldset className="choice-group"><legend>{legend}</legend><div className="choice-grid">{options.map((option) => <label key={option.value} className={`choice-card${value === option.value ? ' selected' : ''}`}>
+    <input type="radio" name={name} value={option.value} checked={value === option.value} onChange={() => onChange(option.value)} />
+    <span className="choice-title">{option.title}</span><span className="choice-text">{option.text}</span>
+  </label>)}</div></fieldset>;
+}
+
+/** Lot (polygon) preferences: only the land use, and for trees the tree kind. */
+export function LandUseStep({ params, onParamsChange }: Pick<Props, 'params' | 'onParamsChange'>) {
+  return <section aria-labelledby="preferences-heading" className="wizard-step">
+    <h2 id="preferences-heading">Alanı nasıl kullanmak istersiniz?</h2>
+    <ChoiceCards name="land-use" legend="Kullanım" options={LAND_USE_OPTIONS} value={params.land_use} onChange={(land_use) => onParamsChange({ ...params, land_use, tree_kind: land_use === 'trees' ? params.tree_kind : null })} />
+    {params.land_use === 'trees' && <ChoiceCards name="tree-kind" legend="Ne tür ağaç?" options={TREE_KIND_OPTIONS} value={params.tree_kind} onChange={(tree_kind) => onParamsChange({ ...params, tree_kind })} />}
+  </section>;
+}
+
+export function PreferencesStep(props: Props) {
+  if (props.mode === 'polygon') return <LandUseStep params={props.params} onParamsChange={props.onParamsChange} />;
+  return <CorridorPreferences {...props} />;
+}
+
+function CorridorPreferences({ goal, params, onGoalChange, onParamsChange, onValidityChange }: Props) {
   const [drafts, setDrafts] = useState<Record<WidthKey, string>>({
     pedestrian_clear_m: String(params.pedestrian_clear_m),
     buffer_m: String(params.buffer_m),

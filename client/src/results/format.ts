@@ -18,6 +18,7 @@ export const INTERVENTION_LABEL_TR: Record<string, string> = {
   accessible_walkway: 'Engelsiz yürüyüş yolu',
   seating: 'Oturma alanı',
   bike_parking: 'Bisiklet parkı',
+  urban_agriculture: 'Kent tarımı (bostan, sebze bahçesi)',
 };
 
 export function interventionLabel(id: string): string {

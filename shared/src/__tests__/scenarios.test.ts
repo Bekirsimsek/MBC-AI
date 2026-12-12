@@ -432,3 +432,56 @@ describe('end-to-end review fixes', () => {
     expect(balanced.conditions.join(' ')).toMatch(/Bitki kataloğu yüklenemedi/);
   });
 });
+
+describe('lot with a chosen land use (trees or agriculture)', () => {
+  const tree = (fit: 'suitable' | 'conditional' | 'excluded') => ({ ...plant({ id: `tree_${fit}`, type: 'tree' }), fit, reasons: [], count: null });
+  const shrub = { ...plant({ id: 'shrub_x', type: 'shrub' }), fit: 'suitable' as const, reasons: [], count: null };
+  const withUse = (land_use: 'trees' | 'agriculture', tree_kind: 'fruit' | 'non_fruit' | null, overrides: Partial<ScenarioInput> = {}) =>
+    polygonInput(500, { params: { ...params, land_use, tree_kind }, ...overrides });
+
+  it('gives one tree planting scenario over the whole candidate area, with no sidewalk or seating', () => {
+    const list = scenarios(withUse('trees', 'non_fruit', { plant_candidates: [tree('suitable')] }));
+    expect(list).toHaveLength(1);
+    const [s] = list;
+    expect(s!.id).toBe('polygon-trees');
+    expect(s!.valid).toBe(true);
+    expect(s!.allocations).toEqual([{ intervention_id: 'tree_planting', area_m2: 500, length_m: null, count: null }]);
+    expect(s!.allocations.some((a) => ['permeable_paving', 'seating', 'accessible_walkway'].includes(a.intervention_id))).toBe(false);
+  });
+
+  it('flags the missing fruit tree catalog instead of inventing species', () => {
+    const [s] = scenarios(withUse('trees', 'fruit', { plant_candidates: [tree('suitable')] }));
+    expect(s!.valid).toBe(true);
+    expect(s!.conditions.join(' ')).toContain('Katalogda kaynaklı meyve ağacı kaydı yok');
+    expect(s!.allocations[0]!.count).toBeNull();
+  });
+
+  it('is invalid when every catalog tree is excluded, but ignores excluded shrubs', () => {
+    const [bad] = scenarios(withUse('trees', 'non_fruit', { plant_candidates: [tree('excluded'), shrub] }));
+    expect(bad!.valid).toBe(false);
+    expect(bad!.invalid_reasons.join(' ')).toContain('tüm ağaç grupları elendi');
+    const [ok] = scenarios(withUse('trees', 'non_fruit', { plant_candidates: [tree('conditional'), { ...shrub, fit: 'excluded' }] }));
+    expect(ok!.valid).toBe(true);
+  });
+
+  it('gives one agriculture scenario and says crops are not in the catalog', () => {
+    const r = buildScenarios(withUse('agriculture', null, { interventions: [intervention({ id: 'urban_agriculture', category: 'planted' })] }));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const [s] = r.value.scenarios;
+    expect(r.value.scenarios).toHaveLength(1);
+    expect(s!.allocations[0]).toMatchObject({ intervention_id: 'urban_agriculture', area_m2: 500 });
+    expect(s!.conditions.join(' ')).toContain('Katalogda kaynaklı ürün');
+    expect(r.warnings.join(' ')).not.toContain('en az iki');
+  });
+
+  it('is invalid when the candidate area is below the minimum', () => {
+    const [s] = scenarios(polygonInput(3, { params: { ...params, land_use: 'agriculture', tree_kind: null } }));
+    expect(s!.valid).toBe(false);
+  });
+
+  it('ignores the land use in corridor mode', () => {
+    const list = scenarios(corridorInput(1, 20, { params: { ...params, land_use: 'trees', tree_kind: 'fruit' } }));
+    expect(list).toHaveLength(3);
+  });
+});

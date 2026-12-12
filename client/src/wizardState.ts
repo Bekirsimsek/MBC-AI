@@ -16,6 +16,32 @@ export type WizardAction =
 
 export const STEP_LABELS = ['Konum', 'Çizim', 'Fotoğraf', 'Tercihler', 'Sonuç'] as const;
 
+/** Steps shown for a mode: a lot (polygon) skips the photo step. */
+export function stepsFor(mode: GeometryMode): Step[] {
+  return mode === 'polygon' ? [0, 1, 3, 4] : [0, 1, 2, 3, 4];
+}
+
+export function nextStep(step: Step, mode: GeometryMode): Step {
+  const steps = stepsFor(mode);
+  return steps[Math.min(steps.length - 1, steps.indexOf(step) + 1)] ?? step;
+}
+
+export function prevStep(step: Step, mode: GeometryMode): Step {
+  const steps = stepsFor(mode);
+  return steps[Math.max(0, steps.indexOf(step) - 1)] ?? step;
+}
+
+/** A lot needs a land use, and a tree lot also needs the tree kind. Corridors have no such choice. */
+export function landUseReady(mode: GeometryMode, params: DesignParams): boolean {
+  if (mode !== 'polygon') return true;
+  return params.land_use === 'agriculture' || (params.land_use === 'trees' && params.tree_kind !== null);
+}
+
+/** Params sent with the scenario request: the lot choice never leaks into a corridor analysis. */
+export function paramsForMode(mode: GeometryMode, params: DesignParams): DesignParams {
+  return mode === 'polygon' ? params : { ...params, land_use: null, tree_kind: null };
+}
+
 export const initialWizardState: WizardState = {
   step: 0, location: null, mode: 'corridor', goal: 'balanced', params: { ...DESIGN_PARAM_DEFAULTS },
   analysis: null, climate: 'idle', prefsValid: true, loading: false, error: null,
@@ -55,6 +81,15 @@ export const CLIMATE_STATUS_TR: Record<ClimateStatus, string> = {
 export function resultSummary(analysis: Analysis | null) {
   const scenarios = analysis?.scenarios ?? [];
   const valid = scenarios.filter((scenario) => scenario.valid).length;
+  const landUse = analysis?.mode === 'polygon' ? analysis.params.land_use : null;
+  if (landUse) {
+    return {
+      valid,
+      total: scenarios.length,
+      warnings: analysis?.warnings ?? [],
+      headline: valid > 0 ? 'Bu alan için bir plan hazır.' : 'Bu alan için uygulanabilir bir plan çıkmadı. Nedeni aşağıda.',
+    };
+  }
   return {
     valid,
     total: scenarios.length,

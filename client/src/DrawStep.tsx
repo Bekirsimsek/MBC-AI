@@ -136,7 +136,7 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
       {(saved ? savedWarnings : previewWarnings).length > 0 && <div role="status" className="measurement-warnings"><h3>Ölçüm uyarıları</h3><ul>{(saved ? savedWarnings : previewWarnings).map((warning) => <li key={warning}>{warning}</li>)}</ul></div>}
       {error && <p role="alert">{error}</p>}
       {saved && <p role="status">Geometri kaydedildi.</p>}
-      <button type="button" onClick={() => void handleSave()} disabled={saving}>{saving ? 'Kaydediliyor…' : 'Geometriyi kaydet'}</button>
+      <button type="button" className="btn btn-primary save-geometry" onClick={() => void handleSave()} disabled={saving}>{saving ? 'Kaydediliyor…' : 'Geometriyi kaydet'}</button>
     </section>
   );
 }

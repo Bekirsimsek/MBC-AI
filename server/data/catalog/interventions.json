@@ -175,5 +175,26 @@
         "url": "https://www.pedbikeinfo.org/cms/downloads/BikePark_Guidelines.pdf"
       }
     ]
+  },
+  {
+    "id": "urban_agriculture",
+    "name_tr": "Kent tarımı (bostan, sebze bahçesi)",
+    "category": "planted",
+    "min_area_m2": null,
+    "min_width_m": null,
+    "counts_as": [],
+    "requires": [
+      "alanın geçmiş kullanımı ve toprakta kirletici (ör. kurşun) testi",
+      "temiz sulama suyu kaynağı",
+      "gerekirse yükseltilmiş yatak veya temiz toprak getirilmesi",
+      "belediye/mülk sahibi onayı"
+    ],
+    "needs_permission": false,
+    "sources": [
+      {
+        "field": "requires",
+        "url": "https://www.epa.gov/sites/production/files/2015-05/documents/bf_urban_ag.pdf"
+      }
+    ]
   }
 ]

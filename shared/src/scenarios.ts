@@ -137,7 +137,9 @@ function conditionsFor(interventions: Intervention[], ids: string[], input: Scen
     out.push(`Ölçüm çelişkisi — ${conflictTextTr(m)}; öncelik kuralına göre ${METHOD_LABEL_TR[m.method]} kullanıldı. Senaryo bu değere dayanır; ölçüyü veya çizimi sahada kontrol edin.`);
   }
   const plantable = input.plant_candidates.filter((p) => p.fit !== 'excluded');
-  if (ids.some((id) => id === 'planting' || id === 'tree_planting') && plantable.every((p) => p.fit !== 'suitable')) {
+  // Fruit trees have no catalog records; landUseScenario writes that gap itself instead of a misleading plant note.
+  const fruitTrees = input.mode === 'polygon' && input.params.land_use === 'trees' && input.params.tree_kind === 'fruit';
+  if (!fruitTrees && ids.some((id) => id === 'planting' || id === 'tree_planting') && plantable.every((p) => p.fit !== 'suitable')) {
     out.push(
       input.plant_candidates.length === 0
         ? 'Bitki kataloğu yüklenemedi; bitki seçimi doğrulanmadı.'
@@ -355,6 +357,84 @@ function polygonScenario(goal: Goal, input: ScenarioInput): Scenario {
   return finish(goal, 'polygon', input, areaM2, usages, 0, protectedKept, extraChecks, reasons, assumptions);
 }
 
+// ---------- Polygon mode with a chosen land use (trees or agriculture) ----------
+
+/** Intervention ids used when the user picked a land use for a lot. */
+export const LAND_USE_INTERVENTION: Record<'trees' | 'agriculture', string> = {
+  trees: 'tree_planting',
+  agriculture: 'urban_agriculture',
+};
+
+export const LAND_USE_TR: Record<'trees' | 'agriculture', string> = { trees: 'Ağaçlandırma', agriculture: 'Kent tarımı' };
+export const TREE_KIND_TR: Record<'fruit' | 'non_fruit', string> = { fruit: 'Meyveli ağaç', non_fruit: 'Meyvesiz ağaç (gölge/süs)' };
+
+export const FRUIT_TREE_GAP_TR =
+  'Katalogda kaynaklı meyve ağacı kaydı yok: tür, anaç, dikim aralığı ve bakım bir ziraat mühendisi veya fidanlıkla belirlenmeli. TODO(kaynak)';
+export const AGRICULTURE_GAP_TR =
+  'Katalogda kaynaklı ürün (sebze, tahıl vb.) kaydı yok: ürün seçimi ve ekim planı bir ziraat mühendisiyle yapılmalı. TODO(kaynak)';
+
+/**
+ * One scenario for a lot whose use the user chose: the whole candidate area (protected area excluded) goes to tree
+ * planting or urban agriculture. No count, yield, carbon or water figure is produced.
+ */
+function landUseScenario(landUse: 'trees' | 'agriculture', input: ScenarioInput): Scenario {
+  const candidate = measurementValue(input.measurements, 'candidate_area');
+  const protectedKept = measurementValue(input.measurements, 'protected_area') ?? 0;
+  const siteArea = measurementValue(input.measurements, 'site_area');
+  const areaM2 = candidate ?? 0;
+  const reasons: string[] = [];
+  if (candidate === null) reasons.push('Aday alan bilinmiyor; önce sahayı çizin.');
+  else if (candidate <= 0) reasons.push('Korunan alan sahanın tamamını kaplıyor; geçerli çözüm yok.');
+
+  const id = LAND_USE_INTERVENTION[landUse];
+  const catalogMin = findIntervention(input.interventions, id)?.min_area_m2 ?? null;
+  const min = catalogMin ?? PROTOTYPE_MIN_AREA_M2;
+  const fruit = landUse === 'trees' && input.params.tree_kind === 'fruit';
+  const trees = input.plant_candidates.filter((p) => p.type === 'tree');
+  const noTreeFits = landUse === 'trees' && !fruit && trees.length > 0 && trees.every((p) => p.fit === 'excluded');
+  if (noTreeFits) reasons.push('Bu alanın koşullarında katalogdaki tüm ağaç grupları elendi; gerekçeler ağaç listesinde.');
+
+  const area = areaM2 > 0 && !noTreeFits ? Math.floor(areaM2 + 1e-9) : 0;
+  const usages: Usage[] = [
+    {
+      allocation: { intervention_id: id, area_m2: area, length_m: null, count: null },
+      categories: categoriesOf(input.interventions, id, ['planted']),
+    },
+  ];
+
+  const assumptions = [
+    `${LAND_USE_TR[landUse]}${landUse === 'trees' && input.params.tree_kind ? ` (${TREE_KIND_TR[input.params.tree_kind]})` : ''}: korunan alan dışındaki aday alanın tamamı bu kullanıma ayrıldı.`,
+    'Giriş, bakım yolu ve sulama hattı için ayrıca yer gerekebilir; bu saha kararıdır ve alandan düşülmedi.',
+    'Ağaç veya bitki adedi hesaplanmadı: alan içi dikim aralığı için katalogda kaynaklı değer yok. TODO(kaynak)',
+  ];
+  if (catalogMin === null) {
+    assumptions.push(`Katalogda kaynaklı en az alan yok; prototip parametresi olarak ${fmt(PROTOTYPE_MIN_AREA_M2)} m² kullanıldı (mevzuat veya kaynaklı değer değildir).`);
+  }
+  const extraConditions = fruit ? [FRUIT_TREE_GAP_TR] : landUse === 'agriculture' ? [AGRICULTURE_GAP_TR] : [];
+
+  const extraChecks: Check[] = [
+    {
+      name: 'Korunan alan ve yaya geçişi müdahaleye verilmez',
+      passed: siteArea === null || areaM2 + protectedKept <= siteArea + AREA_TOLERANCE_M2,
+      detail:
+        siteArea === null
+          ? `Korunan ${fmt(protectedKept)} m² aday alana dahil değil (saha alanı bilinmediği için toplam ayrıca doğrulanamadı).`
+          : `Aday ${fmt(areaM2)} m² + korunan ${fmt(protectedKept)} m² ≤ saha ${fmt(siteArea)} m²; korunan alan müdahaleye verilmez.`,
+    },
+    {
+      name: 'Alan minimum alanın üstünde',
+      passed: area === 0 || area >= min,
+      detail: `${nameOf(input, id)} için en az ${fmt(min)} m² (${catalogMin === null ? 'prototip parametresi' : 'katalog değeri'}); ayrılan ${fmt(area)} m².`,
+    },
+  ];
+  if (areaM2 > 0 && !noTreeFits && area < min) reasons.push(`Aday alan ${fmt(areaM2)} m²; ${nameOf(input, id)} için en az ${fmt(min)} m² gerekir.`);
+
+  // Plant notes for a tree lot speak about trees only, not the shrubs and groundcovers of the catalog.
+  const scoped = landUse === 'trees' && !fruit ? { ...input, plant_candidates: trees } : input;
+  const scenario = finish(input.goal, 'polygon', scoped, areaM2, usages, 0, protectedKept, extraChecks, reasons, assumptions, extraConditions);
+  return { ...scenario, id: `polygon-${landUse}` };
+}
+
 // ---------- Corridor mode ----------
 
 const BY_TYPE_PRIORITY: readonly PlantCandidate['type'][] = ['tree', 'shrub', 'groundcover', 'perennial', 'grass'];
@@ -505,8 +585,11 @@ export function buildScenariosImpl(input: ScenarioInput): Result<{ scenarios: Sc
   if (!input || (input.mode !== 'polygon' && input.mode !== 'corridor')) {
     return { ok: false, errors: [{ code: 'SCENARIO_INPUT_INVALID', message_tr: 'Senaryo girdisi eksik veya geçersiz.' }] };
   }
+  const landUse = input.mode === 'polygon' ? (input.params.land_use ?? null) : null;
   const order = [input.goal, ...GOALS.filter((g) => g !== input.goal)];
-  const scenarios = order.map((goal) => (input.mode === 'polygon' ? polygonScenario(goal, input) : corridorScenario(goal, input)));
+  const scenarios = landUse
+    ? [landUseScenario(landUse, input)]
+    : order.map((goal) => (input.mode === 'polygon' ? polygonScenario(goal, input) : corridorScenario(goal, input)));
 
   // Safety net: a scenario with any failed check or reason is never valid.
   for (const s of scenarios) {
@@ -516,7 +599,9 @@ export function buildScenariosImpl(input: ScenarioInput): Result<{ scenarios: Sc
   const validCount = scenarios.filter((s) => s.valid).length;
   const warnings: string[] = [];
   if (validCount === 0) warnings.push('Geçerli senaryo yok. Nedenler her senaryonun altında yazıyor.');
-  else if (validCount < 2) warnings.push(`Yalnız ${validCount} geçerli senaryo üretilebildi; karşılaştırma için en az iki geçerli senaryo yok.`);
-  if (!input.climate) warnings.push('İklim verisi yok; bitki ve yağmur bahçesi önerileri koşullu.');
+  else if (validCount < 2 && !landUse) warnings.push(`Yalnız ${validCount} geçerli senaryo üretilebildi; karşılaştırma için en az iki geçerli senaryo yok.`);
+  if (!input.climate) {
+    warnings.push(landUse ? 'İklim verisi yok; ağaç ve bitki uygunluğu doğrulanamadı.' : 'İklim verisi yok; bitki ve yağmur bahçesi önerileri koşullu.');
+  }
   return { ok: true, value: { scenarios }, warnings };
 }

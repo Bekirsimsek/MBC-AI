@@ -112,3 +112,49 @@ describe('results format helpers', () => {
     expect(interventionLabel('new_thing')).toBe('new_thing');
   });
 });
+
+describe('sade alan sonucu (ağaç / tarım)', () => {
+  const lotWith = (land_use: 'trees' | 'agriculture', tree_kind: 'fruit' | 'non_fruit' | null, conditions: string[] = []): Analysis => {
+    const analysis = lot();
+    analysis.params = { ...analysis.params, land_use, tree_kind };
+    const intervention_id = land_use === 'trees' ? 'tree_planting' : 'urban_agriculture';
+    analysis.scenarios = [{ ...analysis.scenarios[0]!, id: `polygon-${land_use}`, valid: true, invalid_reasons: [], allocations: [{ intervention_id, area_m2: 520, length_m: null, count: null }], conditions }];
+    analysis.plant_candidates = [
+      { ...records[0]!, fit: 'conditional', reasons: ['İklim verisi yok.'], count: null },
+      { ...records.find((r) => r.type !== 'tree')!, fit: 'suitable', reasons: [], count: null },
+    ];
+    return analysis;
+  };
+
+  it('explains a tree lot in plain words and lists only trees', () => {
+    const html = render(lotWith('trees', 'non_fruit', ['Ağaçlandırma: belediye/mülk sahibi onayı doğrulanmalı.']));
+    expect(html).toContain('Ağaçlandırma · Meyvesiz ağaç');
+    expect(html).toContain('520 m² kadarı ağaçlandırmaya ayrılabilir');
+    expect(html).toContain('Denenebilecek ağaçlar');
+    expect(html).toContain(records[0]!.name_tr);
+    expect(html).toContain('Başlamadan önce kontrol edin');
+    expect(html).not.toContain('Alan dağılımı');
+    expect(html).not.toContain(records.find((r) => r.type !== 'tree')!.name_tr);
+  });
+
+  it('says fruit trees are not in the catalog instead of listing species', () => {
+    const html = render(lotWith('trees', 'fruit'));
+    expect(html).toContain('meyveli ağaç dikimine ayrılabilir');
+    expect(html).toContain('kaynaklı meyve ağacı türü yok');
+    expect(html).not.toContain('Denenebilecek ağaçlar');
+  });
+
+  it('explains an agriculture lot and keeps the details collapsed', () => {
+    const html = render(lotWith('agriculture', null));
+    expect(html).toContain('kent tarımına');
+    expect(html).toContain('Kent tarımı (bostan, sebze bahçesi)');
+    expect(html).toContain('<details class="details-panel">');
+    expect(html).toContain('Bitki önerisi yok');
+  });
+
+  it('shows at most three headline numbers with their method', () => {
+    const html = render(lotWith('trees', 'non_fruit'));
+    expect(html).toContain('Kullanılabilir alan');
+    expect(html.match(/<dt>/g)?.length ?? 0).toBeLessThanOrEqual(3 + 6); // fact row + climate card grid
+  });
+});

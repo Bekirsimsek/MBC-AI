@@ -6,11 +6,18 @@ import { DrawStep } from './DrawStep';
 import { PhotoStep } from './PhotoStep';
 import { PreferencesStep } from './PreferencesStep';
 import { ResultsStep } from './ResultsStep';
-import { CLIMATE_STATUS_TR, STEP_LABELS, canReuseAnalysis, initialWizardState, wizardReducer, type Step } from './wizardState';
+import { CLIMATE_STATUS_TR, STEP_LABELS, canReuseAnalysis, initialWizardState, landUseReady, nextStep, paramsForMode, prevStep, stepsFor, wizardReducer } from './wizardState';
+
+const MODE_OPTIONS: { value: GeometryMode; title: string; text: string }[] = [
+  { value: 'corridor', title: 'Sokak / cadde', text: 'Kaldırım boyunca ağaç, bitki ve yaya iyileştirmesi.' },
+  { value: 'polygon', title: 'Boş arazi / alan', text: 'Bir arsayı ağaçlandırma veya kent tarımı için değerlendirin.' },
+];
 
 export function App() {
   const [state, dispatch] = useReducer(wizardReducer, initialWizardState);
-  const canAdvance = state.step === 0 ? Boolean(state.location) : state.step === 3 ? state.prefsValid : true;
+  const prefsReady = state.mode === 'polygon' ? landUseReady(state.mode, state.params) : state.prefsValid;
+  const canAdvance = state.step === 0 ? Boolean(state.location) : state.step === 3 ? prefsReady : true;
+  const steps = stepsFor(state.mode);
 
   /** Climate runs in the background; the server recomputes scenarios if it arrives after them. */
   function startClimate(id: string) {
@@ -44,31 +51,41 @@ export function App() {
     }
     if (state.step === 1 && !state.analysis?.geometry) { dispatch({ type: 'error', error: 'Devam etmek için geçerli geometriyi kaydedin.' }); return; }
     if (state.step === 3 && state.analysis) {
-      if (!state.prefsValid) { dispatch({ type: 'error', error: 'Tercihlerdeki hatalı değerleri düzeltin.' }); return; }
+      if (!prefsReady) { dispatch({ type: 'error', error: state.mode === 'polygon' ? 'Devam etmek için bir seçim yapın.' : 'Tercihlerdeki hatalı değerleri düzeltin.' }); return; }
       dispatch({ type: 'loading', loading: true });
       try {
-        await saveScenarios(state.analysis.id, state.goal, state.params);
+        await saveScenarios(state.analysis.id, state.goal, paramsForMode(state.mode, state.params));
         dispatch({ type: 'analysis', analysis: await getAnalysis(state.analysis.id) });
         dispatch({ type: 'step', step: 4 }); dispatch({ type: 'loading', loading: false });
       } catch (error) { dispatch({ type: 'error', error: error instanceof Error ? error.message : 'Senaryolar oluşturulamadı.' }); }
       return;
     }
-    dispatch({ type: 'step', step: Math.min(4, state.step + 1) as Step });
+    dispatch({ type: 'step', step: nextStep(state.step, state.mode) });
   }
 
-  return <main>
-    <h1>URBAN2053</h1>
-    <p>Önce alanı anla, sonra ölç, kısıtları kontrol et, en son tasarla.</p>
-    <p>Prototip sözleşme sürümü {CONTRACT_VERSION}</p>
-    <nav aria-label="Analiz adımları" className="wizard-progress">{STEP_LABELS.map((label, index) => <span key={label} aria-current={state.step === index ? 'step' : undefined} className={state.step >= index ? 'active' : ''}>{index + 1}. {label}</span>)}</nav>
-    {state.analysis && <p className="climate-status" role="status">{CLIMATE_STATUS_TR[state.climate]}</p>}
-    {state.step === 0 && <section><LocationStep selectedPosition={state.location} onPositionSelect={(position) => dispatch({ type: 'location', location: position })} /><label htmlFor="analysis-mode">Analiz türü</label><select id="analysis-mode" value={state.mode} onChange={(event) => dispatch({ type: 'mode', mode: event.target.value as GeometryMode })}><option value="corridor">Koridor / sokak</option><option value="polygon">Çokgen / boş arazi</option></select></section>}
-    {state.step === 1 && state.analysis && <DrawStep key={state.analysis.id} analysisId={state.analysis.id} initialMode={state.mode} lockedMode center={state.location} savedGeometry={state.analysis.geometry} savedMeasurements={state.analysis.measurements} onModeChange={(mode) => dispatch({ type: 'mode', mode })} onSaved={() => { void refresh(state.analysis!.id); }} />}
-    {state.step === 2 && state.analysis && <PhotoStep analysis={state.analysis} onAnalysisChange={(analysis) => dispatch({ type: 'analysis', analysis })} />}
-    {state.step === 3 && <PreferencesStep goal={state.goal} params={state.params} onGoalChange={(goal) => dispatch({ type: 'goal', goal })} onParamsChange={(params) => dispatch({ type: 'params', params })} onValidityChange={(valid) => dispatch({ type: 'prefsValid', valid })} />}
-    {state.step === 4 && state.analysis && <ResultsStep analysis={state.analysis} />}
-    {state.error && <p role="alert">{state.error}</p>}
-    {state.loading && <p role="status">İşlem sürüyor…</p>}
-    <div className="wizard-navigation"><button type="button" onClick={() => dispatch({ type: 'step', step: Math.max(0, state.step - 1) as Step })} disabled={state.step === 0 || state.loading}>Geri</button><button type="button" onClick={() => void next()} disabled={state.step === 4 || state.loading || !canAdvance}>{state.loading ? 'Bekleyin…' : state.step === 3 ? 'Senaryoları oluştur' : 'İleri'}</button></div>
-  </main>;
+  const primaryLabel = state.loading ? 'Bekleyin…' : state.step === 3 ? (state.mode === 'polygon' ? 'Planı oluştur' : 'Senaryoları oluştur') : 'İleri';
+  return <div className="app-shell">
+    <header className="app-header">
+      <div className="app-header-inner">
+        <div className="brand"><span className="brand-mark" aria-hidden="true">◆</span><div><h1>URBAN2053</h1><p className="tagline">Önce alanı anla, sonra ölç, kısıtları kontrol et, en son tasarla.</p></div></div>
+        <span className="contract-version">Prototip · sözleşme v{CONTRACT_VERSION}</span>
+      </div>
+    </header>
+    <main className="app-main">
+      <nav aria-label="Analiz adımları" className="wizard-progress"><ol>{steps.map((step, index) => <li key={step} aria-current={state.step === step ? 'step' : undefined} className={state.step === step ? 'current' : steps.indexOf(state.step) > index ? 'done' : ''}><span className="step-dot" aria-hidden="true">{steps.indexOf(state.step) > index ? '✓' : index + 1}</span><span className="step-label">{STEP_LABELS[step]}</span></li>)}</ol></nav>
+      {state.analysis && state.step < 4 && <p className="climate-status" role="status"><span className={`climate-dot ${state.climate}`} aria-hidden="true" />{CLIMATE_STATUS_TR[state.climate]}</p>}
+      <div className="step-card">
+        {state.step === 0 && <section className="wizard-step"><LocationStep selectedPosition={state.location} onPositionSelect={(position) => dispatch({ type: 'location', location: position })} />
+          <fieldset className="choice-group"><legend>Analiz türü</legend><div className="choice-grid">{MODE_OPTIONS.map((option) => <label key={option.value} className={`choice-card${state.mode === option.value ? ' selected' : ''}`}><input type="radio" name="analysis-mode" value={option.value} checked={state.mode === option.value} onChange={() => dispatch({ type: 'mode', mode: option.value })} /><span className="choice-title">{option.title}</span><span className="choice-text">{option.text}</span></label>)}</div></fieldset></section>}
+        {state.step === 1 && state.analysis && <DrawStep key={state.analysis.id} analysisId={state.analysis.id} initialMode={state.mode} lockedMode center={state.location} savedGeometry={state.analysis.geometry} savedMeasurements={state.analysis.measurements} onModeChange={(mode) => dispatch({ type: 'mode', mode })} onSaved={() => { void refresh(state.analysis!.id); }} />}
+        {state.step === 2 && state.analysis && <PhotoStep analysis={state.analysis} onAnalysisChange={(analysis) => dispatch({ type: 'analysis', analysis })} />}
+        {state.step === 3 && <PreferencesStep mode={state.mode} goal={state.goal} params={state.params} onGoalChange={(goal) => dispatch({ type: 'goal', goal })} onParamsChange={(params) => dispatch({ type: 'params', params })} onValidityChange={(valid) => dispatch({ type: 'prefsValid', valid })} />}
+        {state.step === 4 && state.analysis && <ResultsStep analysis={state.analysis} />}
+        {state.error && <p role="alert" className="error-banner">{state.error}</p>}
+        {state.loading && <p role="status" className="loading-note">İşlem sürüyor…</p>}
+      </div>
+      <div className="wizard-navigation"><button type="button" className="btn btn-secondary" onClick={() => dispatch({ type: 'step', step: prevStep(state.step, state.mode) })} disabled={state.step === 0 || state.loading}>Geri</button>{state.step < 4 && <button type="button" className="btn btn-primary" onClick={() => void next()} disabled={state.loading || !canAdvance}>{primaryLabel}</button>}</div>
+    </main>
+    <footer className="app-footer">Harita altlığı © OpenStreetMap contributors · İklim verisi Open-Meteo (ERA5), CC BY 4.0 · Sonuçlar karar desteğidir, uygulama projesi değildir.</footer>
+  </div>;
 }

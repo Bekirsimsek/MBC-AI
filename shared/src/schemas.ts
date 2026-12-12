@@ -61,7 +61,14 @@ export const DESIGN_PARAM_DEFAULTS = {
   allow_vehicle_conversion: false,
   irrigation: 'unknown',
   light: 'unknown',
+  land_use: null,
+  tree_kind: null,
 } as const;
+
+/** Polygon (vacant lot) only: what the user wants the lot used for. null = not asked (corridor, old analyses). */
+export const LandUseSchema = z.enum(['trees', 'agriculture']);
+/** Only with land_use "trees": fruit-bearing or non-fruit (shade/ornamental) trees. */
+export const TreeKindSchema = z.enum(['fruit', 'non_fruit']);
 
 export const DesignParamsSchema = z.object({
   pedestrian_clear_m: z.number().positive().default(DESIGN_PARAM_DEFAULTS.pedestrian_clear_m),
@@ -70,6 +77,8 @@ export const DesignParamsSchema = z.object({
   allow_vehicle_conversion: z.boolean().default(DESIGN_PARAM_DEFAULTS.allow_vehicle_conversion),
   irrigation: IrrigationSchema.default(DESIGN_PARAM_DEFAULTS.irrigation),
   light: LightSchema.default(DESIGN_PARAM_DEFAULTS.light),
+  land_use: LandUseSchema.nullable().default(DESIGN_PARAM_DEFAULTS.land_use),
+  tree_kind: TreeKindSchema.nullable().default(DESIGN_PARAM_DEFAULTS.tree_kind),
 });
 
 // ---------- Measurements ----------
@@ -298,6 +307,8 @@ export type Polygon = z.infer<typeof PolygonSchema>;
 export type ExcludedInterval = z.infer<typeof ExcludedIntervalSchema>;
 export type SiteGeometry = z.infer<typeof SiteGeometrySchema>;
 export type DesignParams = z.infer<typeof DesignParamsSchema>;
+export type LandUse = z.infer<typeof LandUseSchema>;
+export type TreeKind = z.infer<typeof TreeKindSchema>;
 export type DesignParamsInput = z.input<typeof DesignParamsSchema>;
 export type MeasurementKey = z.infer<typeof MeasurementKeySchema>;
 export type Measurement = z.infer<typeof MeasurementSchema>;
