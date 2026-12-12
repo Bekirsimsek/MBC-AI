@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { MapContainer, Rectangle, TileLayer, Tooltip, useMap } from 'react-leaflet';
+import { LayersControl, MapContainer, Rectangle, TileLayer, Tooltip, useMap } from 'react-leaflet';
+import { useSatelliteLayer } from '../map/useSatelliteLayer';
 import L, { type LatLngLiteral, type Layer, type Map as LeafletMap } from 'leaflet';
 import '@geoman-io/leaflet-geoman-free';
 import '@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css';
 import 'leaflet/dist/leaflet.css';
 import type { LandScan, ScanBBox } from '@urban2053/shared';
-import { bboxFromBounds, CLASS_COLOR, CLASS_LABEL_TR } from './scanView';
+import { bboxFromBounds, clipToScanSize, CLASS_COLOR, CLASS_LABEL_TR } from './scanView';
 
 const DEFAULT_CENTER: LatLngLiteral = { lat: 39.9334, lng: 32.8597 };
 
@@ -52,22 +53,31 @@ function FitScan({ scan }: { scan: LandScan | null }) {
 export function ScanMap({ selection, onSelect, scan, selectedCell, onCellSelect, flyTo }: ScanMapProps) {
   const [map, setMap] = useState<LeafletMap | null>(null);
   const onReady = useRef((m: LeafletMap) => setMap(m)).current;
+  const satellite = useSatelliteLayer();
 
   function selectVisible() {
     if (!map) return;
-    onSelect(bboxFromBounds(map.getBounds()));
+    // A wide view is cut to the centred 2 km × 2 km square the scan accepts.
+    onSelect(clipToScanSize(bboxFromBounds(map.getBounds())));
   }
 
   return (
     <div className="scan-map-block">
       <div className="drawing-controls" role="toolbar" aria-label="Bölge seçme araçları">
         <button type="button" onClick={() => map?.pm.enableDraw('Rectangle')} disabled={!map}>Dikdörtgen çiz</button>
-        <button type="button" onClick={selectVisible} disabled={!map}>Ekrandaki alanı seç</button>
+        <button type="button" onClick={selectVisible} disabled={!map} title="Geniş görünümde ortadaki 2 km × 2 km seçilir">Ekrandaki alanı seç</button>
         <button type="button" onClick={() => { map?.pm.disableDraw(); onSelect(null); }} disabled={!selection}>Seçimi temizle</button>
       </div>
       <div className="map-wrapper scan-map-wrapper">
         <MapContainer center={DEFAULT_CENTER} zoom={14} scrollWheelZoom className="map-view scan-map">
-          <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="© OpenStreetMap contributors" />
+          <LayersControl position="topright">
+            <LayersControl.BaseLayer checked name="Harita">
+              <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="© OpenStreetMap contributors" />
+            </LayersControl.BaseLayer>
+            {satellite && <LayersControl.BaseLayer name="Uydu (Sentinel-2, 10 m)">
+              <TileLayer url={satellite.tileUrl} attribution={satellite.attribution} maxNativeZoom={satellite.maxNativeZoom} maxZoom={19} />
+            </LayersControl.BaseLayer>}
+          </LayersControl>
           <RectangleTool onSelect={onSelect} onReady={onReady} />
           <FlyTo target={flyTo} />
           <FitScan scan={scan} />

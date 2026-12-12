@@ -5,7 +5,8 @@ import { BASIS_TR, GOAL_TR, lotDesign, streetDesign } from '@urban2053/shared';
 export function StreetDesignTable({ analysis }: { analysis: Analysis }) {
   const lot = analysis.mode === 'polygon';
   const design = lot ? lotDesign(analysis) : streetDesign(analysis);
-  if (!design) return null;
+  // A lot with nothing to say (no photo, no climate signal) gets no empty card.
+  if (!design || (lot && design.rows.length === 0)) return null;
   const links = design.scenario?.valid ? design.scenario.evidence_links ?? [] : [];
   return <section className="result-card street-design" aria-labelledby="street-design-heading">
     <h3 id="street-design-heading">{lot ? 'Bu alana özel tasarım' : 'Bu sokağa özel tasarım'}</h3>

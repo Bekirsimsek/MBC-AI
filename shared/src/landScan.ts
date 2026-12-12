@@ -28,6 +28,8 @@ export const WATER_NEAR_M = 500;
 export const WATER_SEARCH_M = 1500;
 /** Prototype parameter: a land cover covering at least this share of a cell decides the cell. */
 export const MAJORITY_SHARE = 0.5;
+/** Prototype parameter: from this built-up share on, too little open ground is left for a field or a grove. */
+export const BUILT_LIMIT_SHARE = 0.3;
 /** Prototype parameter: grid cells along the region's longer side (100 cells fit one elevation request). */
 export const SCAN_GRID_LONG_SIDE = 10;
 export const SCAN_MIN_CELL_M = 50;
@@ -47,6 +49,7 @@ export const SCAN_PARAMETERS: ScanParameter[] = [
   { key: 'arid_aridity', value: ARID_ARIDITY, unit: 'P/PET', note_tr: 'Kuraklık indisi 0,20 altı kurak iklimdir; ağaçlar da düzenli sulama ister (UNEP-WCMC sınıfları).', url: ARIDITY_URL },
   { key: 'water_near', value: WATER_NEAR_M, unit: 'm', note_tr: 'Sulama suyuna "yakın" sayılan uzaklık. Prototip parametresi, mevzuat değildir.', url: null },
   { key: 'water_search', value: WATER_SEARCH_M, unit: 'm', note_tr: 'Bölgenin dışında su kaynağı aranan mesafe. Prototip parametresi.', url: null },
+  { key: 'built_limit_share', value: BUILT_LIMIT_SHARE, unit: 'pay', note_tr: 'Bir hücrenin bu kadarı yapılaşmışsa tarla veya koru için bütünlüklü açık alan kalmadığı varsayılır. Prototip parametresi.', url: null },
   { key: 'majority_share', value: MAJORITY_SHARE, unit: 'pay', note_tr: 'Bir hücrenin yarısı bina, su veya orman ise hücre ona göre sınıflanır. Prototip parametresi.', url: null },
 ];
 
@@ -286,6 +289,7 @@ export function classifyCell(c: CellInput): { class: ScanClass; existing: 'farml
   const existing = c.forest_share >= MAJORITY_SHARE ? 'forest' : c.farm_share >= MAJORITY_SHARE ? 'farmland' : null;
   if (c.water_share >= MAJORITY_SHARE) return { class: 'unsuitable', existing, reasons_tr: ['Hücrenin çoğu su yüzeyi (göl, gölet veya dere yatağı).'] };
   if (c.built_share >= MAJORITY_SHARE) return { class: 'unsuitable', existing, reasons_tr: ['Hücrenin çoğu yapılaşmış (bina, yerleşim, sanayi veya benzeri kullanım).'] };
+  if (c.built_share >= BUILT_LIMIT_SHARE) return { class: 'unsuitable', existing, reasons_tr: [`Hücrenin ${share10(c.built_share)} kadarı yapılaşmış; tarla veya koru için bütünlüklü açık alan kalmıyor. Aradaki boş parseller için Boş arazi yeşillendirme bölümünü kullanın.`] };
   if (existing === 'forest') return { class: 'unsuitable', existing, reasons_tr: ['Haritada zaten orman veya ağaçlık. Yeni dikim yeri değil; korunmalı.'] };
 
   const water = c.water_distance_m;

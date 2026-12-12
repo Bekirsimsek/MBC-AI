@@ -25,6 +25,16 @@ export function bboxFromBounds(b: { getSouth(): number; getWest(): number; getNo
   return box.north > box.south && box.east > box.west ? box : null;
 }
 
+/** The visible map shrunk to a centred square of at most `sideM` (default just under 2 km), so it can be scanned. */
+export function clipToScanSize(box: ScanBBox | null, sideM = 1990): ScanBBox | null {
+  if (!box) return null;
+  const lat = (box.south + box.north) / 2, lon = (box.west + box.east) / 2;
+  const halfLat = sideM / 2 / 111320;
+  const halfLon = sideM / 2 / (111320 * Math.cos((lat * Math.PI) / 180));
+  return { south: Math.max(box.south, lat - halfLat), north: Math.min(box.north, lat + halfLat),
+    west: Math.max(box.west, lon - halfLon), east: Math.min(box.east, lon + halfLon) };
+}
+
 /** Can this box be scanned? Plain Turkish text either way. */
 export function selectionStatus(bbox: ScanBBox | null): { ok: boolean; text: string } {
   if (!bbox) return { ok: false, text: 'Henüz bölge seçilmedi. "Dikdörtgen çiz" ile haritada taranacak yeri işaretleyin.' };

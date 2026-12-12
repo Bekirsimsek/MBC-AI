@@ -1,18 +1,20 @@
 import { useCallback, useState } from 'react';
 import type { LatLngLiteral } from 'leaflet';
-import type { LandScan, ScanBBox } from '@urban2053/shared';
+import type { LandScan, LandScanCell, ScanBBox } from '@urban2053/shared';
 import { geocode, requestLandScan, type GeocodeResult } from '../api';
 import { ScanMap } from './ScanMap';
 import { CLASS_COLOR, CLASS_LABEL_TR, DATA_STATUS_TR, SCAN_ORDER, cellFacts, firstInterestingCell, scanHeadline, selectionStatus } from './scanView';
 
 /** Result panel for a finished scan: legend with counts, the chosen cell's reasons, region notes and sources. */
-export function ScanResult({ scan, warnings, selected, onCellSelect }: { scan: LandScan; warnings: string[]; selected: { row: number; col: number } | null; onCellSelect: (cell: { row: number; col: number }) => void }) {
+export type InspectCell = (cell: LandScanCell) => void;
+
+export function ScanResult({ scan, warnings, selected, onCellSelect, onInspectCell }: { scan: LandScan; warnings: string[]; selected: { row: number; col: number } | null; onCellSelect: (cell: { row: number; col: number }) => void; onInspectCell?: InspectCell }) {
   const cell = scan.cells.find((c) => c.row === selected?.row && c.col === selected?.col) ?? null;
   const good = scan.cells.filter((c) => c.class !== 'unsuitable');
   return (
     <section className="scan-result" aria-labelledby="scan-result-heading">
       <div className="summary-card">
-        <div className="summary-head"><h2 id="scan-result-heading">Tarama sonucu</h2><span className="badge">Ön tarama, kesin tespit değil</span></div>
+        <div className="summary-head"><h2 id="scan-result-heading">Tarama sonucu</h2><span className="badge">Ön tarama, kesin tespit değil</span><button type="button" className="print-button" onClick={() => window.print()}>Yazdır / PDF kaydet</button></div>
         <p>{scanHeadline(scan)}</p>
         <ul className="plan-legend scan-legend" aria-label="Renklerin anlamı">
           {SCAN_ORDER.map((k) => <li key={k}><span className="swatch" style={{ background: CLASS_COLOR[k] }} aria-hidden="true" />{CLASS_LABEL_TR[k]}: <strong>{scan.counts[k]}</strong> parça</li>)}
@@ -25,6 +27,7 @@ export function ScanResult({ scan, warnings, selected, onCellSelect }: { scan: L
         <ul className="fact-chips">{cellFacts(cell).map((f) => <li key={f}>{f}</li>)}</ul>
         <h4>Neden?</h4>
         <ul className="scan-reasons">{cell.reasons_tr.map((r) => <li key={r}>{r}</li>)}</ul>
+        {onInspectCell && <div className="scan-inspect"><button type="button" className="btn btn-primary" onClick={() => onInspectCell(cell)}>Bu parçayı boş arazi olarak incele</button><p className="note">Parça Boş arazi yeşillendirme bölümüne çizilmiş olarak aktarılır; orada ağaç sayısı, plan, fotoğraf ve uydu kontrolü yapılır.</p></div>}
       </article>}
       {good.length > 0 && <details className="details-panel">
         <summary>Uygun parçaların listesi ({good.length})</summary>
@@ -49,7 +52,7 @@ export function ScanResult({ scan, warnings, selected, onCellSelect }: { scan: L
   );
 }
 
-export function LandScanView() {
+export function LandScanView({ onInspectCell }: { onInspectCell?: InspectCell } = {}) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<GeocodeResult[]>([]);
   const [searching, setSearching] = useState(false);
@@ -108,7 +111,7 @@ export function LandScanView() {
       {!scan && <div><button type="button" className="btn btn-primary" onClick={() => void run()} disabled={!status.ok || loading}>{loading ? 'Taranıyor…' : 'Bölgeyi tara'}</button></div>}
       {loading && <p role="status" className="loading-note">Harita, yükseklik ve iklim verisi alınıyor; harita sunucusu yoğunsa yedek sunucular denenir, bu bir dakikaya kadar sürebilir…</p>}
       {error && <p role="alert" className="error-banner">{error}</p>}
-      {scan && <ScanResult scan={scan} warnings={warnings} selected={selected} onCellSelect={setSelected} />}
+      {scan && <ScanResult scan={scan} warnings={warnings} selected={selected} onCellSelect={setSelected} onInspectCell={onInspectCell} />}
     </section>
   );
 }

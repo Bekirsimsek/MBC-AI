@@ -1,3 +1,4 @@
+import type { Polygon } from '@urban2053/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import lotFixture from '../../../shared/fixtures/lot.analysis.json' with { type: 'json' };
 import { AnalysisSchema, type Analysis } from '@urban2053/shared';
@@ -147,5 +148,18 @@ describe('sokak türü: konumdan tahmin, kullanıcı seçimi', () => {
     expect(wizardReducer(initialWizardState, { type: 'streetGuess', use: null, evidence: null }).streetUseSource).toBeNull();
     const guessed = wizardReducer(initialWizardState, { type: 'streetGuess', use: 'residential', evidence: 'e' });
     expect(wizardReducer(guessed, { type: 'location', location: { lat: 1, lng: 1 } }).streetUseSource).toBeNull();
+  });
+});
+
+describe('taramadan gelen parça', () => {
+  it('keeps the handed-over parcel until the user picks another place', async () => {
+    const { initialWizardState, wizardReducer } = await import('../wizardState');
+    const site: Polygon = { type: 'Polygon', coordinates: [[[32, 39], [32.001, 39], [32.001, 39.001], [32, 39.001], [32, 39]]] };
+    let s = wizardReducer(initialWizardState, { type: 'location', location: { lat: 39.0005, lng: 32.0005 } });
+    s = wizardReducer(s, { type: 'draftSite', site });
+    expect(s.draftSite).toEqual(site);
+    s = wizardReducer(s, { type: 'mode', mode: 'polygon' });
+    expect(s.draftSite).toEqual(site);
+    expect(wizardReducer(s, { type: 'location', location: { lat: 41, lng: 29 } }).draftSite).toBeNull();
   });
 });

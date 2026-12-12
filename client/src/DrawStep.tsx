@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { DESIGN_PARAM_DEFAULTS, assessSidewalk, regulationParams, type FieldMeasurement, type LineString, type GeometryMode, type StreetUse, type Measurement, type SiteGeometry } from '@urban2053/shared';
+import { DESIGN_PARAM_DEFAULTS, assessSidewalk, regulationParams, type FieldMeasurement, type LineString, type GeometryMode, type StreetUse, type Measurement, type SiteGeometry, type Polygon } from '@urban2053/shared';
 import type { LatLngLiteral } from 'leaflet';
 import { estimateStreetWidths, saveGeometry } from './api';
 import { formatMeasurement, MEASUREMENT_LABEL_TR, HOW_FOUND_TR } from './measurementFormat';
@@ -16,6 +16,8 @@ type DrawStepProps = {
   lockedMode?: boolean;
   /** Geometry already saved on the server; shown again when the user comes back to this step. */
   savedGeometry?: SiteGeometry | null;
+  /** A parcel handed over from the land scan: drawn on the map until the user saves a drawing. */
+  draftSite?: Polygon | null;
   /** Measurements saved on the server; field (tape) values among them are put back into the inputs. */
   savedMeasurements?: Measurement[];
   /** Street flow: the street's zoning use (guessed from the map or chosen), for the regulation panel. */
@@ -27,9 +29,10 @@ const parseNumberInput = (value: string): number => (value.trim() === '' ? Numbe
 const numberInputValue = (value: number): string | number => (Number.isFinite(value) ? value : '');
 const fmt = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
 
-export function DrawStep({ analysisId = null, initialMode = 'polygon', center = null, onSaved, onModeChange, lockedMode = false, savedGeometry = null, savedMeasurements = [], streetUse = 'residential' }: DrawStepProps) {
+export function DrawStep({ analysisId = null, initialMode = 'polygon', center = null, onSaved, onModeChange, lockedMode = false, savedGeometry = null, savedMeasurements = [], streetUse = 'residential', draftSite = null }: DrawStepProps) {
   const [mode, setMode] = useState<GeometryMode>(initialMode);
-  const [layers, setLayers] = useState<DrawnGeometry[]>(() => layersFromGeometry(initialMode, savedGeometry));
+  const [layers, setLayers] = useState<DrawnGeometry[]>(() => layersFromGeometry(initialMode,
+    savedGeometry ?? (draftSite && initialMode === 'polygon' ? { site: draftSite, sections: [], protected: [], excluded_intervals: [] } : null)));
   const [obstacles, setObstacles] = useState<ObstacleDraft[]>(() => obstaclesFromGeometry(savedGeometry));
   const [fieldMeasurements, setFieldMeasurements] = useState<FieldMeasurement[]>(() => fieldFromSaved(savedMeasurements));
   const [error, setError] = useState<string | null>(null);
@@ -135,6 +138,7 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
       {mode === 'polygon'
         ? <ol className="howto"><li>"Alanın sınırını çiz" düğmesine basın, alanın köşelerine sırayla tıklayın ve ilk noktaya tıklayarak kapatın.</li><li>Ağaç, yapı gibi dokunulmayacak bir yer varsa onu da çizin.</li><li>Alan küçükse önce haritayı "+" ile yakınlaştırın; köşeler birbirine çok yakın olunca çizim kapanmaz.</li><li>"Çizimi kaydet" düğmesine basın.</li></ol>
         : <ol className="howto"><li>"Sokak boyunca çizgi çiz" ile sokağın başından sonuna bir çizgi çizin, son noktaya iki kez tıklayın.</li><li>Yolun ve kaldırımın genişliği haritadan kendiliğinden bulunur. Doğrusunu biliyorsanız aşağıya yazın.</li><li>"Çizimi kaydet" düğmesine basın.</li></ol>}
+      {!savedGeometry && draftSite && <p role="note">Taramada seçtiğiniz parça haritaya çizildi. İsterseniz köşelerini düzeltin, sonra "Çizimi kaydet" düğmesine basın.</p>}
       {savedGeometry && <p role="note">Kaydedilmiş çizim haritada gösteriliyor. Değiştirirseniz yeniden kaydedin.</p>}
       <DrawingMap mode={mode} layers={layers} onLayersChange={setLayers} center={center} advanced={advanced} estimatedSection={lookup.status === 'done' ? lookup.value.road?.section ?? null : null} />
 
