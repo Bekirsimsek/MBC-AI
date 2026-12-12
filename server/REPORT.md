@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara · C10 · Yerel doğrulama ve dış servis kontrolleri
+- **Yapan:** P2 (Windows PowerShell, tarayıcı) + ChatGPT (rapor)
+- **PR / branch:** p2/c10-demo; doğrulanan kod 43a23ce.
+- **Ne yapıldı:** Demo kayıt/okuma, ağ hatalarında kısmi sonuç, zaman aşımı ve iklim önbelleği altyapısı yerelde doğrulandı. C6'nın gerçek Gemini HTTP create/photo/get testi de başarılıydı.
+- **Değişen dosyalar:** Bu commit yalnız server/REPORT.md ve server/TASKS.md.
+- **Testler:** 169/169 (shared 120, server 43, client 6), 7 server test dosyası, tüm workspace typecheck ve build başarılı; git status temiz. Altı C10 testi geçti (ağ hatası mock, gerçek shared motoru, kayıt/okuma, cache, timeout).
+- **Elle doğrulama:** GET /api/demo/ornek-arazi tarayıcıda is_demo:true örnek JSON döndürdü; ağ kapatma/yenileme adımından sonra aynı ekran görüldü (bağlantının gerçekten kesik olduğuna dair bağımsız ölçüm yok). Open-Meteo ERA5 2016–2025 test koordinatı 41,29 için geçerli özet döndürdü, cache klasöründe dosya oluştu ve tekrar istekte aynı özet geldi; fiziksel ağ durumu ayrıca kanıtlanmadı. Nominatim APP_CONTACT okundu, doğrudan HTTP 200, servis fonksiyonu İstanbul sonuçları verdi. İlk 3001 istekleri GEOCODE_UNAVAILABLE; 3002 İstanbul ve yeniden başlatılan 3001 Kadıköy araması (5 sonuç) başarılı. İlk hatanın kesin nedeni bilinmiyor; birden fazla sunucu/önbellek olasılığı var.
+- **Sözleşme etkisi:** Yeni gövdesiz POST /api/analyses/:id/demo/:name -> 201 Analysis (is_demo:true); P1/P3 onay ve docs/api.md örneği gerekli. S1/S2 değişmedi.
+- **Varsayımlar / bilinmeyenler:** Gerçek saha demoları ve seçilen gerçek konumların warm:demo işlemi henüz yapılmadı. Örnek arazi P3 fixture, canlı saha sonucu değil. Groq, uydu, katalogla gerçek Gemini önerileri ve arayüz E2E-3 doğrulanmadı.
+- **Açık işler:** 43a23ce testlerinden sonra main a8ee2ca oldu (C4 ve shared senaryo düzeltmesi); entegre sürümü yeniden test et. İnsan PR incelemesi, gerçek saha demo kayıtları, iklim önbelleği, fiziksel ağsız arayüz testi. C10 kutusu kabul koşulları bitene kadar açık.
+
 ### 12 Ara · C10 · Demo ve dayanıklılık ilk uygulaması (test bekliyor)
 - **Yapan:** P2 + ChatGPT
 - **PR / branch:** p2/c10-demo, b967215 tabanlı.

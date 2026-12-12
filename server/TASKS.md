@@ -32,7 +32,7 @@ Her görev tek bir branch ve tek bir PR'dır. Bitince kutuyu işaretle ve `REPOR
 
 ### [ ] C10 · Dayanıklılık ve demo modu
 
-- **Durum:** İlk uygulama p2/c10-demo üzerinde; yerel test ve gerçek E2E-3 bekliyor.
+- **Durum:** 43a23ce üzerinde 169/169 test (server 43), typecheck/build başarılı. Demo GET, gerçek Open-Meteo ve Nominatim başarılı; tekrar iklim isteği aynı sonucu verdi. Gerçek saha demo kayıtları, warm:demo, fiziksel ağsız arayüz E2E-3, güncel main ile entegrasyon ve ekip incelemesi bekleniyor.
 
 - **Faz / hedef:** F3–F4 · 23:30–10:00 — kontrol: G2, G3
 - **Bağımlılık:** C5, C6, C7
