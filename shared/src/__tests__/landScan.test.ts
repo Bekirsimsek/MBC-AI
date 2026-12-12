@@ -177,8 +177,26 @@ describe('scanLand', () => {
     expect(result.warnings).toHaveLength(2);
   });
 
-  it('fails without map data or with a bad region, never throws', () => {
+  it('without map data, still screens on slope and climate and says what is unknown', () => {
+    const result = scanLand({ bbox: BBOX, features: null, elevations: flat, climate: climate(0.4) });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.data_status.map).toBe(false);
+    expect(result.value.cells.every((c) => c.water_distance_m === null && c.built_share === 0 && c.existing === null)).toBe(true);
+    // Semi-arid and no known water: trees, never agriculture.
+    expect(result.value.counts).toEqual({ agriculture: 0, trees: 100, unsuitable: 0 });
+    expect(result.value.cells[0]!.reasons_tr.join(' ')).toContain('Harita verisi alınamadı');
+    expect(result.value.notes_tr[0]).toContain('yalnız eğim ve iklime dayanıyor');
+    expect(result.warnings[0]).toContain('Harita verisi alınamadı');
+    const humid = scanLand({ bbox: BBOX, features: null, elevations: flat, climate: climate(0.8) });
+    expect(humid.ok && humid.value.counts.agriculture).toBe(100);
+    const steep = classifyCell({ ...base, slope_pct: 20, map_missing: true });
+    expect(steep.class).toBe('trees');
+  });
+
+  it('fails without map and elevation data or with a bad region, never throws', () => {
     expect(scanLand({ bbox: BBOX, features: null, elevations: null, climate: null })).toMatchObject({ ok: false, errors: [{ code: 'MAP_DATA_UNAVAILABLE' }] });
+    expect(scanLand({ bbox: BBOX, features: null, elevations: Array.from({ length: 100 }, () => null), climate: null }).ok).toBe(false);
     expect(scanLand({ bbox: { ...BBOX, north: BBOX.south - 1 }, features, elevations: null, climate: null })).toMatchObject({ ok: false, errors: [{ code: 'INVALID_BBOX' }] });
   });
 

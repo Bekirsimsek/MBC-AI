@@ -69,6 +69,8 @@ describe('scan view helpers', () => {
     expect(firstInterestingCell(scan)!.class).toBe('agriculture');
     const none = { ...scan, counts: { agriculture: 0, trees: 0, unsuitable: 100 } };
     expect(scanHeadline(none)).toContain('bulunamadı');
+    const noMap = { ...scan, data_status: { ...scan.data_status, map: false } };
+    expect(scanHeadline(noMap)).toMatch(/^Harita verisi alınamadı; sonuç yalnız eğim ve iklime göre\./);
   });
 });
 

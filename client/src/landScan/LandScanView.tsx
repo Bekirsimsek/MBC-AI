@@ -106,7 +106,7 @@ export function LandScanView() {
       <ScanMap selection={selection} onSelect={onSelect} scan={scan} selectedCell={selected} onCellSelect={setSelected} flyTo={flyTo} />
       <p role="status" className={status.ok ? 'scan-status' : 'scan-status muted'}>{scan ? 'Tarama tamamlandı. Yeni bir bölge için dikdörtgeni yeniden çizin.' : status.text}</p>
       {!scan && <div><button type="button" className="btn btn-primary" onClick={() => void run()} disabled={!status.ok || loading}>{loading ? 'Taranıyor…' : 'Bölgeyi tara'}</button></div>}
-      {loading && <p role="status" className="loading-note">Harita, yükseklik ve iklim verisi alınıyor; bu 10–30 saniye sürebilir…</p>}
+      {loading && <p role="status" className="loading-note">Harita, yükseklik ve iklim verisi alınıyor; harita sunucusu yoğunsa yedek sunucular denenir, bu bir dakikaya kadar sürebilir…</p>}
       {error && <p role="alert" className="error-banner">{error}</p>}
       {scan && <ScanResult scan={scan} warnings={warnings} selected={selected} onCellSelect={setSelected} />}
     </section>
