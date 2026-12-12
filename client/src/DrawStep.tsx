@@ -4,7 +4,7 @@ import type { LatLngLiteral } from 'leaflet';
 import { saveGeometry } from './api';
 import { formatMeasurement, MEASUREMENT_LABEL_TR } from './measurementFormat';
 import { DrawingMap } from './map/DrawingMap';
-import { geometryForMode, layersFromGeometry, obstaclesFromGeometry, previewMeasurements, validObstacles, type DrawnGeometry, type ObstacleDraft } from './map/drawTools';
+import { fieldFromSaved, geometryForMode, layersFromGeometry, obstaclesFromGeometry, previewMeasurements, validObstacles, type DrawnGeometry, type ObstacleDraft } from './map/drawTools';
 
 type DrawStepProps = {
   analysisId?: string | null;
@@ -15,17 +15,19 @@ type DrawStepProps = {
   lockedMode?: boolean;
   /** Geometry already saved on the server; shown again when the user comes back to this step. */
   savedGeometry?: SiteGeometry | null;
+  /** Measurements saved on the server; field (tape) values among them are put back into the inputs. */
+  savedMeasurements?: Measurement[];
 };
 
 /** Empty input is NaN (unknown), never 0. */
 const parseNumberInput = (value: string): number => (value.trim() === '' ? Number.NaN : Number(value));
 const numberInputValue = (value: number): string | number => (Number.isFinite(value) ? value : '');
 
-export function DrawStep({ analysisId = null, initialMode = 'polygon', center = null, onSaved, onModeChange, lockedMode = false, savedGeometry = null }: DrawStepProps) {
+export function DrawStep({ analysisId = null, initialMode = 'polygon', center = null, onSaved, onModeChange, lockedMode = false, savedGeometry = null, savedMeasurements = [] }: DrawStepProps) {
   const [mode, setMode] = useState<GeometryMode>(initialMode);
   const [layers, setLayers] = useState<DrawnGeometry[]>(() => layersFromGeometry(initialMode, savedGeometry));
   const [obstacles, setObstacles] = useState<ObstacleDraft[]>(() => obstaclesFromGeometry(savedGeometry));
-  const [fieldMeasurements, setFieldMeasurements] = useState<FieldMeasurement[]>([]);
+  const [fieldMeasurements, setFieldMeasurements] = useState<FieldMeasurement[]>(() => fieldFromSaved(savedMeasurements));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -103,15 +105,15 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
         <button type="button" aria-pressed={mode === 'polygon'} onClick={() => changeMode('polygon')}>Çokgen</button>
       </div>}
       <p>Çizimleri düzenlemek veya silmek için harita araçlarını kullanın.</p>
-      {savedGeometry && <p role="note">Kaydedilmiş çizim haritada gösteriliyor. Değiştirirseniz yeniden kaydedin; saha ölçülerini yeniden girmeniz gerekir.</p>}
+      {savedGeometry && <p role="note">Kaydedilmiş çizim haritada gösteriliyor. Değiştirirseniz yeniden kaydedin.</p>}
       <DrawingMap mode={mode} layers={layers} onLayersChange={setLayers} center={center} />
 
       {mode === 'corridor' && (
         <div className="field-measurements">
           <h3>Saha ölçüleri</h3>
           <p>Şerit metreyle ölçtüyseniz girin; saha ölçüsü haritadaki enkesitten önceliklidir ve girildiğinde enkesit çizmek zorunlu değildir.</p>
-          <label>En dar kaldırım genişliği (m)<input type="number" min="0" step="0.1" onChange={(event) => updateFieldMeasurement('sidewalk_width_min', event.target.value)} /></label>
-          <label>En geniş kaldırım genişliği (m)<input type="number" min="0" step="0.1" onChange={(event) => updateFieldMeasurement('sidewalk_width_max', event.target.value)} /></label>
+          <label>En dar kaldırım genişliği (m)<input type="number" min="0" step="0.1" defaultValue={fieldMeasurements.find((f) => f.key === 'sidewalk_width_min')?.value ?? ''} onChange={(event) => updateFieldMeasurement('sidewalk_width_min', event.target.value)} /></label>
+          <label>En geniş kaldırım genişliği (m)<input type="number" min="0" step="0.1" defaultValue={fieldMeasurements.find((f) => f.key === 'sidewalk_width_max')?.value ?? ''} onChange={(event) => updateFieldMeasurement('sidewalk_width_max', event.target.value)} /></label>
           <h3>Engel aralıkları</h3>
           {obstacles.map((obstacle, index) => (
             <div className="obstacle-row" key={index}>

@@ -7,6 +7,7 @@ import {
   type FieldMeasurement,
   type GeometryMode,
   type LineString,
+  type Measurement,
   type Polygon,
   type SiteGeometry,
 } from '@urban2053/shared';
@@ -128,4 +129,13 @@ export function layersFromGeometry(mode: GeometryMode, geometry: SiteGeometry | 
 /** Saved obstacle intervals back into editable rows. */
 export function obstaclesFromGeometry(geometry: SiteGeometry | null | undefined): ObstacleDraft[] {
   return (geometry?.excluded_intervals ?? []).map((item) => ({ start_m: item.start_m, end_m: item.end_m, reason: item.reason }));
+}
+
+const FIELD_INPUT_KEYS = ['sidewalk_width_min', 'sidewalk_width_max'] as const;
+
+/** Tape values the server already stored (method "field"), so going back to the drawing step does not lose them. */
+export function fieldFromSaved(measurements: readonly Measurement[]): FieldMeasurement[] {
+  return measurements
+    .filter((m) => m.method === 'field' && m.value !== null && (FIELD_INPUT_KEYS as readonly string[]).includes(m.key))
+    .map((m) => ({ key: m.key, value: m.value as number, unit: m.unit, note: 'Kullanıcı saha ölçümü' }));
 }

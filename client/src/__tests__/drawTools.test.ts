@@ -80,3 +80,14 @@ describe('draw step helpers', () => {
     expect(formatMeasurement({ ...base, key: 'candidate_strip_width', value: null, unit: 'm' })).toBe('bilinmiyor');
   });
 });
+
+describe('restoring field values', () => {
+  it('puts tape-measured widths saved on the server back into the drawing step', async () => {
+    const { fieldFromSaved } = await import('../map/drawTools');
+    const saved = [
+      { key: 'sidewalk_width_min' as const, value: 2.6, unit: 'm' as const, method: 'field' as const, source: 's', uncertainty: null, conflict_with: [] },
+      { key: 'sidewalk_width_max' as const, value: 3.1, unit: 'm' as const, method: 'map' as const, source: 's', uncertainty: null, conflict_with: [] },
+    ];
+    expect(fieldFromSaved(saved)).toEqual([{ key: 'sidewalk_width_min', value: 2.6, unit: 'm', note: 'Kullanıcı saha ölçümü' }]);
+  });
+});
