@@ -26,6 +26,16 @@ import type {
 /** Highest priority first. */
 export const METHOD_PRIORITY: readonly MeasureMethod[] = ['field', 'map', 'photo_calibrated', 'ai_observation'];
 
+/**
+ * Prototype parameter (not regulation): a field AREA more than this factor away from the drawn area is rejected as a
+ * likely input error. Widths are exempt, because a drawn cross-section of a sidewalk is far less precise than a tape.
+ */
+export const GROSS_MISMATCH_RATIO = 2;
+
+/** Prototype plausibility thresholds for warnings only (never block): sidewalk width and pilot corridor length. */
+export const PLAUSIBLE_SIDEWALK_MAX_M = 20;
+export const PILOT_CORRIDOR_MAX_M = 2000;
+
 /** Relative difference above which two sources are reported as conflicting (docs/plan.md). */
 export const CONFLICT_THRESHOLD = 0.15;
 
@@ -39,6 +49,30 @@ export const MEASUREMENT_UNITS: Record<MeasurementKey, 'm' | 'm2'> = {
   sidewalk_width_max: 'm',
   candidate_strip_width: 'm',
 };
+
+/** Turkish labels for user-facing text (keys and methods are code identifiers, never shown raw). */
+export const MEASUREMENT_LABEL_TR: Record<MeasurementKey, string> = {
+  site_area: 'Saha alanı',
+  protected_area: 'Korunan alan',
+  candidate_area: 'Aday alan',
+  corridor_length: 'Koridor uzunluğu',
+  effective_length: 'Etkin uzunluk',
+  sidewalk_width_min: 'En dar kaldırım genişliği',
+  sidewalk_width_max: 'En geniş kaldırım genişliği',
+  candidate_strip_width: 'Aday şerit genişliği',
+};
+
+export const METHOD_LABEL_TR: Record<MeasureMethod, string> = {
+  field: 'saha ölçüsü',
+  map: 'harita çizimi',
+  photo_calibrated: 'kalibre fotoğraf',
+  ai_observation: 'AI gözlemi',
+};
+
+/** One-line Turkish description of a measurement conflict, e.g. for warnings and scenario conditions. */
+export function conflictTextTr(m: Measurement): string {
+  return `${MEASUREMENT_LABEL_TR[m.key]}: ${METHOD_LABEL_TR[m.method]} ile ${m.conflict_with.map((x) => METHOD_LABEL_TR[x]).join(', ')} %15'ten fazla farklı`;
+}
 
 const POLYGON_KEYS: readonly MeasurementKey[] = ['site_area', 'protected_area', 'candidate_area'];
 const CORRIDOR_KEYS: readonly MeasurementKey[] = [
@@ -120,14 +154,14 @@ function checkField(field: FieldMeasurement[], mode: GeometryMode): { errors: Er
   const allowed = mode === 'polygon' ? POLYGON_KEYS : CORRIDOR_KEYS;
   for (const f of field) {
     if (!(typeof f.value === 'number' && Number.isFinite(f.value) && f.value > 0)) {
-      errors.push({ code: 'FIELD_VALUE_INVALID', message_tr: `Saha ölçüsü "${f.key}" sıfırdan büyük bir sayı olmalı.` });
+      errors.push({ code: 'FIELD_VALUE_INVALID', message_tr: `Saha ölçüsü "${MEASUREMENT_LABEL_TR[f.key]}" sıfırdan büyük bir sayı olmalı.` });
     } else if (MEASUREMENT_UNITS[f.key] !== f.unit) {
       errors.push({
         code: 'FIELD_UNIT_MISMATCH',
-        message_tr: `Saha ölçüsü "${f.key}" için birim ${MEASUREMENT_UNITS[f.key]} olmalı (girilen: ${f.unit}).`,
+        message_tr: `Saha ölçüsü "${MEASUREMENT_LABEL_TR[f.key]}" için birim ${MEASUREMENT_UNITS[f.key]} olmalı (girilen: ${f.unit}).`,
       });
     } else if (!allowed.includes(f.key)) {
-      warnings.push(`Saha ölçüsü "${f.key}" bu modda kullanılmıyor ve yok sayıldı.`);
+      warnings.push(`Saha ölçüsü "${MEASUREMENT_LABEL_TR[f.key]}" bu modda kullanılmıyor ve yok sayıldı.`);
     }
   }
   return { errors, warnings };
@@ -152,6 +186,27 @@ function polygonMeasurements(geometry: SiteGeometry, field: FieldMeasurement[]):
   if (!site.ok) return site;
   const candidate = candidateAreaPolygon(geometry.site, geometry.protected);
   if (!candidate.ok) return candidate;
+
+  // A field area more than 2× off the drawn area is almost certainly a typo or the wrong site; refuse it instead of
+  // letting it drive the scenarios. Smaller differences follow the normal priority rule (field wins, conflict shown).
+  const mapArea: Partial<Record<MeasurementKey, number>> = {
+    site_area: candidate.value.site_area_m2,
+    protected_area: candidate.value.protected_area_m2,
+    candidate_area: candidate.value.site_area_m2 - candidate.value.protected_area_m2,
+  };
+  const gross = field.filter((f) => {
+    const drawn = mapArea[f.key];
+    return drawn !== undefined && drawn > 0 && (f.value / drawn > GROSS_MISMATCH_RATIO || drawn / f.value > GROSS_MISMATCH_RATIO);
+  });
+  if (gross.length > 0) {
+    return {
+      ok: false,
+      errors: gross.map((f) => ({
+        code: 'FIELD_GROSS_MISMATCH',
+        message_tr: `Saha ölçüsü "${MEASUREMENT_LABEL_TR[f.key]}" (${fmt(f.value)} m²) çizilen değerin (${fmt(mapArea[f.key]!)} m²) ${GROSS_MISMATCH_RATIO} katından fazla farklı; giriş hatası veya yanlış alan olabilir. Ölçüyü veya çizimi düzeltin.`,
+      })),
+    };
+  }
 
   const out: Measurement[] = [];
   const mapCandidate = (value: number, source = MAP_SOURCE): MeasurementCandidate => ({
@@ -237,6 +292,14 @@ function corridorMeasurements(
   };
   const widthMin = pushResolved(out, 'sidewalk_width_min', widthCandidates('sidewalk_width_min'))!;
   const widthMax = pushResolved(out, 'sidewalk_width_max', widthCandidates('sidewalk_width_max'))!;
+  if (widthMax.value !== null && widthMax.value > PLAUSIBLE_SIDEWALK_MAX_M) {
+    warnings.push(
+      `Kaldırım genişliği ${fmt(widthMax.value)} m görünüyor; enkesit çizgisinin yalnız kaldırımı, ona dik olarak kapsadığını kontrol edin (${PLAUSIBLE_SIDEWALK_MAX_M} m üstü olağandışı kabul edildi, prototip eşiği).`,
+    );
+  }
+  if (lengthValue > PILOT_CORRIDOR_MAX_M) {
+    warnings.push(`Koridor ${fmt(lengthValue)} m uzunluğunda; pilot ölçeğinin (${PILOT_CORRIDOR_MAX_M} m) üstünde. Tek bir kesit tüm koridoru temsil etmeyebilir.`);
+  }
   if (sectionWidths.length === 1 && fieldCandidates(field, 'sidewalk_width_min').length === 0) {
     warnings.push('Kaldırım genişliği tek noktada ölçüldü; değişken genişlik için en az 2 enkesit önerilir.');
   }
@@ -312,7 +375,7 @@ export function computeMeasurementsImpl(
   if (!result.ok) return result;
   const conflicts = result.value.measurements.filter((m) => m.conflict_with.length > 0);
   const conflictWarnings = conflicts.map(
-    (m) => `"${m.key}" için kaynaklar %15'ten fazla farklı (${m.method} ile ${m.conflict_with.join(', ')}); öncelikli değer kullanıldı, ortalama alınmadı.`,
+    (m) => `${conflictTextTr(m)}; öncelik kuralına göre ${METHOD_LABEL_TR[m.method]} kullanıldı, ortalama alınmadı. Ölçüyü veya çizimi kontrol edin.`,
   );
   return { ok: true, value: result.value, warnings: [...fieldCheck.warnings, ...result.warnings, ...conflictWarnings] };
 }
