@@ -8,7 +8,8 @@
     "start": "tsx src/index.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
-    "build": "tsc -p tsconfig.json"
+    "build": "tsc -p tsconfig.json",
+    "smoke:ai": "tsx src/services/ai/smoke.ts"
   },
   "dependencies": {
     "@urban2053/shared": "*",
