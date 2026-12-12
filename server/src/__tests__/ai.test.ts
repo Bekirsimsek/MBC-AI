@@ -23,6 +23,15 @@ describe('C6 photo AI', () => {
     expect((await validatedAnalyzer('mock', 'mock', generate).analyze(image, [])).status).toBe('failed');
     expect(generate).toHaveBeenCalledTimes(2);
   });
+  it('sends evidence-first instructions for visible damage, physical limits and both sides without changing the schema', async () => {
+    const generate = vi.fn(async (_image: unknown, _prompt: string) => mockOutput);
+    const result = await validatedAnalyzer('gemini', 'test', generate).analyze(image, []);
+    expect(result.status).toBe('ok');
+    const prompt = generate.mock.calls[0]![1];
+    for (const term of ['sol ve sağ', 'çatlak', 'çukur', 'bozuk bordür', 'istinat duvarı', 'havai hat', 'unknown seç', 'güvenilir referans', 'null yaz']) {
+      expect(prompt).toContain(term);
+    }
+  });
   it('returns a labelled mock and never claims actual observations', async () => {
     const result = PhotoAnalysisSchema.parse(await createPhotoAnalyzer({ AI_PROVIDER: 'mock' }).analyze(image, []));
     expect(result).toMatchObject({ status: 'ok', model: 'mock', area_type: { value: 'unknown' } });

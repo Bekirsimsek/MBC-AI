@@ -54,4 +54,5 @@ Her görev tek bir branch ve tek bir PR'dır. Bitince kutuyu işaretle ve `REPOR
 
 Geliştirme sırasında ortaya çıkan işler buraya eklenir (`- [ ] açıklama — neden`).
 
-- [x] Yol genişliği Overpass dayanıklılığı — `p2/fix-overpass-road-width` dalında 478/478 test, tip kontrolü ve derleme başarılı. İstanbul’da iki önbelleksiz canlı istek HTTP 200 döndü (13 Ara, REPORT.md).
+- [ ] Yol genişliği Overpass dayanıklılığı — `p2/fix-overpass-road-width`; Codex ortamında 478/478 test, typecheck ve build başarılı. Yerel canlı bağlantı HTTP 200, 1381 ms ile doğrulandı. Son entegrasyon testleri ve PR incelemesi bekleniyor.
+- [x] Görsel AI kanıta bağlı yorum iyileştirmesi — `p2/fix-ai-service-grounding`; 468/468 test, canlı Gemini fotoğraf ve uydu servisi testi başarılı. PR #18 main'e alındı. Uydu yorum doğruluğu sınırlı.

@@ -14,6 +14,20 @@ describe('street advice writer', () => {
     expect(advice).toEqual({ source: 'ai', model: 'g', comment_tr: good.comment, recommendations_tr: good.recommendations, fallback_reason_tr: null });
   });
 
+  it('passes unknown widths, unverified standards and photo uncertainties to the model', async () => {
+    const generate = vi.fn(async (_prompt: string, _facts: string) => good);
+    await validatedAdviceWriter('gemini', 'test', generate).write({
+      ...facts, street_use_verified: false,
+      sidewalk: { ...facts.sidewalk, sidewalk_min_m: null },
+      photo: { ...facts.photo, unknowns: ['Yer altı hatları bilinmiyor'] },
+    });
+    const [prompt, input] = generate.mock.calls[0]!;
+    expect(prompt).toContain('uygun veya uygunsuz olduğunu kesin söyleme');
+    expect(input).toContain('ölçüye dayalı uygunluk kararı verilemez');
+    expect(input).toContain('resmi ek ile karşılaştırılmamış');
+    expect(input).toContain('Yer altı hatları bilinmiyor');
+  });
+
   it('rejects an answer with a number, retries once, then falls back to the labelled rules', async () => {
     const generate = vi.fn().mockResolvedValueOnce({ ...good, comment: 'Kaldırım 2 m.' }).mockResolvedValueOnce(good);
     expect((await validatedAdviceWriter('groq', 'q', generate).write(facts)).source).toBe('ai');
