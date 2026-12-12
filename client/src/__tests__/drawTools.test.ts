@@ -20,6 +20,24 @@ describe('draw tools', () => {
     expect(result.error).toContain('en az 2 enkesit');
   });
 
+  it('a tape-measured narrowest width makes corridor cross-sections optional', () => {
+    const site = { id: 'site', role: 'corridor-site' as const, geometry: lineStringFromLatLngs([{ lat: 41, lng: 29 }, { lat: 41, lng: 29.0003 }]) };
+    const result = geometryForMode('corridor', [site], [], true);
+    expect(result.error).toBeNull();
+    expect(result.geometry?.sections).toEqual([]);
+    const preview = previewMeasurements('corridor', result.geometry, undefined, [{ key: 'sidewalk_width_min', value: 2.6, unit: 'm', note: null }]);
+    expect(preview?.ok).toBe(true);
+    if (preview?.ok) expect(preview.value.measurements.find((m) => m.key === 'candidate_strip_width')?.value).toBe(0.6);
+  });
+
+  it('refuses two centre lines instead of silently using the older one', () => {
+    const a = { id: 'a', role: 'corridor-site' as const, geometry: lineStringFromLatLngs([{ lat: 41, lng: 29 }, { lat: 41, lng: 29.001 }]) };
+    const b = { ...a, id: 'b' };
+    const result = geometryForMode('corridor', [a, b], [], true);
+    expect(result.geometry).toBeNull();
+    expect(result.error).toContain('Birden fazla merkez çizgisi');
+  });
+
   it('returns a Turkish error for a self-intersecting polygon', () => {
     const polygon = polygonFromLatLngs([[{ lat: 41, lng: 29 }, { lat: 41.001, lng: 29.001 }, { lat: 41, lng: 29.001 }, { lat: 41.001, lng: 29 }, { lat: 41, lng: 29 }]]);
     const result = geometryForMode('polygon', [{ id: 'site', role: 'polygon-site', geometry: polygon }], []);
@@ -60,5 +78,16 @@ describe('draw step helpers', () => {
     const base = { method: 'map' as const, source: 'test', uncertainty: null, conflict_with: [] };
     expect(formatMeasurement({ ...base, key: 'site_area', value: 20263.184, unit: 'm2' })).toBe('20.263,18 m²');
     expect(formatMeasurement({ ...base, key: 'candidate_strip_width', value: null, unit: 'm' })).toBe('bilinmiyor');
+  });
+});
+
+describe('restoring field values', () => {
+  it('puts tape-measured widths saved on the server back into the drawing step', async () => {
+    const { fieldFromSaved } = await import('../map/drawTools');
+    const saved = [
+      { key: 'sidewalk_width_min' as const, value: 2.6, unit: 'm' as const, method: 'field' as const, source: 's', uncertainty: null, conflict_with: [] },
+      { key: 'sidewalk_width_max' as const, value: 3.1, unit: 'm' as const, method: 'map' as const, source: 's', uncertainty: null, conflict_with: [] },
+    ];
+    expect(fieldFromSaved(saved)).toEqual([{ key: 'sidewalk_width_min', value: 2.6, unit: 'm', note: 'Kullanıcı saha ölçümü' }]);
   });
 });

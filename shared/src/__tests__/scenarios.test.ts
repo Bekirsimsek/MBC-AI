@@ -343,24 +343,34 @@ describe('end-to-end review fixes', () => {
     expect(eco.assumptions.join(' ')).toMatch(/Bitki: Doğrulanmış \(en az 0,4 m/);
   });
 
-  it('a field site area far above the drawn area is shown as a conflict and no scenario is valid', () => {
+  it('a field value that conflicts with the drawing is a Turkish condition, not a blocker (field wins by priority)', () => {
     const geometry = { site: rect(0, 0, 26, 20), sections: [], protected: [], excluded_intervals: [] };
-    const measured = computeMeasurements(geometry, 'polygon', params, [{ key: 'site_area', value: 5000, unit: 'm2', note: null }]);
+    const measured = computeMeasurements(geometry, 'polygon', params, [{ key: 'site_area', value: 700, unit: 'm2', note: null }]);
     if (!measured.ok) throw new Error('measurements failed');
     const site = measured.value.measurements.find((x) => x.key === 'site_area')!;
-    expect(site.value).toBe(5000);
+    expect(site.value).toBe(700);
     expect(site.conflict_with).toEqual(['map']);
+    expect(measured.warnings.join(' ')).toMatch(/Saha alanı: saha ölçüsü ile harita çizimi %15'ten fazla farklı/);
     for (const s of scenarios({ ...polygonInput(null), measurements: measured.value.measurements })) {
-      expect(s.valid).toBe(false);
-      const check = s.checks.find((c) => /çelişmez/.test(c.name))!;
-      expect(check.passed).toBe(false);
-      expect(check.detail).toMatch(/site_area \(field ↔ map\)/);
-      expect(check.detail).toMatch(/Otomatik seçim yapılmadı/);
+      expect(s.valid).toBe(true);
+      expect(s.checks.some((c) => /çelişmez/.test(c.name))).toBe(false);
+      expect(s.conditions.join(' ')).toMatch(/Ölçüm çelişkisi — Saha alanı: saha ölçüsü ile harita çizimi/);
+      expect(s.conditions.join(' ')).not.toMatch(/site_area|field|\bmap\b/);
     }
   });
 
-  it('agreeing sources pass the conflict check', () => {
-    for (const s of scenarios(polygonInput(520))) expect(s.checks.find((c) => /çelişmez/.test(c.name))!.passed).toBe(true);
+  it('a field area more than 2× the drawing is refused as a likely input error (Turkish message)', () => {
+    const geometry = { site: rect(0, 0, 26, 20), sections: [], protected: [], excluded_intervals: [] };
+    const r = computeMeasurements(geometry, 'polygon', params, [{ key: 'site_area', value: 5000, unit: 'm2', note: null }]);
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.errors[0]!.code).toBe('FIELD_GROSS_MISMATCH');
+      expect(r.errors[0]!.message_tr).toMatch(/Saha alanı.*2 katından fazla farklı/);
+    }
+  });
+
+  it('agreeing sources add no conflict condition', () => {
+    for (const s of scenarios(polygonInput(520))) expect(s.conditions.join(' ')).not.toMatch(/Ölçüm çelişkisi/);
   });
 
   it('shade site: every plant excluded → no planting area, share redistributed, honest condition text', () => {
@@ -374,9 +384,46 @@ describe('end-to-end review fixes', () => {
       expect(s.metrics.candidate_used_m2).toBe(520);
       expect(s.assumptions.join(' ')).toMatch(/tüm bitkiler elendi; bitkili alan 0'a çekildi/);
       expect(s.conditions.join(' ')).not.toMatch(/katalog tamamlanınca/);
+      // No wet-tolerant plant is left either, so the rain garden is dropped too.
+      expect(s.allocations.find((a) => a.intervention_id === 'rain_garden')!.area_m2).toBe(0);
     }
-    // Balanced 40/25/20/15 without the green slot → 25/20/15 of 520 = 217 / 173 / 130 (rounding to the largest).
-    expect(areas(byGoal(list, 'balanced'))).toEqual([0, 217, 173, 130]);
+    // Balanced 40/25/20/15 without green and rain garden → 25/20 of 520 = 289 / 231.
+    expect(areas(byGoal(list, 'balanced'))).toEqual([0, 289, 231, 0]);
+  });
+
+  it('rain garden needs a non-excluded wet-tolerant plant (water_need high); otherwise its share is redistributed', () => {
+    const records = [plant({ id: 'dry', water_need: 'low' }), plant({ id: 'wet', water_need: 'high' })];
+    const dry = climate({ aridity_index: 0.3 });
+    const noIrrigation = filterPlants(records, dry, { mode: 'polygon', candidate_strip_width_m: null, irrigation: 'no', light: 'unknown' });
+    expect(noIrrigation.find((p) => p.id === 'wet')!.fit).toBe('excluded');
+    const blocked = byGoal(scenarios(polygonInput(520, { plant_candidates: noIrrigation })), 'balanced');
+    expect(blocked.allocations.find((a) => a.intervention_id === 'rain_garden')!.area_m2).toBe(0);
+    expect(blocked.allocations.find((a) => a.intervention_id === 'planting')!.area_m2).toBeGreaterThan(0);
+    expect(blocked.assumptions.join(' ')).toMatch(/Islak zemine dayanıklı/);
+    expect(blocked.metrics.candidate_used_m2).toBe(520);
+    const irrigated = filterPlants(records, dry, { mode: 'polygon', candidate_strip_width_m: null, irrigation: 'yes', light: 'unknown' });
+    const kept = byGoal(scenarios(polygonInput(520, { plant_candidates: irrigated })), 'balanced');
+    expect(kept.allocations.find((a) => a.intervention_id === 'rain_garden')!.area_m2).toBe(78);
+  });
+
+  it('null catalog minimum area uses the labelled prototype minimum: no tiny slices on a small lot', () => {
+    const list = scenarios(polygonInput(30));
+    for (const s of list) {
+      for (const a of s.allocations) expect(a.area_m2 === 0 || (a.area_m2 ?? 0) >= 5).toBe(true);
+      expect(s.metrics.candidate_used_m2).toBe(30);
+      expect(s.assumptions.join(' ')).toMatch(/prototip parametresi olarak 5 m² kullanıldı/);
+    }
+    // Social 25/35/35/5: the 1.5 m² rain garden slice drops and is redistributed.
+    expect(byGoal(list, 'social').allocations.find((a) => a.intervention_id === 'rain_garden')!.area_m2).toBe(0);
+  });
+
+  it('user-facing check texts use Turkish intervention names, never raw ids', () => {
+    const interventions = [
+      { id: 'planting', category: 'planted' as const, name_tr: 'Bitkilendirme', min_area_m2: 500 },
+    ].map((x) => intervention(x));
+    const s = byGoal(scenarios(polygonInput(520, { interventions })), 'balanced');
+    const text = [...s.checks.map((c) => c.detail), ...s.invalid_reasons, ...s.assumptions].join(' ');
+    expect(text).not.toMatch(/\b(planting|permeable_paving|rain_garden|seating)\b/);
   });
 
   it('missing catalog keeps the template and says the catalog was not loaded', () => {

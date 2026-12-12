@@ -253,3 +253,26 @@ describe('fixtures agree with the engine', () => {
     }
   });
 });
+
+describe('plausibility warnings (prototype thresholds, never blocking)', () => {
+  const p = DesignParamsSchema.parse({});
+  it('warns about an implausibly wide sidewalk and a corridor beyond pilot scale', () => {
+    const geometry = { site: line([0, 0], [2500, 0]), sections: [line([10, 0], [10, 60]), line([20, 0], [20, 60])], protected: [], excluded_intervals: [] };
+    const r = computeMeasurements(geometry, 'corridor', p, []);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.warnings.join(' ')).toMatch(/Kaldırım genişliği 60 m görünüyor/);
+      expect(r.warnings.join(' ')).toMatch(/pilot ölçeğinin \(2000 m\) üstünde/);
+    }
+  });
+  it('conflict warnings use Turkish labels, not raw keys', () => {
+    const geometry = { site: line([0, 0], [20, 0]), sections: [line([5, 0], [5, 2.6]), line([15, 0], [15, 2.6])], protected: [], excluded_intervals: [] };
+    const r = computeMeasurements(geometry, 'corridor', p, [{ key: 'sidewalk_width_min', value: 3.4, unit: 'm', note: null }]);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      const text = r.warnings.join(' ');
+      expect(text).toMatch(/En dar kaldırım genişliği: saha ölçüsü ile harita çizimi %15'ten fazla farklı; öncelik kuralına göre saha ölçüsü kullanıldı/);
+      expect(text).not.toMatch(/sidewalk_width_min|\(field|\bmap\b/);
+    }
+  });
+});

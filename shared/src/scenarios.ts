@@ -5,6 +5,7 @@
  * Template shares, widths and score weights are prototype design parameters, not regulation.
  */
 import { freeSegments, plantingCount } from './geometry.js';
+import { conflictTextTr, METHOD_LABEL_TR } from './measurements.js';
 import type { Result } from './result.js';
 import type {
   Allocation,
@@ -71,6 +72,17 @@ function findIntervention(interventions: Intervention[], id: string): Interventi
   return interventions.find((i) => i.id === id);
 }
 
+/** Turkish name for user-facing text; falls back to the slot label, never to a raw id when avoidable. */
+function nameOf(input: ScenarioInput, id: string): string {
+  return findIntervention(input.interventions, id)?.name_tr ?? POLYGON_SLOTS.find((s) => s.intervention_id === id)?.label_tr ?? id;
+}
+
+/**
+ * Prototype parameter (not regulation, not a sourced value): minimum area for a polygon intervention whose catalog
+ * min_area_m2 is null, so a lot never gets e.g. a 1 m² rain garden. TODO(kaynak): replace with sourced minimums.
+ */
+export const PROTOTYPE_MIN_AREA_M2 = 5;
+
 /** Categories an allocation counts towards: catalog counts_as (plus its own category) or the slot's default. */
 function categoriesOf(interventions: Intervention[], id: string, fallback: readonly InterventionCategory[]): InterventionCategory[] {
   const record = findIntervention(interventions, id);
@@ -121,6 +133,9 @@ function conditionsFor(interventions: Intervention[], ids: string[], input: Scen
     out.push('Yağmur bahçesi: drenaj ve zemin geçirgenliği saha kontrolüyle doğrulanmalı.');
     if (!input.climate || input.climate.annual_precip_mm === null) out.push('Yağış verisi yok; yağmur bahçesi koşullu.');
   }
+  for (const m of input.measurements.filter((x) => x.conflict_with.length > 0)) {
+    out.push(`Ölçüm çelişkisi — ${conflictTextTr(m)}; öncelik kuralına göre ${METHOD_LABEL_TR[m.method]} kullanıldı. Senaryo bu değere dayanır; ölçüyü veya çizimi sahada kontrol edin.`);
+  }
   const plantable = input.plant_candidates.filter((p) => p.fit !== 'excluded');
   if (ids.some((id) => id === 'planting' || id === 'tree_planting') && plantable.every((p) => p.fit !== 'suitable')) {
     out.push(
@@ -132,6 +147,15 @@ function conditionsFor(interventions: Intervention[], ids: string[], input: Scen
     );
   }
   return [...new Set(out)];
+}
+
+/**
+ * A rain garden is a planted basin that is wet after rain: it needs at least one non-excluded plant that tolerates wet
+ * soil (catalog water_need "high", mapped from "Medium to wet / Wet / moisture loving"). With no plant list at all the
+ * rule is not applied (the conditions already say plant choice is unverified).
+ */
+function rainGardenBlocked(input: ScenarioInput): boolean {
+  return input.plant_candidates.length > 0 && !input.plant_candidates.some((p) => p.fit !== 'excluded' && p.water_need === 'high');
 }
 
 /** True when a catalog was given and every plant in it was excluded for this site. */
@@ -157,18 +181,8 @@ function commonChecks(
   const blocked = usages.filter((u) => takesSomething(u.allocation) && permissionBlocked(input, u.allocation.intervention_id));
   const areaIds = usages.filter((u) => (u.allocation.area_m2 ?? 0) > 0).map((u) => u.allocation.intervention_id);
   const repeated = [...new Set(areaIds.filter((id, i) => areaIds.indexOf(id) !== i))];
-  const conflicts = input.measurements.filter((m) => m.conflict_with.length > 0);
   return [
     { name: 'Aday alan var', passed: candidateM2 > 0, detail: `Aday alan ${fmt(candidateM2)} m².` },
-    {
-      name: 'Ölçüm kaynakları çelişmez',
-      passed: conflicts.length === 0,
-      detail:
-        conflicts.length === 0
-          ? 'Ölçüm kaynakları arasında %15 üzeri fark yok.'
-          : `Kaynaklar %15'ten fazla ayrışıyor: ${conflicts.map((m) => `${m.key} (${m.method} ↔ ${m.conflict_with.join(', ')})`).join('; ')}. ` +
-            'Otomatik seçim yapılmadı; ölçüyü düzeltin veya çizimi güncelleyin.',
-    },
     {
       name: 'Toplam alan aday alanı aşmaz',
       passed: allocated <= candidateM2 + AREA_TOLERANCE_M2,
@@ -177,7 +191,7 @@ function commonChecks(
     {
       name: 'İzin gerektiren müdahale yalnız izinle',
       passed: blocked.length === 0,
-      detail: blocked.length === 0 ? 'İzin gerektiren müdahale yok veya izin verildi.' : `İzinsiz: ${blocked.map((u) => u.allocation.intervention_id).join(', ')}.`,
+      detail: blocked.length === 0 ? 'İzin gerektiren müdahale yok veya izin verildi.' : `İzinsiz: ${blocked.map((u) => nameOf(input, u.allocation.intervention_id)).join(', ')}.`,
     },
     {
       name: 'Alan iki kez sayılmaz',
@@ -185,7 +199,7 @@ function commonChecks(
       detail:
         repeated.length === 0
           ? 'Her müdahaleye ayrı alan ayrıldı; ortak kullanım yalnız metriklerde (counts_as) gösterilir.'
-          : `Aynı müdahaleye birden fazla alan ayrıldı: ${repeated.join(', ')}.`,
+          : `Aynı müdahaleye birden fazla alan ayrıldı: ${repeated.map((id) => nameOf(input, id)).join(', ')}.`,
     },
   ];
 }
@@ -271,10 +285,16 @@ function polygonScenario(goal: Goal, input: ScenarioInput): Scenario {
   else if (candidate <= 0) reasons.push('Korunan alan sahanın tamamını kaplıyor; geçerli çözüm yok.');
 
   const noPlantFits = allPlantsExcluded(input);
+  const noRainPlant = rainGardenBlocked(input);
   const shares = POLYGON_SLOTS.map((s, i) =>
-    permissionBlocked(input, s.intervention_id) || (noPlantFits && s.intervention_id === 'planting') ? 0 : POLYGON_TEMPLATES[goal][i]!,
+    permissionBlocked(input, s.intervention_id) ||
+    (noPlantFits && s.intervention_id === 'planting') ||
+    (noRainPlant && s.intervention_id === 'rain_garden')
+      ? 0
+      : POLYGON_TEMPLATES[goal][i]!,
   );
-  const mins = POLYGON_SLOTS.map((s) => findIntervention(input.interventions, s.intervention_id)?.min_area_m2 ?? null);
+  const catalogMins = POLYGON_SLOTS.map((s) => findIntervention(input.interventions, s.intervention_id)?.min_area_m2 ?? null);
+  const mins = catalogMins.map((m) => m ?? PROTOTYPE_MIN_AREA_M2);
   const areas = areaM2 > 0 ? allocateShares(areaM2, shares, mins) : POLYGON_SLOTS.map(() => 0);
 
   const usages: Usage[] = POLYGON_SLOTS.map((s, i) => ({
@@ -292,13 +312,25 @@ function polygonScenario(goal: Goal, input: ScenarioInput): Scenario {
   if (noPlantFits) {
     assumptions.push("Bu koşullarda katalogdaki tüm bitkiler elendi; bitkili alan 0'a çekildi ve payı diğerlerine oransal dağıtıldı.");
   }
-  const droppedOther = dropped.filter((s) => !(noPlantFits && s.intervention_id === 'planting'));
+  if (noRainPlant) {
+    assumptions.push(
+      "Islak zemine dayanıklı (katalogda su ihtiyacı yüksek) uygun bitki kalmadığı için yağmur bahçesi 0'a çekildi; payı diğerlerine oransal dağıtıldı.",
+    );
+  }
+  const droppedOther = dropped.filter(
+    (s) => !(noPlantFits && s.intervention_id === 'planting') && !(noRainPlant && s.intervention_id === 'rain_garden'),
+  );
   if (droppedOther.length > 0) {
     assumptions.push(
       `${droppedOther.map((s) => s.label_tr).join(', ')} minimum alanın altında kaldığı veya izin gerektirdiği için 0'a çekildi; payı diğerlerine oransal dağıtıldı.`,
     );
   }
-  if (mins.some((m) => m === null)) assumptions.push('Bazı müdahalelerin minimum alanı katalogda yok; minimum alan kontrolü onlar için yapılamadı.');
+  const prototypeMins = POLYGON_SLOTS.filter((_, i) => catalogMins[i] === null);
+  if (prototypeMins.length > 0) {
+    assumptions.push(
+      `${prototypeMins.map((s) => s.label_tr).join(', ')} için katalogda kaynaklı en az alan yok; prototip parametresi olarak ${fmt(PROTOTYPE_MIN_AREA_M2)} m² kullanıldı (mevzuat veya kaynaklı değer değildir).`,
+    );
+  }
 
   const extraChecks: Check[] = [
     {
@@ -314,8 +346,8 @@ function polygonScenario(goal: Goal, input: ScenarioInput): Scenario {
       passed: minCheckFailures.length === 0,
       detail:
         minCheckFailures.length === 0
-          ? 'Minimum alan koşulu sağlandı (katalogda minimumu olan müdahaleler için).'
-          : `Minimumun altında: ${minCheckFailures.map((u) => u.allocation.intervention_id).join(', ')}.`,
+          ? 'Minimum alan koşulu sağlandı (katalog değeri veya prototip parametresi).'
+          : `Minimumun altında: ${minCheckFailures.map((u) => nameOf(input, u.allocation.intervention_id)).join(', ')}.`,
     },
   ];
   if (areaM2 > 0 && areas.every((a) => a === 0)) reasons.push('Aday alan hiçbir müdahalenin minimum alanını karşılamıyor.');
@@ -460,7 +492,7 @@ function corridorScenario(goal: Goal, input: ScenarioInput): Scenario {
     {
       name: 'Müdahaleler minimum genişliği sağlar',
       passed: widthFailures.length === 0,
-      detail: widthFailures.length === 0 ? 'Katalogda minimum genişliği olan müdahaleler şeride sığıyor.' : `Sığmayan: ${widthFailures.map((u) => u.allocation.intervention_id).join(', ')}.`,
+      detail: widthFailures.length === 0 ? 'Katalogda minimum genişliği olan müdahaleler şeride sığıyor.' : `Sığmayan: ${widthFailures.map((u) => nameOf(input, u.allocation.intervention_id)).join(', ')}.`,
     },
   );
   if (strip > 0 && usages.length === 0) reasons.push('Kalan şeride sığan, kaynakla doğrulanmış müdahale yok.');

@@ -44,6 +44,7 @@ export function PreferencesStep({ goal, params, onGoalChange, onParamsChange, on
     {errors.buffer_m && <p role="alert">{errors.buffer_m}</p>}
     <label htmlFor="irrigation">Sulama</label><select id="irrigation" value={params.irrigation} onChange={(event) => set('irrigation', event.target.value as DesignParams['irrigation'])}><option value="unknown">Bilinmiyor</option><option value="yes">Var</option><option value="no">Yok</option></select>
     <label htmlFor="light">Işık</label><select id="light" value={params.light} onChange={(event) => set('light', event.target.value as DesignParams['light'])}><option value="unknown">Bilinmiyor</option><option value="sun">Güneş</option><option value="part">Yarı gölge</option><option value="shade">Gölge</option></select>
-    <label><input type="checkbox" checked={params.allow_vehicle_conversion} onChange={(event) => set('allow_vehicle_conversion', event.target.checked)} /> Araç alanının dönüşümüne izin ver</label>
+    <label><input type="checkbox" checked={params.allow_vehicle_conversion} disabled aria-describedby="vehicle-note" onChange={(event) => set('allow_vehicle_conversion', event.target.checked)} /> Araç alanının dönüşümüne izin ver</label>
+    <p id="vehicle-note" className="prototype-note">Katalogda araç alanı dönüşümü gerektiren bir müdahale henüz yok; bu seçenek şu an sonucu değiştirmez.</p>
   </section>;
 }

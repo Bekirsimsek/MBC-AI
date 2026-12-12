@@ -21,6 +21,13 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 18:15 · Düzeltme · Simülasyon bulguları (çizim ve sihirbaz)
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** claude/project-thread-e4cd7j
+- **Ne yapıldı:** En dar kaldırım genişliği saha ölçüsü olarak girilince koridor enkesitleri isteğe bağlı. Çizim adımı ölçüm uyarılarını (çelişki dahil) önizlemede ve kayıttan sonra gösterir. İki merkez çizgisi veya saha sınırı varsa sessizce eskisini kullanmak yerine Türkçe hata verir. Konum adımına dönüp konum ve mod değişmeden İleri'ye basmak analizi korur. Sonuçta senaryo adları Türkçe; engel kutularında anahtar çakışması giderildi; araç alanı seçeneği katalogda karşılığı olmadığı için açıklamayla devre dışı.
+- **Değişen dosyalar:** `client/src/App.tsx`, `DrawStep.tsx`, `PhotoStep.tsx`, `PreferencesStep.tsx`, `wizardState.ts`, `map/drawTools.ts`, testler.
+- **Testler:** 4 yeni test; client 35/35.
+- **Elle doğrulama:** `npm run dev` + mock AI ile koridor (saha ölçüsü + enkesit) ve çokgen akışı tarayıcıda.
 ### 12 Ara 17:45 · C8 · İnceleme düzeltmeleri
 - **Yapan:** Claude Code (entegrasyon incelemesi, Bekir'in isteğiyle)
 - **PR / branch:** — / p1/c8-sihirbaz

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import lotFixture from '../../../shared/fixtures/lot.analysis.json' with { type: 'json' };
 import { AnalysisSchema, type Analysis } from '@urban2053/shared';
-import { initialWizardState, resultSummary, wizardReducer } from '../wizardState';
+import { canReuseAnalysis, initialWizardState, resultSummary, wizardReducer } from '../wizardState';
 import { photoTypeError, resizeImageForUpload } from '../lib/imageResize';
 import { widthError } from '../PreferencesStep';
 import { layersFromGeometry, obstaclesFromGeometry } from '../map/drawTools';
@@ -89,5 +89,18 @@ describe('going back to the drawing step', () => {
     expect(layersFromGeometry('polygon', null)).toEqual([]);
     expect(obstaclesFromGeometry({ ...lot.geometry!, excluded_intervals: [{ start_m: 1, end_m: 2, reason: 'ağaç' }] }))
       .toEqual([{ start_m: 1, end_m: 2, reason: 'ağaç' }]);
+  });
+});
+
+describe('returning to the location step', () => {
+  const analysis = AnalysisSchema.parse(lotFixture);
+  const location = { lat: analysis.location.lat, lng: analysis.location.lon };
+  it('keeps the analysis when location and mode are unchanged', () => {
+    expect(canReuseAnalysis({ analysis, location, mode: analysis.mode })).toBe(true);
+  });
+  it('starts a new analysis when the location or mode changed', () => {
+    expect(canReuseAnalysis({ analysis, location: { ...location, lat: location.lat + 0.001 }, mode: analysis.mode })).toBe(false);
+    expect(canReuseAnalysis({ analysis, location, mode: analysis.mode === 'polygon' ? 'corridor' : 'polygon' })).toBe(false);
+    expect(canReuseAnalysis({ analysis: null, location, mode: analysis.mode })).toBe(false);
   });
 });

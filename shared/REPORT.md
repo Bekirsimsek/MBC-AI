@@ -21,6 +21,14 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 18:15 · C7 düzeltme · Senaryo simülasyonu bulguları
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** claude/project-thread-e4cd7j
+- **Ne yapıldı:** Ölçüm çelişkisi artık senaryoyu geçersiz yapmıyor: ölçüm önceliğine göre saha ölçüsü kullanılır, her senaryoya Türkçe "Ölçüm çelişkisi" koşulu yazılır (16:55 kaydındaki (b) maddesinin yerine geçer). Saha **alanı** çizimin 2 katından fazla farklıysa ölçüm aşamasında giriş hatası olarak reddedilir (`GROSS_MISMATCH_RATIO`, prototip parametresi; genişlikler muaf). Çokgen yağmur bahçesi, elenmemiş ve ıslak zemine dayanıklı (su ihtiyacı yüksek) bitki yoksa 0'a çekilir. Katalogda `min_area_m2` null ise `PROTOTYPE_MIN_AREA_M2 = 5` m² kullanılır ve varsayımlarda "prototip parametresi" olarak yazılır (TODO(kaynak)). Kullanıcı metinleri ham kimlik yerine Türkçe ölçüm, yöntem ve müdahale adı kullanır. 20 m üstü kaldırım ve 2 km üstü koridor için uyarı (engellemez).
+- **Değişen dosyalar:** `shared/src/scenarios.ts`, `shared/src/measurements.ts`, testler.
+- **Testler:** 6 yeni test; shared 132/132.
+- **Sözleşme etkisi:** yok (imza ve şema aynı; yalnız davranış ve metin).
+- **Varsayımlar / bilinmeyenler:** 5 m², 2 kat, 20 m ve 2 km kaynaklı değil, prototip eşikleridir.
 ### 12 Ara 16:55 · C7 düzeltme · Uçtan uca incelemede bulunan senaryo hataları
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** PR açılmadı / p3/fix-senaryo

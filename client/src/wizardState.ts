@@ -66,3 +66,9 @@ export function resultSummary(analysis: Analysis | null) {
         : 'Geçerli senaryo üretilemedi. Nedenler aşağıda.',
   };
 }
+
+/** True when the location step can continue with the existing analysis: same mode and same picked location. */
+export function canReuseAnalysis(state: Pick<WizardState, 'analysis' | 'location' | 'mode'>): boolean {
+  return Boolean(state.analysis && state.location && state.analysis.mode === state.mode &&
+    state.analysis.location.lat === state.location.lat && state.analysis.location.lon === state.location.lng);
+}
