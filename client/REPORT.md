@@ -21,6 +21,28 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 18:35 · C9 · Sonuç ekranı: main ile birleştirme ve düzeltmeler
+- **Yapan:** Claude Code (Bekir'in isteğiyle)
+- **PR / branch:** — / claude/project-thread-e4cd7j (p1/c9-sonuc + origin/main)
+- **Ne yapıldı:** C9 branch'i PR #2 öncesi main'den açıldığı için main ile birleştirildi; çakışan 8 client dosyasında main'in (PR #2 düzeltmeli) sürümü korundu. Koridor kesiti ölçekli SVG'ye çevrildi ve aday şerit artık kaldırımın içinden çiziliyor (yaya + tampon + şerit = en dar kaldırım); kaldırım bilinmiyorsa "0 m" yerine "kesit çizilemedi" yazıyor. Ölçüm tablosu shared'daki Türkçe etiketleri ve m² birimini kullanıyor; senaryolar yan yana m² tablosu (müdahale alanları + göstergeler + skor) ve kontrol kartlarıyla gösteriliyor; alan dağılımı her senaryo için önce/sonra çubuğu çiziyor; bitki grubu önerileri (hariç tutulanlar ayrı) eklendi; iklim yoksa kaynaklar paneli Open-Meteo'yu kaynak göstermiyor; mobilde yatay taşma giderildi.
+- **Değişen dosyalar:** `client/src/ResultsStep.tsx`, `client/src/results/*` (yeni `PlantList.tsx`), `client/src/App.tsx`, `client/src/styles.css`, `client/src/__tests__/results.test.tsx`
+- **Testler:** results testleri 2 → 12; client 48/48, shared 132/132, server 90/90; typecheck ve build geçti.
+- **Elle doğrulama:** Mock modda tarayıcıda koridor (saha genişliği 2,6 m) ve çokgen akışları 1280 px ve 390 px genişlikte yürütüldü: 3/3 geçerli senaryo, sayfa hatası yok, yatay taşma yok.
+- **Sözleşme etkisi:** yok
+- **Varsayımlar / bilinmeyenler:** Kesitte bina ve yol ölçeksizdir; yaya ve tampon genişlikleri prototip parametresidir.
+- **Açık işler / riskler:** Canlı iklim verisiyle iklim kartı tarayıcıda denenmedi (bu ortamda Open-Meteo erişilemiyor).
+
+### 12 Ara 18:05 · C9 · Sonuç ekranı
+- **Yapan:** Codex
+- **PR / branch:** — / p1/c9-sonuc
+- **Ne yapıldı:** Ölçüm tablosu, iklim kartı, senaryo karşılaştırması, koridor kesiti, çokgen alan dağılımı ve kaynaklar/saha notları bileşenleri eklendi. Null sayısal değerler hiçbir yerde 0’a çevrilmeden “Bilinmiyor” gösteriliyor; durumlar yalnız renkle değil metin ve erişilebilir rollerle de belirtiliyor.
+- **Değişen dosyalar:** `client/src/ResultsStep.tsx`, `client/src/results/*`, `client/src/App.tsx`, `client/src/styles.css`, `client/src/__tests__/results.test.tsx`
+- **Testler:** İki fixture ile sonuç render testleri eklendi; tüm repo testleri 204/204 (shared 126, server 45, client 33), typecheck ve production build geçti.
+- **Elle doğrulama:** Sonuç bileşenleri server-side render ile sokak ve boş arazi fixture’larında kontrol edildi.
+- **Sözleşme etkisi:** yok
+- **Varsayımlar / bilinmeyenler:** Kesit ve dağılım grafiklerinin prototip şeması olduğu arayüzde açıkça belirtiliyor; gerçek yerleşim projesi değildir.
+- **Açık işler / riskler:** Bundle boyutu Geoman/Turf nedeniyle 500 kB uyarısı veriyor; işlevsel hata değil.
+
 ### 12 Ara 18:15 · Düzeltme · Simülasyon bulguları (çizim ve sihirbaz)
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** claude/project-thread-e4cd7j

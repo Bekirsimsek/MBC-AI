@@ -1,0 +1,114 @@
+import { renderToString } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import streetFixture from '../../../shared/fixtures/street.analysis.json' with { type: 'json' };
+import lotFixture from '../../../shared/fixtures/lot.analysis.json' with { type: 'json' };
+import plantsCatalog from '../../../server/data/catalog/plants.json' with { type: 'json' };
+import { AnalysisSchema, type Analysis, type PlantRecord } from '@urban2053/shared';
+import { ResultsStep } from '../ResultsStep';
+import { displayValue, interventionLabel } from '../results/format';
+
+const street = () => AnalysisSchema.parse(structuredClone(streetFixture)) as Analysis;
+const lot = () => AnalysisSchema.parse(structuredClone(lotFixture)) as Analysis;
+const render = (analysis: Analysis) => renderToString(<ResultsStep analysis={analysis} />).replaceAll("<!-- -->", "");
+const records = (Array.isArray(plantsCatalog) ? plantsCatalog : (plantsCatalog as { plants: PlantRecord[] }).plants) as PlantRecord[];
+
+describe('C9 sonuç ekranı', () => {
+  it('renders the corridor fixture with measurements, climate and cross-section', () => {
+    const html = render(street());
+    expect(html).toContain('Ölçümler');
+    expect(html).toContain('Koridor kesiti');
+    expect(html).toContain('Open-Meteo / ERA5');
+  });
+
+  it('renders the lot fixture with a side-by-side table and before/after allocation bars', () => {
+    const html = render(lot());
+    expect(html).toContain('Senaryo karşılaştırması');
+    expect(html).toContain('Senaryoların yan yana alan karşılaştırması');
+    expect(html).toContain('Alan dağılımı');
+    expect(html).toContain('Dağılım şemasıdır, yerleşim değildir');
+    expect(html).toContain('Önce');
+    expect(html).toContain('Sonra · Dengeli');
+    expect(html).toContain('Sonra · Ekolojik');
+    expect(html).toContain('Geçerli');
+  });
+
+  it('shows Turkish labels, never raw method, unit or intervention ids', () => {
+    const html = render(lot());
+    expect(html).toContain('harita çizimi');
+    expect(html).toContain('600 m²');
+    expect(html).toContain('Bitkilendirme');
+    expect(html).toContain('Geçirgen zemin kaplaması');
+    expect(html).not.toMatch(/>map</);
+    expect(html).not.toMatch(/\d m2\b/);
+    expect(html).not.toContain('planting:');
+  });
+
+  it('shows scenario metrics, including the pedestrian share', () => {
+    const html = render(lot());
+    expect(html).toContain('Yaya alanı');
+    expect(html).toContain('Kullanılan aday alan');
+    expect(html).toContain('Skor (0–1)');
+  });
+
+  it('draws the corridor strip inside the sidewalk, not next to it', () => {
+    const html = render(street());
+    // 2.6 m sidewalk = 1.8 m pedestrian + 0.2 m buffer + 0.6 m strip
+    expect(html).toContain('Önce: kaldırım 2,6 m. Sonra: yaya 1,8 m, tampon 0,2 m, aday şerit 0,6 m.');
+  });
+
+  it('writes "bilinmiyor" instead of drawing a 0 m sidewalk', () => {
+    const analysis = street();
+    analysis.measurements = analysis.measurements.map((item) => (item.key === 'sidewalk_width_min' ? { ...item, value: null } : item));
+    const html = render(analysis);
+    expect(html).toContain('En dar kaldırım genişliği bilinmiyor; kesit çizilemedi');
+    expect(html).not.toContain('0 m.');
+  });
+
+  it('says there is no strip when the candidate strip is 0', () => {
+    const analysis = street();
+    analysis.measurements = analysis.measurements.map((item) => (item.key === 'candidate_strip_width' ? { ...item, value: 0 } : item));
+    expect(render(analysis)).toContain('Aday şerit yok');
+  });
+
+  it('lists plant groups and keeps excluded ones apart, with unknown counts as text', () => {
+    const analysis = lot();
+    analysis.plant_candidates = [
+      { ...records[0]!, fit: 'excluded', reasons: ['Şerit dar.'], count: null },
+      { ...records[1]!, fit: 'conditional', reasons: ['İklim verisi yok.'], count: null },
+    ];
+    const html = render(analysis);
+    expect(html).toContain('Bitki grubu önerileri');
+    expect(html).toContain(records[1]!.name_tr);
+    expect(html).toContain('Hariç tutulan bitki grupları (1)');
+    expect(html).toContain('Adet: bilinmiyor');
+  });
+
+  it('does not cite Open-Meteo when climate is missing', () => {
+    const analysis = lot();
+    analysis.climate = null;
+    const html = render(analysis);
+    expect(html).toContain('İklim verisi alınamadı; iklim kaynağı kullanılmadı.');
+    expect(html).not.toContain('Open-Meteo');
+  });
+
+  it('shows invalid scenarios with their reason as text, not only colour', () => {
+    const analysis = lot();
+    analysis.scenarios[1] = { ...analysis.scenarios[1]!, valid: false, invalid_reasons: ['Aday alan yok.'] };
+    const html = render(analysis);
+    expect(html).toContain('Geçersiz');
+    expect(html).toContain('Neden: Aday alan yok.');
+    expect(html).toContain('Sonra · Ekolojik (geçersiz)');
+  });
+});
+
+describe('results format helpers', () => {
+  it('formats null as Bilinmiyor and numbers in Turkish', () => {
+    expect(displayValue(null, 'm')).toBe('Bilinmiyor');
+    expect(displayValue(Number.NaN)).toBe('Bilinmiyor');
+    expect(displayValue(5396.16, 'm²')).toBe('5.396,16 m²');
+  });
+  it('falls back to the id for unknown interventions', () => {
+    expect(interventionLabel('seating')).toBe('Oturma alanı');
+    expect(interventionLabel('new_thing')).toBe('new_thing');
+  });
+});
