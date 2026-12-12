@@ -54,4 +54,5 @@ Her görev tek bir branch ve tek bir PR'dır. Bitince kutuyu işaretle ve `REPOR
 
 Geliştirme sırasında ortaya çıkan işler buraya eklenir (`- [ ] açıklama — neden`).
 
+- [ ] Yol genişliği Overpass dayanıklılığı — `p2/fix-overpass-road-width`; kod ve ağsız testler hazır, yerel ve canlı doğrulama bekleniyor.
 - [ ] Görsel AI kanıta bağlı yorum iyileştirmesi — `p2/fix-ai-service-grounding`; kod ve mock testler hazır, yerel test/gerçek Gemini ve ekip incelemesi bekleniyor.

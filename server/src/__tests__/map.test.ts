@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Position } from '@urban2053/shared';
 import { createApp } from '../app.js';
-import { buildingQuery, createBuildingSource, parseStreetMapData, type StreetMapData } from '../services/overpass.js';
+import { buildingQuery, createBuildingSource, DEFAULT_OVERPASS_URL, parseStreetMapData, type StreetMapData } from '../services/overpass.js';
 
 const LAT = 41, LON = 29, M_LAT = 1 / 111320, M_LON = 1 / (111320 * Math.cos((LAT * Math.PI) / 180));
 const P = (x: number, y: number): Position => [LON + x * M_LON, LAT + y * M_LAT];
@@ -22,9 +22,15 @@ const overpassAnswer = { elements: [
 describe('Overpass street map data', () => {
   it('asks for buildings near the whole line and the street itself in one query', () => {
     const q = buildingQuery(street);
-    expect(q).toContain('way["building"](around:45,41.000000,29.000000,');
-    expect(q).toContain('way["highway"](around:8,');
-    expect(q).toContain('out tags geom;');
+    const bounds = /way\["building"\]\(([^)]+)\)/.exec(q)![1]!.split(',').map(Number);
+    expect(bounds).toHaveLength(4);
+    // Compare to a 45 m buffer with sub-metre tolerance: shared bbox uses a different earth-radius approximation.
+    expect(bounds[0]).toBeCloseTo(LAT - 45 * M_LAT, 5);
+    expect(bounds[1]).toBeCloseTo(LON - 45 * M_LON, 5);
+    expect(bounds[2]).toBeCloseTo(LAT + 45 * M_LAT, 5);
+    expect(bounds[3]).toBeCloseTo(LON + 105 * M_LON, 5);
+    expect(q).toContain('way["highway"](around:8,41.000000,29.000000,');
+    expect(q).toContain('out tags geom qt;');
   });
 
   it('keeps building rings and street ways, and drops other elements', () => {
@@ -46,6 +52,72 @@ describe('Overpass street map data', () => {
     expect((init.headers as Record<string, string>)['User-Agent']).toBe('URBAN2053/0.1 (https://example.test/contact)');
     const failing = createBuildingSource('c', 'https://overpass.test/api', (async () => new Response('busy', { status: 429 })) as unknown as typeof fetch, await mkdtemp(join(tmpdir(), 'overpass-')));
     expect(await failing(street)).toBeNull();
+  });
+
+  it('falls back once on an overloaded endpoint, with an Accept header and a shared cache', async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response('busy', { status: 406 }))
+      .mockResolvedValueOnce(Response.json(overpassAnswer));
+    const logs: string[] = [];
+    const source = createBuildingSource('contact', 'https://primary.test/api', fetcher, await mkdtemp(join(tmpdir(), 'overpass-')), 25_000,
+      { fallbackUrls: ['https://mirror.test/api'], log: m => logs.push(m) });
+    expect((await source(street))?.highways).toHaveLength(1);
+    expect((await source(street))?.buildings).toHaveLength(8);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher.mock.calls.map(c => c[0])).toEqual(['https://primary.test/api', 'https://mirror.test/api']);
+    expect(fetcher.mock.calls[0]![1]?.headers).toMatchObject({ Accept: 'application/json', Referer: 'contact' });
+    expect(logs.join(' ')).toContain('HTTP 406');
+  });
+
+  it('rejects partial and malformed responses and does not cache failures', async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ elements: overpassAnswer.elements, remark: 'runtime error: Query timed out' }))
+      .mockResolvedValueOnce(Response.json({ nope: true }))
+      .mockResolvedValueOnce(Response.json(overpassAnswer));
+    const logs: string[] = [];
+    const source = createBuildingSource('contact', 'https://primary.test/api', fetcher, await mkdtemp(join(tmpdir(), 'overpass-')), 25_000,
+      { fallbackUrls: ['https://mirror.test/api'], log: m => logs.push(m) });
+    expect(await source(street)).toBeNull();
+    expect(logs.filter(m => m.includes('incomplete'))).toHaveLength(2);
+    expect((await source(street))?.buildings).toHaveLength(8);
+    expect(fetcher).toHaveBeenCalledTimes(3);
+  });
+
+  it('accepts a valid empty answer without trying a mirror or inventing widths', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => Response.json({ elements: [] }));
+    const source = createBuildingSource('contact', 'https://primary.test/api', fetcher, await mkdtemp(join(tmpdir(), 'overpass-')), 25_000,
+      { fallbackUrls: ['https://mirror.test/api'], log: () => {} });
+    expect(await source(street)).toEqual({ buildings: [], highways: [] });
+    expect(await source(street)).toEqual({ buildings: [], highways: [] });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not send custom endpoint requests to an unconfigured mirror', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => new Response('busy', { status: 503 }));
+    const source = createBuildingSource('contact', 'https://custom.test/api', fetcher, await mkdtemp(join(tmpdir(), 'overpass-')), 25_000, { log: () => {} });
+    expect(await source(street)).toBeNull();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the canonical public endpoint first, then the original public endpoint on timeout', async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockRejectedValueOnce(new DOMException('timed out', 'TimeoutError'))
+      .mockResolvedValueOnce(Response.json(overpassAnswer));
+    const logs: string[] = [];
+    const source = createBuildingSource('contact', DEFAULT_OVERPASS_URL, fetcher, await mkdtemp(join(tmpdir(), 'overpass-')), 45_000, { log: m => logs.push(m) });
+    expect((await source(street))?.buildings).toHaveLength(8);
+    expect(fetcher.mock.calls.map(c => c[0])).toEqual(['https://overpass.private.coffee/api/interpreter', DEFAULT_OVERPASS_URL]);
+    expect(new URLSearchParams(String(fetcher.mock.calls[0]![1]?.body)).get('data')).toContain('[timeout:20]');
+    expect(logs.some(m => m.includes('TimeoutError'))).toBe(true);
+    expect(logs.some(m => m.includes('OK') && m.includes('8 buildings'))).toBe(true);
+  });
+
+  it('does not retry an invalid query on another provider', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => new Response('bad query', { status: 400 }));
+    const source = createBuildingSource('contact', 'https://primary.test/api', fetcher, await mkdtemp(join(tmpdir(), 'overpass-')), 25_000,
+      { fallbackUrls: ['https://mirror.test/api'], log: () => {} });
+    expect(await source(street)).toBeNull();
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 });
 
