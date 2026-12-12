@@ -21,6 +21,16 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara · Ek iş · Yol genişliği Overpass dayanıklılığı
+- **Yapan:** P2 (+ ChatGPT)
+- **Branch:** p2/fix-overpass-road-width
+- **Ne yapıldı:** Varsayılan Overpass sunucusu başarısız olduğunda mevcut arazi taramasının kullandığı tek yedek sunucu denenir. İstekler sıralı, en fazla iki deneme ve varsayılan 25 saniye ağ bütçesi; Accept başlığı ve güvenli hata kategorisi logları eklendi. Eksik/bozuk JSON yanıtı önbelleğe yazılmaz; geçerli boş yanıt hata sayılmaz. Özel OVERPASS_URL için otomatik yedek yok. Eski önbellek sürümü değiştirildi.
+- **Değişen dosyalar:** src/services/overpass.ts, src/__tests__/map.test.ts, REPORT.md, TASKS.md.
+- **Testler:** Beş yeni ağsız test yazıldı (yedek, kısmi/bozuk yanıt, boş yanıt, özel URL, geçersiz sorgu); yerel test/typecheck/build henüz çalıştırılmadı.
+- **Sözleşme etkisi:** yok; mevcut endpoint ve yanıt korunur.
+- **Canlı teşhis / ikinci commit:** İlk sürüm yerelde 470/470 test, typecheck ve build geçti. İki interpreter isteği timeout; ana /status 200, eski kumi /status 500. Sağlayıcının güncel adresi (https://overpass.private.coffee/api/interpreter) varsayılan ilk deneme, overpass-api.de yedek yapıldı; özel URL davranışı aynı. Bina adayları için shared expandBBox ile 45 m genişletilmiş bbox ve qt sıralaması kullanılıyor (https://wiki.openstreetmap.org/wiki/Overpass_API/Overpass_QL); yolun 8 m around filtresi korunuyor. 45 sn toplam ağ bütçesi, her denemenin başlangıç ve başarı logu, v3 önbellek ve bir yeni mock timeout testi eklendi. Bu ikinci commit için testler ve canlı bağlantı henüz doğrulanmadı; dış servisin gerçek timeout nedeni kesin değil.
+- **Açık işler / riskler:** Canlı Overpass erişimi ve gerçek OSM genişlik verisi doğrulanmalı. Ağ erişimi başarılı olsa bile eksik bina/etiketlerden genişlik üretilemez. PR #18 henüz birleşmedi; rapor/görev kayıtlarında entegrasyon sırasında çakışma olabilir.
+
 ### 13 Ara · Ek iş · Görsel AI kanıta bağlı yorum iyileştirmesi
 - **Yapan:** P2 (+ ChatGPT)
 - **Branch:** p2/fix-ai-service-grounding
