@@ -1,3 +1,4 @@
+import { TreeFacts } from './TreeFacts';
 import type { Analysis, PlantCandidate } from '@urban2053/shared';
 import { plantFacts, plantWarning } from './plain';
 
@@ -7,6 +8,7 @@ function PlantItem({ plant, analysis }: { plant: PlantCandidate; analysis: Pick<
     <span className="tree-name">{plant.name_tr}</span>
     {plant.fit === 'suitable' && <span className="status-badge fit-suitable">Bu iklime uygun</span>}
     <ul className="fact-chips">{plantFacts(plant).map((fact) => <li key={fact}>{fact}</li>)}</ul>
+    <TreeFacts plant={plant} />
     {warning && <small className="plant-warning"><span aria-hidden="true">⚠ </span>{warning}</small>}
     {plant.allergen_note && <small className="plant-note">{plant.allergen_note}</small>}
   </li>;

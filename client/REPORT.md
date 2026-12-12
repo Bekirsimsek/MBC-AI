@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 21:44 · Sonuç · Ağaç kartlarında dikim bilgileri
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** #11 / claude/project-thread-80djbf
+- **Ne yapıldı:** Sokak ve boş arazi ağaç kartlarına dikim aralığı, dikimdeki fidan boyu ve yıllık boy uzaması eklendi; her değerde kaynak bağlantısı var, kaynağı olmayan "Kaynak bulunamadı" diye yazıyor.
+- **Değişen dosyalar:** client/src/results/TreeFacts.tsx, PlantList.tsx, LandUsePlan.tsx, styles.css, results.test.tsx
+- **Testler:** results.test.tsx (+2); client 83/83
+- **Elle doğrulama:** Playwright ekran görüntüsü
+- **Sözleşme etkisi:** yok
+- **Varsayımlar / bilinmeyenler:** —
+- **Açık işler / riskler:** —
+
 ### 12 Ara 21:37 · Sonuç · Tasarım kararları bölümü
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** #10 / claude/project-thread-80djbf

@@ -180,6 +180,10 @@ export const PlantRecordSchema = z.object({
   edible: YesNoUnknownSchema.default('unknown'), // gives an edible crop (fruit, nut, vegetable); "yes" needs a source
   greenhouse: YesNoUnknownSchema.default('unknown'), // named as a greenhouse crop by a source; "yes" needs a source
   allergen_note: z.string().nullable(), // health note: allergy or toxicity, sourced
+  // Trees: height of the sapling at planting, metres (nursery stock standard), sourced; null when no source.
+  planting_height_m: z.object({ min: z.number().positive(), max: z.number().positive() }).nullable().default(null),
+  // Trees: height growth class from a source that defines it in m/year (see TREE_GROWTH_PER_YEAR_M); null when no source.
+  growth_rate: LowMediumHighSchema.nullable().default(null),
   sources: z.array(CatalogSourceSchema),
 });
 

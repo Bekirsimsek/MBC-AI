@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 21:44 · Katalog · Ağaç dikim bilgileri
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** #11 / claude/project-thread-80djbf
+- **Ne yapıldı:** Ağaç kayıtlarına kaynaklı `planting_height_m` (standart sokak fidanı boyu, Oakland sokak ağacı şartnamesi: 15 galon, 8–10 ft) ve `growth_rate` (USU TreeBrowser) eklendi. `treeFacts` dikim aralığı, fidan boyu ve yıllık boy uzamasını (USU tanımı: orta = yılda 12–24 inç, ilk 10 yıl ortalaması) kaynak bağlantısıyla verir; kaynağı olmayan değer boş kalır.
+- **Değişen dosyalar:** shared/src/treeFacts.ts, schemas.ts, index.ts, server/data/catalog/plants.json, testler
+- **Testler:** treeFacts.test.ts (2), catalog.test.ts kaynak kontrolü genişletildi; shared 184/184
+- **Elle doğrulama:** Playwright sonuç ekranı
+- **Sözleşme etkisi:** S1'e geriye uyumlu iki alan (varsayılan null)
+- **Varsayımlar / bilinmeyenler:** Yıllık büyüme yalnız USU'da bulunan türler için (ova akçaağacı, gümüşi ıhlamur, kiraz). Erguvan, çitlembik, doğu çınarı, ceviz için kaynak bulunamadı: `TODO(kaynak)`. Meyve ağaçlarının fidan boyu için kaynak yok. Kaynaklar ABD standartları; Türkiye belediye şartnamesi bulunamadı. NC State bazı türlerde farklı büyüme sınıfı veriyor (ör. ova akçaağacı "yavaş").
+- **Açık işler / riskler:** Türk fidan standardı (TS) bulunursa değerler onunla değiştirilmeli.
+
 ### 12 Ara 21:37 · Sonuç · Tasarım kararları
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** #10 / claude/project-thread-80djbf
