@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Position } from '@urban2053/shared';
 import { createApp } from '../app.js';
-import { buildingQuery, createBuildingSource, parseStreetMapData, type StreetMapData } from '../services/overpass.js';
+import { buildingQuery, createBuildingSource, DEFAULT_OVERPASS_URL, parseStreetMapData, type StreetMapData } from '../services/overpass.js';
 
 const LAT = 41, LON = 29, M_LAT = 1 / 111320, M_LON = 1 / (111320 * Math.cos((LAT * Math.PI) / 180));
 const P = (x: number, y: number): Position => [LON + x * M_LON, LAT + y * M_LAT];
@@ -22,9 +22,14 @@ const overpassAnswer = { elements: [
 describe('Overpass street map data', () => {
   it('asks for buildings near the whole line and the street itself in one query', () => {
     const q = buildingQuery(street);
-    expect(q).toContain('way["building"](around:45,41.000000,29.000000,');
-    expect(q).toContain('way["highway"](around:8,');
-    expect(q).toContain('out tags geom;');
+    const bounds = /way\["building"\]\(([^)]+)\)/.exec(q)![1]!.split(',').map(Number);
+    expect(bounds).toHaveLength(4);
+    expect(bounds[0]).toBeCloseTo(LAT - 45 * M_LAT, 6);
+    expect(bounds[1]).toBeCloseTo(LON - 45 * M_LON, 6);
+    expect(bounds[2]).toBeCloseTo(LAT + 45 * M_LAT, 6);
+    expect(bounds[3]).toBeCloseTo(LON + 105 * M_LON, 6);
+    expect(q).toContain('way["highway"](around:8,41.000000,29.000000,');
+    expect(q).toContain('out tags geom qt;');
   });
 
   it('keeps building rings and street ways, and drops other elements', () => {
@@ -91,6 +96,19 @@ describe('Overpass street map data', () => {
     const source = createBuildingSource('contact', 'https://custom.test/api', fetcher, await mkdtemp(join(tmpdir(), 'overpass-')), 25_000, { log: () => {} });
     expect(await source(street)).toBeNull();
     expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the canonical public endpoint first, then the original public endpoint on timeout', async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockRejectedValueOnce(new DOMException('timed out', 'TimeoutError'))
+      .mockResolvedValueOnce(Response.json(overpassAnswer));
+    const logs: string[] = [];
+    const source = createBuildingSource('contact', DEFAULT_OVERPASS_URL, fetcher, await mkdtemp(join(tmpdir(), 'overpass-')), 45_000, { log: m => logs.push(m) });
+    expect((await source(street))?.buildings).toHaveLength(8);
+    expect(fetcher.mock.calls.map(c => c[0])).toEqual(['https://overpass.private.coffee/api/interpreter', DEFAULT_OVERPASS_URL]);
+    expect(new URLSearchParams(String(fetcher.mock.calls[0]![1]?.body)).get('data')).toContain('[timeout:20]');
+    expect(logs.some(m => m.includes('TimeoutError'))).toBe(true);
+    expect(logs.some(m => m.includes('OK') && m.includes('8 buildings'))).toBe(true);
   });
 
   it('does not retry an invalid query on another provider', async () => {

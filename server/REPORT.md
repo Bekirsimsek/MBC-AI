@@ -28,6 +28,7 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 - **Değişen dosyalar:** src/services/overpass.ts, src/__tests__/map.test.ts, REPORT.md, TASKS.md.
 - **Testler:** Beş yeni ağsız test yazıldı (yedek, kısmi/bozuk yanıt, boş yanıt, özel URL, geçersiz sorgu); yerel test/typecheck/build henüz çalıştırılmadı.
 - **Sözleşme etkisi:** yok; mevcut endpoint ve yanıt korunur.
+- **Canlı teşhis / ikinci commit:** İlk sürüm yerelde 470/470 test, typecheck ve build geçti. İki interpreter isteği timeout; ana /status 200, eski kumi /status 500. Sağlayıcının güncel adresi (https://overpass.private.coffee/api/interpreter) varsayılan ilk deneme, overpass-api.de yedek yapıldı; özel URL davranışı aynı. Bina adayları için shared expandBBox ile 45 m genişletilmiş bbox ve qt sıralaması kullanılıyor (https://wiki.openstreetmap.org/wiki/Overpass_API/Overpass_QL); yolun 8 m around filtresi korunuyor. 45 sn toplam ağ bütçesi, her denemenin başlangıç ve başarı logu, v3 önbellek ve bir yeni mock timeout testi eklendi. Bu ikinci commit için testler ve canlı bağlantı henüz doğrulanmadı; dış servisin gerçek timeout nedeni kesin değil.
 - **Açık işler / riskler:** Canlı Overpass erişimi ve gerçek OSM genişlik verisi doğrulanmalı. Ağ erişimi başarılı olsa bile eksik bina/etiketlerden genişlik üretilemez. PR #18 henüz birleşmedi; rapor/görev kayıtlarında entegrasyon sırasında çakışma olabilir.
 
 ### 12 Ara 23:55 · Ek iş · Arazi taraması: Overpass hatası

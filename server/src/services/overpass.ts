@@ -1,17 +1,24 @@
 import type { LineString, Position } from '@urban2053/shared';
-import { ROAD_WIDTH_SEARCH_M } from '@urban2053/shared';
+import { expandBBox, ROAD_WIDTH_SEARCH_M } from '@urban2053/shared';
 import { cacheDirectory, cacheKey, readCache, writeCache } from './cache.js';
 
 export const DEFAULT_OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
-// Already used by the land-scan service; no parallel requests or additional providers.
-const ROAD_OVERPASS_MIRROR = 'https://overpass.kumi.systems/api/interpreter';
+// Canonical endpoint published by the operator (https://overpass.private.coffee/).
+const ROAD_OVERPASS_MIRROR = 'https://overpass.private.coffee/api/interpreter';
 export interface StreetMapData { buildings: Position[][]; highways: { tags: Record<string, string>; coordinates: Position[] }[] }
 export type BuildingSource = (street: LineString) => Promise<StreetMapData | null>;
 
 /** Overpass query for building outlines within the search distance of the drawn street line (one request). */
 export function buildingQuery(street: LineString, timeoutSeconds = 20): string {
   const points = street.coordinates.map(([lon, lat]) => `${lat.toFixed(6)},${lon.toFixed(6)}`).join(',');
-  return `[out:json][timeout:${timeoutSeconds}];(way["building"](around:${ROAD_WIDTH_SEARCH_M + 5},${points});way["highway"](around:8,${points}););out tags geom;`;
+  const lons = street.coordinates.map(p => p[0]), lats = street.coordinates.map(p => p[1]);
+  const bbox = expandBBox({ south: Math.min(...lats), west: Math.min(...lons), north: Math.max(...lats), east: Math.max(...lons) }, ROAD_WIDTH_SEARCH_M + 5);
+  // Bbox is cheaper than around for building candidates. Keep the tight highway corridor:
+  // the shared street matcher assumes nearby highway candidates. No geometry is clipped.
+  // For dateline/polar edge cases, retain the original corridor query.
+  const ordinary = bbox.north < 90 && bbox.south > -90 && bbox.west >= -180 && bbox.east <= 180 && bbox.east - bbox.west < 0.1;
+  const buildingFilter = ordinary ? [bbox.south, bbox.west, bbox.north, bbox.east].map(v => v.toFixed(6)).join(',') : `around:${ROAD_WIDTH_SEARCH_M + 5},${points}`;
+  return `[out:json][timeout:${timeoutSeconds}];(way["building"](${buildingFilter});way["highway"](around:8,${points}););out tags geom qt;`;
 }
 
 type OverpassWay = { type?: string; tags?: Record<string, unknown>; geometry?: { lat?: unknown; lon?: unknown }[] };
@@ -46,13 +53,14 @@ interface BuildingSourceOptions {
  * The default public endpoint has one public mirror; explicit custom endpoints never fall back
  * unless configured by the caller. No partial or malformed answers are cached.
  */
-export function createBuildingSource(contact: string, url = DEFAULT_OVERPASS_URL, fetcher: typeof fetch = fetch, directory = cacheDirectory, timeoutMs = 25_000, options: BuildingSourceOptions = {}): BuildingSource {
+export function createBuildingSource(contact: string, url = DEFAULT_OVERPASS_URL, fetcher: typeof fetch = fetch, directory = cacheDirectory, timeoutMs = 45_000, options: BuildingSourceOptions = {}): BuildingSource {
   const log = options.log ?? ((message: string) => console.warn(message));
-  const urls = [...new Set([url, ...(options.fallbackUrls ?? (url === DEFAULT_OVERPASS_URL ? [ROAD_OVERPASS_MIRROR] : []))])].slice(0, 2);
+  const defaultUrls = url === DEFAULT_OVERPASS_URL ? [ROAD_OVERPASS_MIRROR, url] : [url];
+  const urls = [...new Set(options.fallbackUrls === undefined ? defaultUrls : [url, ...options.fallbackUrls])].slice(0, 2);
   let queue: Promise<unknown> = Promise.resolve();
   let lastStarted = 0;
   return async (street) => {
-    const key = 'street-map-v2-' + cacheKey(street.coordinates.map(([lon, lat]) => `${lon.toFixed(5)},${lat.toFixed(5)}`).join(';'));
+    const key = 'street-map-v3-' + cacheKey(street.coordinates.map(([lon, lat]) => `${lon.toFixed(5)},${lat.toFixed(5)}`).join(';'));
     const task = queue.then(async () => {
       const cached = (await readCache(directory, key)) as StreetMapData | null;
       if (cached && Array.isArray(cached.buildings) && Array.isArray(cached.highways)) return cached;
@@ -67,6 +75,8 @@ export function createBuildingSource(contact: string, url = DEFAULT_OVERPASS_URL
         const querySeconds = Math.max(1, Math.min(20, Math.floor(attemptMs / 1000) - 2));
         lastStarted = Date.now();
         const label = `[road-width] Overpass attempt ${index + 1}/${urls.length}`;
+        const started = Date.now();
+        log(`${label}: starting (${attemptMs} ms budget)`);
         try {
           const response = await fetcher(target, {
             method: 'POST',
@@ -88,6 +98,7 @@ export function createBuildingSource(contact: string, url = DEFAULT_OVERPASS_URL
           }
           const data = parseStreetMapData(body);
           await writeCache(directory, key, data);
+          log(`${label}: OK (${Date.now() - started} ms; ${data.buildings.length} buildings, ${data.highways.length} highways)`);
           return data;
         } catch (error) {
           // Log only the error category and safe DNS/socket code, not URLs, request bodies or coordinates.
