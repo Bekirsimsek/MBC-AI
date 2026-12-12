@@ -21,6 +21,15 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara · Ek iş · Görsel AI kanıta bağlı yorum iyileştirmesi
+- **Yapan:** P2 (+ ChatGPT)
+- **Branch:** p2/fix-ai-service-grounding
+- **Ne yapıldı:** Fotoğraf promptu sağ/sol, görünür yüzey hasarı, duvar/yamaç/altyapı ve mevcut yeşil dokuyu ayrı inceler; kesin ölçü ve müdahale iddiası sınırlandırıldı. AI sokak yorumuna eksik genişlik, standart doğrulaması ve fotoğraf belirsizlikleri aktarılır. Uydu okuyucuya mevcut çerçevenin piksel sınırı verilir, gelecek kullanım hedefi mevcut örtüden ayrılır, eski önbellek sürümü geçersiz kılınır.
+- **Değişen dosyalar:** src/services/ai/index.ts, src/services/ai/advice.ts, src/services/satellite.ts, ilgili üç test, TASKS.md.
+- **Testler:** Üç yeni ağsız prompt/veri aktarımı testi yazıldı; yerel npm test/typecheck/build ve gerçek Gemini testi henüz yapılmadı (ajan ortamında GitHub/npm erişimi yok).
+- **Sözleşme etkisi:** yok; mevcut şema ve API kullanılıyor.
+- **Açık işler / riskler:** Prompt değişikliği modelin doğru tespitini garanti etmez. Uyduya piksel koordinatları metin olarak aktarılır, görüntüye fiziksel çizgi çizilmez; arazi sınırı ve karar motoru entegrasyonu için P3/P1 koordinasyonu gerekir. Overpass canlı teşhisi ayrı iş. Kural tabanlı tasarım motoru ve katalog değiştirilmedi.
+
 ### 12 Ara 23:55 · Ek iş · Arazi taraması: Overpass hatası
 - **Yapan:** Bekir (+ Claude Code)
 - **Ne yapıldı:** Canlı denemede her taramada "Harita verisi alınamadı" çıktı. Overpass isteğine Referer ve Accept eklendi (aşırı yüklü overpass-api.de tanımsız isteklere 406 dönüyor). En fazla 3 deneme yapılıyor: önce ayarlı sunucu, sonra kumi.systems, en son mail.ru'da hafif sorgu. Her başarısızlığın gerçek nedeni sunucu konsoluna `[land-scan]` önekiyle yazılıyor. Harita hiç alınamazsa tarama eğim ve iklimle devam ediyor ve sonuç açıkça işaretleniyor. Yol genişliği isteğine de Referer eklendi.
