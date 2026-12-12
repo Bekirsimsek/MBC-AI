@@ -15,13 +15,19 @@ function PlantItem({ plant, analysis }: { plant: PlantCandidate; analysis: Pick<
 }
 
 /** Plants in plain words: sun, water and care chips; only real warnings; ruled-out plants apart with the reason. */
+/** Cards shown at once; the rest fold away so a long list does not bury the page. */
+const SHOWN = 6;
+
 export function PlantList({ plants, analysis, heading = 'Önerilen bitkiler' }: { plants: PlantCandidate[]; analysis: Pick<Analysis, 'climate' | 'params'>; heading?: string }) {
   const usable = plants.filter((plant) => plant.fit !== 'excluded');
   const excluded = plants.filter((plant) => plant.fit === 'excluded');
   return <section aria-labelledby="plants-heading" className="result-card">
     <h3 id="plants-heading">{heading}</h3>
     {plants.length === 0 ? <p>Henüz bitki önerisi yok; seçenekler hazırlanınca burada görünür.</p> : <>
-      {usable.length > 0 ? <ul className="tree-list">{usable.map((plant) => <PlantItem key={plant.id} plant={plant} analysis={analysis} />)}</ul> : <p>Katalogdaki bitkilerin hiçbiri bu yere uymadı.</p>}
+      {usable.length > 0 ? <>
+        <ul className="tree-list">{usable.slice(0, SHOWN).map((plant) => <PlantItem key={plant.id} plant={plant} analysis={analysis} />)}</ul>
+        {usable.length > SHOWN && <details className="more-plants"><summary>Diğer uygun bitkiler ({usable.length - SHOWN})</summary><ul className="tree-list">{usable.slice(SHOWN).map((plant) => <PlantItem key={plant.id} plant={plant} analysis={analysis} />)}</ul></details>}
+      </> : <p>Katalogdaki bitkilerin hiçbiri bu yere uymadı.</p>}
       {excluded.length > 0 && <details><summary>Bu yere uymayan bitkiler ({excluded.length})</summary><ul className="plain-list">{excluded.map((plant) => <li key={plant.id}><strong>{plant.name_tr}:</strong> {plant.reasons[0] ?? 'Bu yerin koşullarına uymuyor.'}</li>)}</ul></details>}
     </>}
   </section>;

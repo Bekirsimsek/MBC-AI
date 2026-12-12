@@ -90,4 +90,30 @@ describe('scan result panel', () => {
     expect(html).toContain('Yükseklik verisi alınamadı.');
     expect(html).toContain('OpenStreetMap');
   });
+
+  it('offers print and hands the chosen cell over to the lot flow only when asked', () => {
+    const scan = sampleScan();
+    const first = firstInterestingCell(scan)!;
+    const sel = { row: first.row, col: first.col };
+    const without = renderToString(<ScanResult scan={scan} warnings={[]} selected={sel} onCellSelect={() => {}} />);
+    expect(without).toContain('Yazdır / PDF kaydet');
+    expect(without).not.toContain('Bu parçayı boş arazi olarak incele');
+    const withInspect = renderToString(<ScanResult scan={scan} warnings={[]} selected={sel} onCellSelect={() => {}} onInspectCell={() => {}} />);
+    expect(withInspect).toContain('Bu parçayı boş arazi olarak incele');
+  });
+});
+
+describe('ekrandaki alanı seçme', () => {
+  it('cuts a wide view to a centred square the scan accepts and keeps a small one as it is', async () => {
+    const { clipToScanSize, selectionStatus } = await import('../landScan/scanView');
+    const wide = { south: 39.55, west: 32.1, north: 39.61, east: 32.18 };
+    expect(selectionStatus(wide).ok).toBe(false);
+    const clipped = clipToScanSize(wide)!;
+    expect(selectionStatus(clipped).ok).toBe(true);
+    expect((clipped.south + clipped.north) / 2).toBeCloseTo(39.58, 6);
+    expect((clipped.west + clipped.east) / 2).toBeCloseTo(32.14, 6);
+    const small = { south: 39.58, west: 32.14, north: 39.585, east: 32.145 };
+    expect(clipToScanSize(small)).toEqual(small);
+    expect(clipToScanSize(null)).toBeNull();
+  });
 });

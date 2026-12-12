@@ -17,6 +17,7 @@ import { StreetPlanSvg } from './results/StreetPlanSvg';
 import { AlternativeCompare } from './results/AlternativeCompare';
 import { LotPlanSvg } from './results/LotPlanSvg';
 import { SatelliteCheck } from './results/SatelliteCheck';
+import { PageNav } from './results/PageNav';
 import { PhotoComment } from './PhotoStep';
 import { explainResult, keyFacts } from './results/explain';
 import { ScenarioStories } from './results/ScenarioStories';
@@ -59,6 +60,7 @@ export function ResultsStep({ analysis, placeLabel = null, streetLabel = null, s
       {explain.map((line) => <p key={line} className="explain">{line}</p>)}
       {facts.length > 0 && <dl className="fact-row">{facts.map((item) => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd><small>{item.note}</small></div>)}</dl>}
     </div>
+    <PageNav />
     {(sidewalk || landUse) && <StreetDesignTable analysis={analysis} />}
     {landUse && <LotPlanSvg analysis={analysis} />}
     {landUse && <SatelliteCheck analysis={analysis} landUseTr={choiceLabel(analysis)} />}

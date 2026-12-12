@@ -375,3 +375,20 @@ thead th { font-size: 0.82rem; color: var(--ink-soft); text-transform: uppercase
 .satellite-figure figcaption { font-size: 0.8rem; color: #555; margin-top: 0.3rem; }
 .satellite-detail.detail-low { background: #fff7e6; padding: 0.5rem 0.75rem; border-radius: 6px; }
 .check-rows .check-unknown > span { color: #8a6d1d; }
+/* Narrow screens: the search input may shrink so the "Ara" button stays on screen. */
+.location-search-controls input { min-width: 0; }
+.location-search-controls button { flex: 0 0 auto; }
+@media print {
+  .mode-choice, .product-intro, .location-search, .drawing-controls, .scan-inspect, .scan-status, .leaflet-control-container .leaflet-control-zoom, .leaflet-control-layers, .satellite-check button { display: none !important; }
+  /* Keep a plan, figure or card on one page instead of its heading on one page and the drawing on the next. */
+  .result-card, .street-plan, .lot-plan, .satellite-figure, .scan-cell, .summary-card, figure, svg, table, tr { break-inside: avoid; page-break-inside: avoid; }
+  h3, h4 { break-after: avoid; page-break-after: avoid; }
+}
+.scan-inspect { margin-top: 0.75rem; }
+.more-plants { margin-top: 0.75rem; } .more-plants > summary { cursor: pointer; font-weight: 600; color: var(--green-900, #14532d); }
+.page-nav:empty { display: none; }
+.page-nav { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 0.6rem; margin: 0.25rem 0 1rem; font-size: 0.85rem; }
+.page-nav ul { display: flex; flex-wrap: wrap; gap: 0.35rem; list-style: none; margin: 0; padding: 0; }
+.page-nav a { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--green-100, #e7f3ea); color: var(--green-900, #14532d); text-decoration: none; }
+@media print { .page-nav { display: none; } }
+.location-search > * { min-width: 0; }

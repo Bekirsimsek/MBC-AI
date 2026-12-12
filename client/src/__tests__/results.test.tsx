@@ -148,7 +148,9 @@ describe('sade alan sonucu (ağaç / tarım)', () => {
     const html = render(analysis);
     expect(html).toMatch(/Bu alana yaklaşık \d+ ağaç sığar/);
     expect(html).toContain('Kuş bakışı şematik alan planı');
-    expect(html).toContain('Bu alana özel tasarım');
+    // No photo and no climate: nothing to put in the lot design table, so the empty card is not shown.
+    expect(html).not.toContain('Bu alana özel tasarım');
+    expect(html).not.toContain('Tasarım satırı üretmek için yeterli veri yok');
     expect(html).toContain('kare düzen prototip varsayımıdır');
   });
 
