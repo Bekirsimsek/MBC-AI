@@ -1,11 +1,12 @@
-import { CONTRACT_VERSION, GOAL_TR, type GeometryMode } from '@urban2053/shared';
+import { CONTRACT_VERSION, type GeometryMode } from '@urban2053/shared';
 import { useReducer } from 'react';
 import { createAnalysis, getAnalysis, requestClimate, saveScenarios } from './api';
 import { LocationStep } from './LocationStep';
 import { DrawStep } from './DrawStep';
 import { PhotoStep } from './PhotoStep';
 import { PreferencesStep } from './PreferencesStep';
-import { CLIMATE_STATUS_TR, STEP_LABELS, canReuseAnalysis, initialWizardState, resultSummary, wizardReducer, type Step } from './wizardState';
+import { ResultsStep } from './ResultsStep';
+import { CLIMATE_STATUS_TR, STEP_LABELS, canReuseAnalysis, initialWizardState, wizardReducer, type Step } from './wizardState';
 
 export function App() {
   const [state, dispatch] = useReducer(wizardReducer, initialWizardState);
@@ -55,7 +56,6 @@ export function App() {
     dispatch({ type: 'step', step: Math.min(4, state.step + 1) as Step });
   }
 
-  const summary = resultSummary(state.analysis);
   return <main>
     <h1>URBAN2053</h1>
     <p>Önce alanı anla, sonra ölç, kısıtları kontrol et, en son tasarla.</p>
@@ -66,13 +66,7 @@ export function App() {
     {state.step === 1 && state.analysis && <DrawStep key={state.analysis.id} analysisId={state.analysis.id} initialMode={state.mode} lockedMode center={state.location} savedGeometry={state.analysis.geometry} savedMeasurements={state.analysis.measurements} onModeChange={(mode) => dispatch({ type: 'mode', mode })} onSaved={() => { void refresh(state.analysis!.id); }} />}
     {state.step === 2 && state.analysis && <PhotoStep analysis={state.analysis} onAnalysisChange={(analysis) => dispatch({ type: 'analysis', analysis })} />}
     {state.step === 3 && <PreferencesStep goal={state.goal} params={state.params} onGoalChange={(goal) => dispatch({ type: 'goal', goal })} onParamsChange={(params) => dispatch({ type: 'params', params })} onValidityChange={(valid) => dispatch({ type: 'prefsValid', valid })} />}
-    {state.step === 4 && <section className="wizard-step" aria-labelledby="result-heading">
-      <h2 id="result-heading">Sonuç</h2>
-      <p role={summary.valid === 0 ? 'alert' : 'status'}>{summary.headline}</p>
-      <p>Ölçüm sayısı: {state.analysis?.measurements.length ?? 0}. Ayrıntılı sonuç ekranı C9 görevinde gelecek.</p>
-      {summary.total > summary.valid && <ul aria-label="Geçersiz senaryolar">{state.analysis?.scenarios.filter((scenario) => !scenario.valid).map((scenario) => <li key={scenario.id}>{GOAL_TR[scenario.goal]} senaryosu: {scenario.invalid_reasons.join(' ') || 'neden belirtilmedi'}</li>)}</ul>}
-      {summary.warnings.length > 0 && <><h3>Uyarılar</h3><ul>{summary.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul></>}
-    </section>}
+    {state.step === 4 && state.analysis && <ResultsStep analysis={state.analysis} />}
     {state.error && <p role="alert">{state.error}</p>}
     {state.loading && <p role="status">İşlem sürüyor…</p>}
     <div className="wizard-navigation"><button type="button" onClick={() => dispatch({ type: 'step', step: Math.max(0, state.step - 1) as Step })} disabled={state.step === 0 || state.loading}>Geri</button><button type="button" onClick={() => void next()} disabled={state.step === 4 || state.loading || !canAdvance}>{state.loading ? 'Bekleyin…' : state.step === 3 ? 'Senaryoları oluştur' : 'İleri'}</button></div>

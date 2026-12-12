@@ -1,0 +1,5 @@
+import type { ClimateSummary } from '@urban2053/shared';
+import { displayValue } from './format';
+export function ClimateCard({ climate }: { climate: ClimateSummary | null }) {
+  return <section aria-labelledby="climate-heading" className="result-card"><h3 id="climate-heading">İklim göstergeleri</h3>{climate ? <><dl className="metric-grid"><div><dt>Yıllık yağış</dt><dd>{displayValue(climate.annual_precip_mm, 'mm')}</dd></div><div><dt>Yaz yağışı</dt><dd>{displayValue(climate.summer_precip_mm, 'mm')}</dd></div><div><dt>En sıcak ay ort. max</dt><dd>{displayValue(climate.hottest_month_mean_max_c, '°C')}</dd></div><div><dt>En soğuk ay ort. min</dt><dd>{displayValue(climate.coldest_month_mean_min_c, '°C')}</dd></div><div><dt>30°C üstü gün/yıl</dt><dd>{displayValue(climate.hot_days_over_30_per_year)}</dd></div><div><dt>Kuraklık göstergesi</dt><dd>{displayValue(climate.aridity_index)}</dd></div></dl><p>Dönem: {climate.period.start} – {climate.period.end}</p><p>{climate.grid_note}</p><p className="source-attribution">Kaynak: Open-Meteo / ERA5, CC BY 4.0.</p></> : <p>İklim verisi bilinmiyor; bitki uygunluğu doğrulanamadı.</p>}</section>;
+}

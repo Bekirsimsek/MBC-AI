@@ -37,7 +37,7 @@ Her görev tek bir branch ve tek bir PR'dır. Bitince kutuyu işaretle ve `REPOR
 - **Kabul ölçütü:** gerçek sunucuyla sokak akışı baştan sona tamamlanır (E2E-1); AI hatasında akış devam eder.
 - **Bitti sayılması için:** testler yeşil, diff okundu, `REPORT.md` kaydı var, PR başka parçadan biri tarafından incelendi.
 
-### [ ] C9 · Sonuç ekranı
+### [x] C9 · Sonuç ekranı
 
 - **Faz / hedef:** F3 · 23:30–02:30 — kontrol: G2
 - **Bağımlılık:** C7 çıktı yapısı, C8
