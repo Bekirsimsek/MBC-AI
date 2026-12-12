@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 21:37 · Sonuç · Tasarım kararları bölümü
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** #10 / claude/project-thread-80djbf
+- **Ne yapıldı:** Sokak sonucunda özetin hemen altına "Tasarım kararları" bölümü eklendi: altı soru, cevap, kaynak, durum etiketi ve eksik veride "Tamamlamak için" yönlendirmesi.
+- **Değişen dosyalar:** client/src/results/DesignDecisions.tsx, ResultsStep.tsx, styles.css, results.test.tsx
+- **Testler:** results.test.tsx (+2); client 81/81
+- **Elle doğrulama:** Playwright ekran görüntüsü
+- **Sözleşme etkisi:** yok
+- **Varsayımlar / bilinmeyenler:** —
+- **Açık işler / riskler:** —
+
 ### 12 Ara 21:12 · Kaldırım · Enine çizim yerine haritadan genişlik
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** #9 / claude/project-thread-80djbf

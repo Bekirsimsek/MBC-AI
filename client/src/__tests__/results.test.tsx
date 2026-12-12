@@ -286,3 +286,17 @@ describe('sokak sonucu: kaldırım ölçülmediyse olması gerekeni söyler', ()
     expect(html).not.toContain('Seçeneklerin karşılaştırması');
   });
 });
+
+describe('tasarım kararları bölümü', () => {
+  it('shows the six questions with sources and what to enter when data is missing', () => {
+    const html = render(street());
+    expect(html).toContain('Tasarım kararları');
+    for (const q of ['Sokağın hangi tarafı yeşillendirilmeli?', 'Kaç metrekare yeşil alan oluşturulabilir?', 'Kaç ağaç dikilebilir?', 'Mevcut ağaçlar nasıl korunacak?', 'Hangi müdahale neden öncelikli?', 'Yapay zekâ gözlemleri tasarımı nasıl değiştirdi?']) expect(html).toContain(q);
+    expect(html).toContain('Tamamlamak için:');
+    expect(html).toContain('Kaynak:');
+  });
+
+  it('is not shown for a vacant lot', () => {
+    expect(render(lot())).not.toContain('Tasarım kararları');
+  });
+});
