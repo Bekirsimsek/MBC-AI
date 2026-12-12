@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 16:20 · Katalog · Kaynaklı bitki ve müdahale kataloğu
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** PR açılmadı / p3/c-katalog (güncel `main` üzerinde, C7 dahil)
+- **Ne yapıldı:** `server/data/catalog/plants.json` (13 kategori, her biri tek örnek türle) ve `interventions.json` (AI şemasındaki 8 müdahale) kaynaklarıyla dolduruldu. Kaynaklar ve dönüştürme kuralları `server/data/catalog/README.md` içinde. Kaynağı bulunamayan her değer `null`.
+- **Değişen dosyalar:** `server/data/catalog/{plants.json,interventions.json,README.md}` (yeni), `shared/src/__tests__/catalog.test.ts` (yeni), `shared/TASKS.md`, `shared/REPORT.md`.
+- **Testler:** `catalog.test.ts` 8 test: katalog `validateCatalog`'dan geçer, 12–20 kayıt, müdahale kimlikleri AI şemasıyla birebir, her sınıflandırmanın kaynağı var, her ağacın şerit genişliği var; iki fixture gerçek katalogla `filterPlants` + `buildScenarios`'tan geçer ve `valid` her zaman tüm `checks` geçtiğinde true; 0,6 m şeritte hiçbir ağaç önerilmez; −20 °C mutlak minimumda defne yapraklı kartopu (zon 8, −12,2 °C) "Soğuk" gerekçesiyle elenir. Tüm repo `npm test`: shared 120/120, server 25/25, client 6/6; shared `tsc` temiz.
+- **Elle doğrulama:** Fixture'larla çıktı incelendi: sokak (0,6 m şerit) → ağaçlar elenir, senaryolar geçirgen zemin; arazi → dengeli 208/130/104/78 m².
+- **Sözleşme etkisi:** yok (S1/S2 değişmedi).
+- **Varsayımlar / bilinmeyenler:** Bkz. katalog README "Dönüştürme kuralları" ve "Bilinmeyenler". Önemlisi: ağaç dışı bitkilerin en az şerit genişliği kaynaksız (null) olduğu için koridor modunda dar şeritte çalı/yer örtücü önerilmez. NCSU kaynaklı kayıtlarda `water_need` metinden eşlendi.
+- **Açık işler / riskler:** Kaynaklar çoğunlukla ABD referansları (MBG, NCSU, NCFS, ADA, APBP); bir peyzaj mimarı veya Türkiye kaynaklı şartname (ör. İBB) ile kontrol edilmeli. `shared/AGENTS.md` katalog değerlerini insanın girmesini istiyor; bu sefer kullanıcı açıkça istediği için ajan topladı, değerler insan incelemesi bekliyor.
+
 ### 12 Ara 16:20 · C7 · İnceleme düzeltmesi: sert kısıt kontrolleri gerçekten hesaplanıyor
 - **Yapan:** Claude Code (entegrasyon incelemesi, Bekir'in isteğiyle)
 - **PR / branch:** — / p3/c7-senaryo

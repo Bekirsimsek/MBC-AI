@@ -40,7 +40,7 @@ Her görev tek bir branch ve tek bir PR'dır. Bitince kutuyu işaretle ve `REPOR
 ## Elle yapılacak işler
 
 - [ ] İki demo alanı seç (bir sokak kesiti, bir boş arazi); bugün ~16:40 gün batımından önce fotoğrafla ve kaldırım genişliğini şerit metreyle ölç.
-- [ ] `server/data/catalog/plants.json` ve `interventions.json` değerlerini kaynaklarıyla doldur (12–20 kayıt, kategori düzeyi).
+- [x] `server/data/catalog/plants.json` ve `interventions.json` değerlerini kaynaklarıyla doldur (12–20 kayıt, kategori düzeyi). — 13 bitki + 8 müdahale, insan incelemesi bekliyor
 - [ ] E2E-1, E2E-2, E2E-3 testlerini gerçek alanlarla yürüt (F3–F4).
 - [ ] 5 dakikalık sunumu hazırla (F5).
 

@@ -1,0 +1,763 @@
+[
+  {
+    "id": "tree_small_flowering",
+    "name_tr": "Küçük taçlı çiçekli ağaç (erguvan)",
+    "example_species": [
+      "Cercis siliquastrum"
+    ],
+    "type": "tree",
+    "mature_width_m": 7.62,
+    "min_strip_width_m": 1.0,
+    "spacing_m": 7.62,
+    "min_temp_c": -23.3,
+    "water_need": "medium",
+    "light": [
+      "sun",
+      "part"
+    ],
+    "maintenance": "low",
+    "native_tr": "yes",
+    "invasive_risk": "no",
+    "allergen_note": null,
+    "sources": [
+      {
+        "field": "mature_width_m",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=280444"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=280444"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://www.ars.usda.gov/news-events/news/research-news/2023/usda-unveils-updated-plant-hardiness-zone-map/"
+      },
+      {
+        "field": "water_need",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=280444"
+      },
+      {
+        "field": "light",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=280444"
+      },
+      {
+        "field": "maintenance",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=280444"
+      },
+      {
+        "field": "min_strip_width_m",
+        "url": "https://www.hukukihaber.net/yaya-yollari-ve-kaldirimlarin-tasarim-kurallari-hakkinda-yonetmelik"
+      },
+      {
+        "field": "spacing_m",
+        "url": "https://www.ncagr.gov/divisions/nc-forest-service/NCFS-UCF_Street%20Tree_Planting_Site_Standards.pdf/open"
+      },
+      {
+        "field": "native_tr",
+        "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:485691-1"
+      },
+      {
+        "field": "invasive_risk",
+        "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:485691-1"
+      }
+    ]
+  },
+  {
+    "id": "tree_medium_street",
+    "name_tr": "Orta boy sokak ağacı (ova akçaağacı)",
+    "example_species": [
+      "Acer campestre"
+    ],
+    "type": "tree",
+    "mature_width_m": 10.67,
+    "min_strip_width_m": 1.55,
+    "spacing_m": 10.67,
+    "min_temp_c": -28.9,
+    "water_need": "medium",
+    "light": [
+      "sun",
+      "part"
+    ],
+    "maintenance": "low",
+    "native_tr": "yes",
+    "invasive_risk": "no",
+    "allergen_note": null,
+    "sources": [
+      {
+        "field": "mature_width_m",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=275376"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=275376"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://www.ars.usda.gov/news-events/news/research-news/2023/usda-unveils-updated-plant-hardiness-zone-map/"
+      },
+      {
+        "field": "water_need",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=275376"
+      },
+      {
+        "field": "light",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=275376"
+      },
+      {
+        "field": "maintenance",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=275376"
+      },
+      {
+        "field": "min_strip_width_m",
+        "url": "https://www.ncagr.gov/divisions/nc-forest-service/NCFS-UCF_Street%20Tree_Planting_Site_Standards.pdf/open"
+      },
+      {
+        "field": "spacing_m",
+        "url": "https://www.ncagr.gov/divisions/nc-forest-service/NCFS-UCF_Street%20Tree_Planting_Site_Standards.pdf/open"
+      },
+      {
+        "field": "native_tr",
+        "url": "https://powo.science.kew.org/taxon/781250-1"
+      },
+      {
+        "field": "invasive_risk",
+        "url": "https://powo.science.kew.org/taxon/781250-1"
+      }
+    ]
+  },
+  {
+    "id": "tree_large_drought",
+    "name_tr": "Kuraklığa dayanıklı büyük gölge ağacı (çitlembik)",
+    "example_species": [
+      "Celtis australis"
+    ],
+    "type": "tree",
+    "mature_width_m": 15.24,
+    "min_strip_width_m": 3.05,
+    "spacing_m": 13.72,
+    "min_temp_c": -23.3,
+    "water_need": "medium",
+    "light": [
+      "sun"
+    ],
+    "maintenance": "low",
+    "native_tr": "yes",
+    "invasive_risk": "no",
+    "allergen_note": null,
+    "sources": [
+      {
+        "field": "mature_width_m",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=287392"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=287392"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://www.ars.usda.gov/news-events/news/research-news/2023/usda-unveils-updated-plant-hardiness-zone-map/"
+      },
+      {
+        "field": "water_need",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=287392"
+      },
+      {
+        "field": "light",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=287392"
+      },
+      {
+        "field": "maintenance",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=287392"
+      },
+      {
+        "field": "min_strip_width_m",
+        "url": "https://www.ncagr.gov/divisions/nc-forest-service/NCFS-UCF_Street%20Tree_Planting_Site_Standards.pdf/open"
+      },
+      {
+        "field": "spacing_m",
+        "url": "https://www.ncagr.gov/divisions/nc-forest-service/NCFS-UCF_Street%20Tree_Planting_Site_Standards.pdf/open"
+      },
+      {
+        "field": "native_tr",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=287392"
+      },
+      {
+        "field": "invasive_risk",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=287392"
+      }
+    ]
+  },
+  {
+    "id": "tree_large_linden",
+    "name_tr": "Büyük taçlı gölge ağacı (gümüşi ıhlamur)",
+    "example_species": [
+      "Tilia tomentosa"
+    ],
+    "type": "tree",
+    "mature_width_m": 15.24,
+    "min_strip_width_m": 3.05,
+    "spacing_m": 13.72,
+    "min_temp_c": -34.4,
+    "water_need": "medium",
+    "light": [
+      "sun",
+      "part"
+    ],
+    "maintenance": "low",
+    "native_tr": "yes",
+    "invasive_risk": "no",
+    "allergen_note": null,
+    "sources": [
+      {
+        "field": "mature_width_m",
+        "url": "https://plants.ces.ncsu.edu/plants/tilia-tomentosa/"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://plants.ces.ncsu.edu/plants/tilia-tomentosa/"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://www.ars.usda.gov/news-events/news/research-news/2023/usda-unveils-updated-plant-hardiness-zone-map/"
+      },
+      {
+        "field": "water_need",
+        "url": "https://plants.ces.ncsu.edu/plants/tilia-tomentosa/"
+      },
+      {
+        "field": "light",
+        "url": "https://plants.ces.ncsu.edu/plants/tilia-tomentosa/"
+      },
+      {
+        "field": "maintenance",
+        "url": "https://plants.ces.ncsu.edu/plants/tilia-tomentosa/"
+      },
+      {
+        "field": "min_strip_width_m",
+        "url": "https://www.ncagr.gov/divisions/nc-forest-service/NCFS-UCF_Street%20Tree_Planting_Site_Standards.pdf/open"
+      },
+      {
+        "field": "spacing_m",
+        "url": "https://www.ncagr.gov/divisions/nc-forest-service/NCFS-UCF_Street%20Tree_Planting_Site_Standards.pdf/open"
+      },
+      {
+        "field": "native_tr",
+        "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:835608-1"
+      },
+      {
+        "field": "invasive_risk",
+        "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:835608-1"
+      }
+    ]
+  },
+  {
+    "id": "tree_monumental_plane",
+    "name_tr": "Anıtsal gölge ağacı, geniş alan (doğu çınarı)",
+    "example_species": [
+      "Platanus orientalis"
+    ],
+    "type": "tree",
+    "mature_width_m": 21.34,
+    "min_strip_width_m": 3.05,
+    "spacing_m": 13.72,
+    "min_temp_c": -17.8,
+    "water_need": "high",
+    "light": [
+      "sun"
+    ],
+    "maintenance": "high",
+    "native_tr": "yes",
+    "invasive_risk": "no",
+    "allergen_note": null,
+    "sources": [
+      {
+        "field": "mature_width_m",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?kempercode=d263"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?kempercode=d263"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://www.ars.usda.gov/news-events/news/research-news/2023/usda-unveils-updated-plant-hardiness-zone-map/"
+      },
+      {
+        "field": "water_need",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?kempercode=d263"
+      },
+      {
+        "field": "light",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?kempercode=d263"
+      },
+      {
+        "field": "maintenance",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?kempercode=d263"
+      },
+      {
+        "field": "min_strip_width_m",
+        "url": "https://www.ncagr.gov/divisions/nc-forest-service/NCFS-UCF_Street%20Tree_Planting_Site_Standards.pdf/open"
+      },
+      {
+        "field": "spacing_m",
+        "url": "https://www.ncagr.gov/divisions/nc-forest-service/NCFS-UCF_Street%20Tree_Planting_Site_Standards.pdf/open"
+      },
+      {
+        "field": "native_tr",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?kempercode=d263"
+      },
+      {
+        "field": "invasive_risk",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?kempercode=d263"
+      }
+    ]
+  },
+  {
+    "id": "shrub_drought",
+    "name_tr": "Kuraklığa dayanıklı çalı (duman ağacı)",
+    "example_species": [
+      "Cotinus coggygria"
+    ],
+    "type": "shrub",
+    "mature_width_m": 4.57,
+    "min_strip_width_m": null,
+    "spacing_m": null,
+    "min_temp_c": -28.9,
+    "water_need": "medium",
+    "light": [
+      "sun"
+    ],
+    "maintenance": "medium",
+    "native_tr": "yes",
+    "invasive_risk": "no",
+    "allergen_note": null,
+    "sources": [
+      {
+        "field": "mature_width_m",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?kempercode=c390"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?kempercode=c390"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://www.ars.usda.gov/news-events/news/research-news/2023/usda-unveils-updated-plant-hardiness-zone-map/"
+      },
+      {
+        "field": "water_need",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?kempercode=c390"
+      },
+      {
+        "field": "light",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?kempercode=c390"
+      },
+      {
+        "field": "maintenance",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?kempercode=c390"
+      },
+      {
+        "field": "native_tr",
+        "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:69498-1"
+      },
+      {
+        "field": "invasive_risk",
+        "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:69498-1"
+      }
+    ]
+  },
+  {
+    "id": "shrub_evergreen",
+    "name_tr": "Yaprak dökmeyen çalı (defne yapraklı kartopu)",
+    "example_species": [
+      "Viburnum tinus"
+    ],
+    "type": "shrub",
+    "mature_width_m": 3.05,
+    "min_strip_width_m": null,
+    "spacing_m": null,
+    "min_temp_c": -12.2,
+    "water_need": "low",
+    "light": [
+      "sun",
+      "part"
+    ],
+    "maintenance": "low",
+    "native_tr": "yes",
+    "invasive_risk": "no",
+    "allergen_note": null,
+    "sources": [
+      {
+        "field": "mature_width_m",
+        "url": "https://plants.ces.ncsu.edu/plants/viburnum-tinus/"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://plants.ces.ncsu.edu/plants/viburnum-tinus/"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://www.ars.usda.gov/news-events/news/research-news/2023/usda-unveils-updated-plant-hardiness-zone-map/"
+      },
+      {
+        "field": "water_need",
+        "url": "https://plants.ces.ncsu.edu/plants/viburnum-tinus/"
+      },
+      {
+        "field": "light",
+        "url": "https://plants.ces.ncsu.edu/plants/viburnum-tinus/"
+      },
+      {
+        "field": "maintenance",
+        "url": "https://plants.ces.ncsu.edu/plants/viburnum-tinus/"
+      },
+      {
+        "field": "native_tr",
+        "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:326271-2"
+      },
+      {
+        "field": "invasive_risk",
+        "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:326271-2"
+      }
+    ]
+  },
+  {
+    "id": "perennial_aromatic",
+    "name_tr": "Kuraklığa dayanıklı aromatik yarı çalı (lavanta)",
+    "example_species": [
+      "Lavandula angustifolia"
+    ],
+    "type": "perennial",
+    "mature_width_m": 0.91,
+    "min_strip_width_m": null,
+    "spacing_m": null,
+    "min_temp_c": -28.9,
+    "water_need": "low",
+    "light": [
+      "sun",
+      "part"
+    ],
+    "maintenance": "low",
+    "native_tr": "no",
+    "invasive_risk": "unknown",
+    "allergen_note": "Kedi, köpek ve atlar için düşük düzeyde zehirli (NC State Extension).",
+    "sources": [
+      {
+        "field": "mature_width_m",
+        "url": "https://plants.ces.ncsu.edu/plants/lavandula-angustifolia"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://plants.ces.ncsu.edu/plants/lavandula-angustifolia"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://www.ars.usda.gov/news-events/news/research-news/2023/usda-unveils-updated-plant-hardiness-zone-map/"
+      },
+      {
+        "field": "water_need",
+        "url": "https://plants.ces.ncsu.edu/plants/lavandula-angustifolia"
+      },
+      {
+        "field": "light",
+        "url": "https://plants.ces.ncsu.edu/plants/lavandula-angustifolia"
+      },
+      {
+        "field": "maintenance",
+        "url": "https://plants.ces.ncsu.edu/plants/lavandula-angustifolia"
+      },
+      {
+        "field": "native_tr",
+        "url": "https://plants.ces.ncsu.edu/plants/lavandula-angustifolia"
+      },
+      {
+        "field": "allergen_note",
+        "url": "https://plants.ces.ncsu.edu/plants/lavandula-angustifolia"
+      }
+    ]
+  },
+  {
+    "id": "groundcover_part_shade",
+    "name_tr": "Yarı gölgeye uygun yer örtücü (kantaron)",
+    "example_species": [
+      "Hypericum calycinum"
+    ],
+    "type": "groundcover",
+    "mature_width_m": 0.61,
+    "min_strip_width_m": null,
+    "spacing_m": null,
+    "min_temp_c": -28.9,
+    "water_need": "medium",
+    "light": [
+      "sun",
+      "part"
+    ],
+    "maintenance": "low",
+    "native_tr": "yes",
+    "invasive_risk": "no",
+    "allergen_note": "Yutulursa ciddi zehirlenme ve temas dermatiti yapabilir; hızla yayılır (NC State Extension).",
+    "sources": [
+      {
+        "field": "mature_width_m",
+        "url": "https://plants.ces.ncsu.edu/plants/hypericum-calycinum"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://plants.ces.ncsu.edu/plants/hypericum-calycinum"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://www.ars.usda.gov/news-events/news/research-news/2023/usda-unveils-updated-plant-hardiness-zone-map/"
+      },
+      {
+        "field": "water_need",
+        "url": "https://plants.ces.ncsu.edu/plants/hypericum-calycinum"
+      },
+      {
+        "field": "light",
+        "url": "https://plants.ces.ncsu.edu/plants/hypericum-calycinum"
+      },
+      {
+        "field": "maintenance",
+        "url": "https://plants.ces.ncsu.edu/plants/hypericum-calycinum"
+      },
+      {
+        "field": "native_tr",
+        "url": "https://plants.ces.ncsu.edu/plants/hypericum-calycinum"
+      },
+      {
+        "field": "invasive_risk",
+        "url": "https://plants.ces.ncsu.edu/plants/hypericum-calycinum"
+      },
+      {
+        "field": "allergen_note",
+        "url": "https://plants.ces.ncsu.edu/plants/hypericum-calycinum"
+      }
+    ]
+  },
+  {
+    "id": "groundcover_drought",
+    "name_tr": "Kuraklığa dayanıklı yer örtücü (kafkas damkoruğu)",
+    "example_species": [
+      "Sedum spurium (Phedimus spurius)"
+    ],
+    "type": "groundcover",
+    "mature_width_m": 0.61,
+    "min_strip_width_m": null,
+    "spacing_m": 0.3,
+    "min_temp_c": -34.4,
+    "water_need": "low",
+    "light": [
+      "sun"
+    ],
+    "maintenance": "low",
+    "native_tr": "yes",
+    "invasive_risk": "no",
+    "allergen_note": null,
+    "sources": [
+      {
+        "field": "mature_width_m",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=279381"
+      },
+      {
+        "field": "spacing_m",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=279381"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=279381"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://www.ars.usda.gov/news-events/news/research-news/2023/usda-unveils-updated-plant-hardiness-zone-map/"
+      },
+      {
+        "field": "water_need",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=279381"
+      },
+      {
+        "field": "light",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=279381"
+      },
+      {
+        "field": "maintenance",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=279381"
+      },
+      {
+        "field": "native_tr",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=279381"
+      },
+      {
+        "field": "invasive_risk",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=279381"
+      }
+    ]
+  },
+  {
+    "id": "grass_ornamental_drought",
+    "name_tr": "Kuraklığa dayanıklı süs otu (mavi yumak)",
+    "example_species": [
+      "Festuca glauca"
+    ],
+    "type": "grass",
+    "mature_width_m": 0.46,
+    "min_strip_width_m": null,
+    "spacing_m": null,
+    "min_temp_c": -34.4,
+    "water_need": "low",
+    "light": [
+      "sun"
+    ],
+    "maintenance": "medium",
+    "native_tr": "no",
+    "invasive_risk": "unknown",
+    "allergen_note": null,
+    "sources": [
+      {
+        "field": "mature_width_m",
+        "url": "https://plants.ces.ncsu.edu/plants/festuca-glauca/common-name/blue-fescue/"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://plants.ces.ncsu.edu/plants/festuca-glauca/common-name/blue-fescue/"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://www.ars.usda.gov/news-events/news/research-news/2023/usda-unveils-updated-plant-hardiness-zone-map/"
+      },
+      {
+        "field": "water_need",
+        "url": "https://plants.ces.ncsu.edu/plants/festuca-glauca/common-name/blue-fescue/"
+      },
+      {
+        "field": "light",
+        "url": "https://plants.ces.ncsu.edu/plants/festuca-glauca/common-name/blue-fescue/"
+      },
+      {
+        "field": "maintenance",
+        "url": "https://plants.ces.ncsu.edu/plants/festuca-glauca/common-name/blue-fescue/"
+      },
+      {
+        "field": "native_tr",
+        "url": "https://plants.ces.ncsu.edu/plants/festuca-glauca/common-name/blue-fescue/"
+      }
+    ]
+  },
+  {
+    "id": "perennial_rain_garden",
+    "name_tr": "Islak zemine dayanıklı çok yıllık, yağmur bahçesi (sibirya süseni)",
+    "example_species": [
+      "Iris sibirica"
+    ],
+    "type": "perennial",
+    "mature_width_m": 0.91,
+    "min_strip_width_m": null,
+    "spacing_m": null,
+    "min_temp_c": -40.0,
+    "water_need": "high",
+    "light": [
+      "sun",
+      "part"
+    ],
+    "maintenance": "low",
+    "native_tr": "yes",
+    "invasive_risk": "no",
+    "allergen_note": "Düşük düzeyde zehirli; özsuyu ciltte tahriş yapabilir (NC State Extension).",
+    "sources": [
+      {
+        "field": "mature_width_m",
+        "url": "https://plants.ces.ncsu.edu/plants/iris-sibirica/common-name/siberian-iris"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://plants.ces.ncsu.edu/plants/iris-sibirica/common-name/siberian-iris"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://www.ars.usda.gov/news-events/news/research-news/2023/usda-unveils-updated-plant-hardiness-zone-map/"
+      },
+      {
+        "field": "water_need",
+        "url": "https://plants.ces.ncsu.edu/plants/iris-sibirica/common-name/siberian-iris"
+      },
+      {
+        "field": "light",
+        "url": "https://plants.ces.ncsu.edu/plants/iris-sibirica/common-name/siberian-iris"
+      },
+      {
+        "field": "maintenance",
+        "url": "https://plants.ces.ncsu.edu/plants/iris-sibirica/common-name/siberian-iris"
+      },
+      {
+        "field": "native_tr",
+        "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:439087-1"
+      },
+      {
+        "field": "invasive_risk",
+        "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:439087-1"
+      },
+      {
+        "field": "allergen_note",
+        "url": "https://plants.ces.ncsu.edu/plants/iris-sibirica/common-name/siberian-iris"
+      }
+    ]
+  },
+  {
+    "id": "perennial_pollinator",
+    "name_tr": "Kuraklığa dayanıklı polinatör çok yıllığı (civanperçemi)",
+    "example_species": [
+      "Achillea millefolium"
+    ],
+    "type": "perennial",
+    "mature_width_m": 1.17,
+    "min_strip_width_m": null,
+    "spacing_m": null,
+    "min_temp_c": -40.0,
+    "water_need": "low",
+    "light": [
+      "sun"
+    ],
+    "maintenance": "medium",
+    "native_tr": "yes",
+    "invasive_risk": "no",
+    "allergen_note": "Temas dermatiti yapabilir; evcil hayvanlar için sorunlu; kök ve tohumla agresif yayılabilir (NC State Extension).",
+    "sources": [
+      {
+        "field": "mature_width_m",
+        "url": "https://plants.ces.ncsu.edu/plants/achillea-millefolium/common-name/yarrow/"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://plants.ces.ncsu.edu/plants/achillea-millefolium/common-name/yarrow/"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://www.ars.usda.gov/news-events/news/research-news/2023/usda-unveils-updated-plant-hardiness-zone-map/"
+      },
+      {
+        "field": "water_need",
+        "url": "https://plants.ces.ncsu.edu/plants/achillea-millefolium/common-name/yarrow/"
+      },
+      {
+        "field": "light",
+        "url": "https://plants.ces.ncsu.edu/plants/achillea-millefolium/common-name/yarrow/"
+      },
+      {
+        "field": "maintenance",
+        "url": "https://plants.ces.ncsu.edu/plants/achillea-millefolium/common-name/yarrow/"
+      },
+      {
+        "field": "native_tr",
+        "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:2294-2"
+      },
+      {
+        "field": "invasive_risk",
+        "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:2294-2"
+      },
+      {
+        "field": "allergen_note",
+        "url": "https://plants.ces.ncsu.edu/plants/achillea-millefolium/common-name/yarrow/"
+      }
+    ]
+  }
+]

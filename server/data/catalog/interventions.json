@@ -1,0 +1,179 @@
+[
+  {
+    "id": "planting",
+    "name_tr": "Bitkilendirme (yer örtücü, çalı, çok yıllık)",
+    "category": "planted",
+    "min_area_m2": null,
+    "min_width_m": null,
+    "counts_as": [
+      "permeable"
+    ],
+    "requires": [
+      "toprak derinliği ve kalitesi",
+      "sulama imkânı",
+      "belediye/mülk sahibi onayı"
+    ],
+    "needs_permission": false,
+    "sources": []
+  },
+  {
+    "id": "tree_planting",
+    "name_tr": "Ağaçlandırma",
+    "category": "planted",
+    "min_area_m2": 1.0,
+    "min_width_m": 1.0,
+    "counts_as": [],
+    "requires": [
+      "yer altı altyapı hatları (TS 8146'ya göre aydınlatma ve altyapı tasarımından sonra)",
+      "dalların yerden en az 2,2 m yüksekte başlaması",
+      "belediye/mülk sahibi onayı"
+    ],
+    "needs_permission": false,
+    "sources": [
+      {
+        "field": "min_area_m2",
+        "url": "https://www.hukukihaber.net/yaya-yollari-ve-kaldirimlarin-tasarim-kurallari-hakkinda-yonetmelik"
+      },
+      {
+        "field": "min_width_m",
+        "url": "https://www.hukukihaber.net/yaya-yollari-ve-kaldirimlarin-tasarim-kurallari-hakkinda-yonetmelik"
+      },
+      {
+        "field": "requires",
+        "url": "https://www.hukukihaber.net/yaya-yollari-ve-kaldirimlarin-tasarim-kurallari-hakkinda-yonetmelik"
+      }
+    ]
+  },
+  {
+    "id": "permeable_paving",
+    "name_tr": "Geçirgen zemin kaplaması",
+    "category": "permeable",
+    "min_area_m2": null,
+    "min_width_m": null,
+    "counts_as": [
+      "pedestrian"
+    ],
+    "requires": [
+      "alt zeminin su geçirgenliği",
+      "yer altı altyapı hatları",
+      "belediye/mülk sahibi onayı"
+    ],
+    "needs_permission": false,
+    "sources": []
+  },
+  {
+    "id": "rain_garden",
+    "name_tr": "Yağmur bahçesi",
+    "category": "water",
+    "min_area_m2": null,
+    "min_width_m": null,
+    "counts_as": [
+      "permeable"
+    ],
+    "requires": [
+      "sızma (perkolasyon) testi",
+      "binalardan en az 3 m uzaklık",
+      "bağlanacak geçirimsiz alanın büyüklüğü",
+      "belediye/mülk sahibi onayı"
+    ],
+    "needs_permission": false,
+    "sources": [
+      {
+        "field": "requires",
+        "url": "https://extension.okstate.edu/fact-sheets/sustainable-landscapes-designing-a-rain-garden-for-residential-property.html"
+      }
+    ]
+  },
+  {
+    "id": "shade_structure",
+    "name_tr": "Gölgelik / pergola",
+    "category": "social",
+    "min_area_m2": null,
+    "min_width_m": null,
+    "counts_as": [],
+    "requires": [
+      "statik proje ve temel",
+      "yaya net yürüme alanını daraltmaması",
+      "belediye/mülk sahibi onayı"
+    ],
+    "needs_permission": false,
+    "sources": [
+      {
+        "field": "requires",
+        "url": "https://www.hukukihaber.net/yaya-yollari-ve-kaldirimlarin-tasarim-kurallari-hakkinda-yonetmelik"
+      }
+    ]
+  },
+  {
+    "id": "accessible_walkway",
+    "name_tr": "Engelsiz yürüyüş yolu",
+    "category": "pedestrian",
+    "min_area_m2": null,
+    "min_width_m": 1.2,
+    "counts_as": [],
+    "requires": [
+      "eğim ve yüzey (tekerlekli sandalye)",
+      "en az 2,2 m serbest yükseklik",
+      "belediye/mülk sahibi onayı"
+    ],
+    "needs_permission": false,
+    "sources": [
+      {
+        "field": "min_width_m",
+        "url": "https://www.hukukihaber.net/yaya-yollari-ve-kaldirimlarin-tasarim-kurallari-hakkinda-yonetmelik"
+      },
+      {
+        "field": "requires",
+        "url": "https://www.hukukihaber.net/yaya-yollari-ve-kaldirimlarin-tasarim-kurallari-hakkinda-yonetmelik"
+      }
+    ]
+  },
+  {
+    "id": "seating",
+    "name_tr": "Oturma alanı",
+    "category": "social",
+    "min_area_m2": null,
+    "min_width_m": 0.61,
+    "counts_as": [],
+    "requires": [
+      "bankın sabitlenmesi ve yanında tekerlekli sandalye için en az 90 cm boşluk",
+      "sırtlık ve bacak payı (min. genişlik yalnız oturak derinliğidir)",
+      "belediye/mülk sahibi onayı"
+    ],
+    "needs_permission": false,
+    "sources": [
+      {
+        "field": "min_width_m",
+        "url": "https://www.access-board.gov/ada/chapter/ch09/"
+      },
+      {
+        "field": "requires",
+        "url": "https://www.hukukihaber.net/yaya-yollari-ve-kaldirimlarin-tasarim-kurallari-hakkinda-yonetmelik"
+      }
+    ]
+  },
+  {
+    "id": "bike_parking",
+    "name_tr": "Bisiklet parkı",
+    "category": "social",
+    "min_area_m2": null,
+    "min_width_m": 1.83,
+    "counts_as": [],
+    "requires": [
+      "ters U raflar arasında 76 cm (30 inç) merkez aralığı",
+      "raf sıraları arasında en az 1,22 m (48 inç) erişim koridoru",
+      "belediye/mülk sahibi onayı"
+    ],
+    "needs_permission": false,
+    "sources": [
+      {
+        "field": "min_width_m",
+        "url": "https://www.pedbikeinfo.org/cms/downloads/BikePark_Guidelines.pdf"
+      },
+      {
+        "field": "requires",
+        "url": "https://www.pedbikeinfo.org/cms/downloads/BikePark_Guidelines.pdf"
+      }
+    ]
+  }
+]
