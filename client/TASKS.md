@@ -4,7 +4,7 @@ Her görev tek bir branch ve tek bir PR'dır. Bitince kutuyu işaretle ve `REPOR
 
 ## Ajan görevleri
 
-### [ ] C3 · Harita ve katmanlar
+### [x] C3 · Harita ve katmanlar
 
 - **Faz / hedef:** F1 · 15:30–19:30 — kontrol: 17:30 ara kontrol
 - **Bağımlılık:** C1

@@ -1,0 +1,7 @@
+.map-wrapper { position: relative; min-height: 420px; margin-top: 1rem; }
+.map-view { height: 420px; width: 100%; }
+.map-note, .map-attribution { position: absolute; z-index: 1000; margin: 0; padding: 0.35rem 0.5rem; background: rgb(255 255 255 / 90%); font-size: 0.8rem; }
+.map-note { top: 0.75rem; left: 0.75rem; }
+.map-attribution { right: 0; bottom: 0; }
+.location-search-controls { display: flex; gap: 0.5rem; max-width: 42rem; }
+.location-search-controls input { flex: 1; }

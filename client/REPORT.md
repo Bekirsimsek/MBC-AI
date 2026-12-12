@@ -21,4 +21,13 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
-Henüz kayıt yok.
+### 12 Ara 15:35 · C3 · Harita ve konum seçimi
+- **Yapan:** Codex
+- **PR / branch:** — / p1/c3-harita
+- **Ne yapıldı:** OSM tabanlı Leaflet haritası, sunucu yapılandırmasına bağlı uydu katmanı, geocode araması ve haritaya tıklayarak konum seçimi eklendi. Seçilen konum enlem/boylam olarak gösteriliyor ve arama sonucu seçildiğinde harita konuma odaklanıyor.
+- **Değişen dosyalar:** `client/src/api.ts`, `client/src/map/MapView.tsx`, `client/src/LocationStep.tsx`, `client/src/App.tsx`, `client/src/main.tsx`, `client/src/styles.css`, `client/src/__tests__/App.test.tsx`, `client/src/__tests__/api.test.ts`, `client/package.json`, `package-lock.json`
+- **Testler:** Client Vitest: 4/4 geçti. Client production build geçti.
+- **Elle doğrulama:** Vite arayüzü tarayıcıda açıldı; OSM haritası, katman düğmesi, arama alanı, OSM atfı ve kadastro uyarısı görüldü. Backend başlatma ortam kaynaklı `uv_os_get_passwd ENOMEM` hatası nedeniyle geocode ve gerçek health yanıtı ayrıca doğrulanamadı.
+- **Sözleşme etkisi:** yok
+- **Varsayımlar / bilinmeyenler:** Uydu karo alanları `/api/health` yanıtında `satellite_tile_url` ve `satellite_attribution` olarak opsiyonel kabul edildi; yapılandırma yoksa katman gizleniyor.
+- **Açık işler / riskler:** Backend health/geocode endpointleri C5 ile tamamlanmalı; Leaflet-Geoman çizim araçları C4 kapsamındadır.
