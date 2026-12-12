@@ -300,3 +300,29 @@ describe('tasarım kararları bölümü', () => {
     expect(render(lot())).not.toContain('Tasarım kararları');
   });
 });
+
+describe('ağaç dikim bilgileri', () => {
+  const linden = () => ({ ...(records.find((p) => p.id === 'tree_large_linden')!), fit: 'suitable' as const, reasons: [], count: null });
+  const plane = () => ({ ...(records.find((p) => p.id === 'tree_monumental_plane')!), fit: 'suitable' as const, reasons: [], count: null });
+
+  it('shows spacing, sapling height and growth with source links on the street', () => {
+    const a = street();
+    a.measurements = a.measurements.map((m) => (m.key === 'sidewalk_width_min' || m.key === 'sidewalk_width_max' ? { ...m, value: 5 } : m));
+    a.plant_candidates = [AnalysisSchema.shape.plant_candidates.element.parse(linden()), AnalysisSchema.shape.plant_candidates.element.parse(plane())];
+    const html = render(a);
+    expect(html).toContain('Dikim aralığı');
+    expect(html).toContain('2,44–3,05 m');
+    expect(html).toContain('yılda 0,3–0,61 m');
+    expect(html).toContain('href="https://extension.usu.edu/treebrowser/catalog/linden-silver"');
+    expect(html).toContain('Kaynak bulunamadı');
+  });
+
+  it('shows the same facts in the vacant lot tree plan', () => {
+    const a = lot();
+    a.params = { ...a.params, land_use: 'trees', tree_kind: 'non_fruit' };
+    a.plant_candidates = [AnalysisSchema.shape.plant_candidates.element.parse(linden())];
+    const html = render(a);
+    expect(html).toContain('Fidan boyu (dikimde)');
+    expect(html).toContain('13,72 m arayla');
+  });
+});

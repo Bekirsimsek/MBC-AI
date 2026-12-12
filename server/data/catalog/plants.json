@@ -61,8 +61,17 @@
       {
         "field": "invasive_risk",
         "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:485691-1"
+      },
+      {
+        "field": "planting_height_m",
+        "url": "https://www.oaklandca.gov/files/assets/city/v/1/transportation/documents/engineering-public-infrastructure-amp-permits/standard-specifications-and-plan-for-street-trees.pdf"
       }
-    ]
+    ],
+    "planting_height_m": {
+      "min": 2.44,
+      "max": 3.05
+    },
+    "growth_rate": null
   },
   {
     "id": "tree_medium_street",
@@ -126,8 +135,21 @@
       {
         "field": "invasive_risk",
         "url": "https://powo.science.kew.org/taxon/781250-1"
+      },
+      {
+        "field": "planting_height_m",
+        "url": "https://www.oaklandca.gov/files/assets/city/v/1/transportation/documents/engineering-public-infrastructure-amp-permits/standard-specifications-and-plan-for-street-trees.pdf"
+      },
+      {
+        "field": "growth_rate",
+        "url": "https://extension.usu.edu/treebrowser/catalog/maple-hedge"
       }
-    ]
+    ],
+    "planting_height_m": {
+      "min": 2.44,
+      "max": 3.05
+    },
+    "growth_rate": "medium"
   },
   {
     "id": "tree_large_drought",
@@ -190,8 +212,17 @@
       {
         "field": "invasive_risk",
         "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=287392"
+      },
+      {
+        "field": "planting_height_m",
+        "url": "https://www.oaklandca.gov/files/assets/city/v/1/transportation/documents/engineering-public-infrastructure-amp-permits/standard-specifications-and-plan-for-street-trees.pdf"
       }
-    ]
+    ],
+    "planting_height_m": {
+      "min": 2.44,
+      "max": 3.05
+    },
+    "growth_rate": null
   },
   {
     "id": "tree_large_linden",
@@ -255,8 +286,21 @@
       {
         "field": "invasive_risk",
         "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:835608-1"
+      },
+      {
+        "field": "planting_height_m",
+        "url": "https://www.oaklandca.gov/files/assets/city/v/1/transportation/documents/engineering-public-infrastructure-amp-permits/standard-specifications-and-plan-for-street-trees.pdf"
+      },
+      {
+        "field": "growth_rate",
+        "url": "https://extension.usu.edu/treebrowser/catalog/linden-silver"
       }
-    ]
+    ],
+    "planting_height_m": {
+      "min": 2.44,
+      "max": 3.05
+    },
+    "growth_rate": "medium"
   },
   {
     "id": "tree_monumental_plane",
@@ -319,8 +363,17 @@
       {
         "field": "invasive_risk",
         "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?kempercode=d263"
+      },
+      {
+        "field": "planting_height_m",
+        "url": "https://www.oaklandca.gov/files/assets/city/v/1/transportation/documents/engineering-public-infrastructure-amp-permits/standard-specifications-and-plan-for-street-trees.pdf"
       }
-    ]
+    ],
+    "planting_height_m": {
+      "min": 2.44,
+      "max": 3.05
+    },
+    "growth_rate": null
   },
   {
     "id": "shrub_drought",
@@ -856,7 +909,9 @@
         "field": "invasive_risk",
         "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:442427-1"
       }
-    ]
+    ],
+    "planting_height_m": null,
+    "growth_rate": null
   },
   {
     "id": "tree_fruit_cherry",
@@ -927,8 +982,14 @@
       {
         "field": "invasive_risk",
         "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:30093848-2"
+      },
+      {
+        "field": "growth_rate",
+        "url": "https://extension.usu.edu/treebrowser/catalog/cherry-sweet-mazzard"
       }
-    ]
+    ],
+    "planting_height_m": null,
+    "growth_rate": "medium"
   },
   {
     "id": "vegetable_warm_season",

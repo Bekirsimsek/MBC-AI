@@ -284,3 +284,9 @@ thead th { font-size: 0.82rem; color: var(--ink-soft); text-transform: uppercase
 .status-answered { background: var(--green-50); }
 .status-partial { background: #fefce8; }
 .status-missing { background: #fff7ed; }
+
+.tree-facts { display: grid; gap: 0.2rem; margin: 0.5rem 0 0; font-size: 0.86rem; }
+.tree-facts div { display: flex; flex-wrap: wrap; gap: 0 0.35rem; }
+.tree-facts dt { color: var(--ink-soft); }
+.tree-facts dd { margin: 0; }
+.tree-facts small, .tree-facts .muted { color: var(--ink-soft); }

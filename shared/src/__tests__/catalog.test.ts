@@ -42,6 +42,9 @@ describe('sourced catalog files', () => {
       if (p.allergen_note !== null) expect(fields.has('allergen_note')).toBe(true);
       if (p.edible === 'yes') expect(fields.has('edible')).toBe(true);
       if (p.greenhouse === 'yes') expect(fields.has('greenhouse')).toBe(true);
+      if (p.planting_height_m !== null) expect(fields.has('planting_height_m')).toBe(true);
+      if (p.growth_rate !== null) expect(fields.has('growth_rate')).toBe(true);
+      if (p.spacing_m !== null) expect(fields.has('spacing_m')).toBe(true);
     }
   });
 
