@@ -1,0 +1,4 @@
+# Local snapshots may contain location/observations; review before intentional sharing.
+*.json
+!ornek-arazi.json
+*.tmp

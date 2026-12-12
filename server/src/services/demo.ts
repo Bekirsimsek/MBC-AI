@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, link, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
@@ -22,7 +22,10 @@ export async function saveDemo(name: string, analysis: Analysis, directory = dem
   await mkdir(directory, { recursive: true });
   const path = join(directory, name + '.json');
   const temporary = path + '.' + randomUUID() + '.tmp';
-  await writeFile(temporary, JSON.stringify(snapshot, null, 2) + '\n', 'utf8');
-  await rename(temporary, path);
+  try {
+    await writeFile(temporary, JSON.stringify(snapshot, null, 2) + '\n', { encoding: 'utf8', flag: 'wx' });
+    // Atomic publish without overwriting an existing curated demo.
+    await link(temporary, path);
+  } finally { await unlink(temporary).catch(() => undefined); }
   return snapshot;
 }

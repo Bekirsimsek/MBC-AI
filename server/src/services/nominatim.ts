@@ -2,7 +2,7 @@ import { cacheDirectory, cacheKey, readCache, writeCache } from './cache.js';
 import { LocationSchema, type Location } from '@urban2053/shared';
 
 const resultSchema = LocationSchema.array();
-export function createGeocoder(contact: string | undefined, fetcher: typeof fetch = fetch, directory = cacheDirectory) {
+export function createGeocoder(contact: string | undefined, fetcher: typeof fetch = fetch, directory = cacheDirectory, timeoutMs = 10_000) {
   let queue: Promise<unknown> = Promise.resolve();
   let lastStarted = 0;
   return async (query: string): Promise<Location[] | null> => {
@@ -20,9 +20,9 @@ export function createGeocoder(contact: string | undefined, fetcher: typeof fetc
         const params = new URLSearchParams({ q: query, format: 'jsonv2', limit: '5', 'accept-language': 'tr' });
         const response = await fetcher('https://nominatim.openstreetmap.org/search?' + params, {
           headers: { 'User-Agent': 'URBAN2053/0.1 (' + contact + ')' },
-          signal: AbortSignal.timeout(10_000),
+          signal: AbortSignal.timeout(timeoutMs),
         });
-        if (!response.ok) return null;
+        if (!response.ok) { await response.body?.cancel(); return null; }
         const data: unknown = await response.json();
         if (!Array.isArray(data)) return null;
         const results: Location[] = [];
