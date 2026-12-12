@@ -1,22 +1,23 @@
-import { useMemo, useRef, useState } from 'react';
-import { computeMeasurements, DESIGN_PARAM_DEFAULTS, type DesignParams, type ExcludedInterval, type FieldMeasurement, type GeometryMode, type Measurement } from '@urban2053/shared';
+import { useMemo, useState } from 'react';
+import { DESIGN_PARAM_DEFAULTS, type FieldMeasurement, type GeometryMode, type Measurement } from '@urban2053/shared';
+import type { LatLngLiteral } from 'leaflet';
 import { saveGeometry } from './api';
+import { formatMeasurement, MEASUREMENT_LABEL_TR } from './measurementFormat';
 import { DrawingMap } from './map/DrawingMap';
-import { geometryForMode, previewMeasurements, type DrawnGeometry, type ObstacleDraft } from './map/drawTools';
+import { geometryForMode, previewMeasurements, validObstacles, type DrawnGeometry, type ObstacleDraft } from './map/drawTools';
 
 type DrawStepProps = {
   analysisId?: string | null;
   initialMode?: GeometryMode;
+  center?: LatLngLiteral | null;
   onSaved?: (measurements: Measurement[], warnings: string[]) => void;
 };
 
-function measurementValue(measurements: readonly Measurement[], key: Measurement['key']): string {
-  const measurement = measurements.find((item) => item.key === key);
-  if (!measurement || measurement.value === null) return 'bilinmiyor';
-  return `${measurement.value} ${measurement.unit}`;
-}
+/** Empty input is NaN (unknown), never 0. */
+const parseNumberInput = (value: string): number => (value.trim() === '' ? Number.NaN : Number(value));
+const numberInputValue = (value: number): string | number => (Number.isFinite(value) ? value : '');
 
-export function DrawStep({ analysisId = null, initialMode = 'polygon', onSaved }: DrawStepProps) {
+export function DrawStep({ analysisId = null, initialMode = 'polygon', center = null, onSaved }: DrawStepProps) {
   const [mode, setMode] = useState<GeometryMode>(initialMode);
   const [layers, setLayers] = useState<DrawnGeometry[]>([]);
   const [obstacles, setObstacles] = useState<ObstacleDraft[]>([]);
@@ -26,7 +27,7 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', onSaved }
   const [saved, setSaved] = useState(false);
   const params = DESIGN_PARAM_DEFAULTS;
   const geometryResult = useMemo(
-    () => geometryForMode(mode, layers, obstacles as ExcludedInterval[]),
+    () => geometryForMode(mode, layers, validObstacles(obstacles)),
     [mode, layers, obstacles],
   );
   const preview = useMemo(
@@ -34,8 +35,8 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', onSaved }
     [mode, geometryResult.geometry, params, fieldMeasurements],
   );
   const measurements = preview?.ok ? preview.value.measurements : [];
-  const pendingError = geometryResult.error;
-  const hasInvalidObstacle = obstacles.some((item) => !(item.end_m > item.start_m) || !item.reason.trim());
+  const pendingError = geometryResult.error ?? (preview && !preview.ok ? preview.errors[0]?.message_tr ?? 'Ölçüm hesaplanamadı.' : null);
+  const hasInvalidObstacle = validObstacles(obstacles).length !== obstacles.length;
 
   function changeMode(nextMode: GeometryMode) {
     setMode(nextMode);
@@ -92,7 +93,7 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', onSaved }
         <button type="button" aria-pressed={mode === 'polygon'} onClick={() => changeMode('polygon')}>Çokgen</button>
       </div>
       <p>Çizimleri düzenlemek veya silmek için harita araçlarını kullanın.</p>
-      <DrawingMap mode={mode} layers={layers} onLayersChange={setLayers} />
+      <DrawingMap mode={mode} layers={layers} onLayersChange={setLayers} center={center} />
 
       {mode === 'corridor' && (
         <div className="field-measurements">
@@ -102,19 +103,20 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', onSaved }
           <h3>Engel aralıkları</h3>
           {obstacles.map((obstacle, index) => (
             <div className="obstacle-row" key={index}>
-              <label>Başlangıç (m)<input type="number" min="0" value={obstacle.start_m} onChange={(event) => setObstacles((items) => items.map((item, i) => i === index ? { ...item, start_m: Number(event.target.value) } : item))} /></label>
-              <label>Bitiş (m)<input type="number" min="0" value={obstacle.end_m} onChange={(event) => setObstacles((items) => items.map((item, i) => i === index ? { ...item, end_m: Number(event.target.value) } : item))} /></label>
+              <label>Başlangıç (m)<input type="number" min="0" value={numberInputValue(obstacle.start_m)} onChange={(event) => setObstacles((items) => items.map((item, i) => i === index ? { ...item, start_m: parseNumberInput(event.target.value) } : item))} /></label>
+              <label>Bitiş (m)<input type="number" min="0" value={numberInputValue(obstacle.end_m)} onChange={(event) => setObstacles((items) => items.map((item, i) => i === index ? { ...item, end_m: parseNumberInput(event.target.value) } : item))} /></label>
               <label>Neden<input value={obstacle.reason} onChange={(event) => setObstacles((items) => items.map((item, i) => i === index ? { ...item, reason: event.target.value } : item))} /></label>
               <button type="button" onClick={() => setObstacles((items) => items.filter((_, i) => i !== index))}>Sil</button>
             </div>
           ))}
-          <button type="button" onClick={() => setObstacles((items) => [...items, { start_m: 0, end_m: 1, reason: '' }])}>Engel aralığı ekle</button>
+          {hasInvalidObstacle && <p>Eksik veya hatalı engel satırları (bitiş başlangıçtan büyük olmalı, neden yazılmalı) ölçüme katılmaz.</p>}
+          <button type="button" onClick={() => setObstacles((items) => [...items, { start_m: Number.NaN, end_m: Number.NaN, reason: '' }])}>Engel aralığı ekle</button>
         </div>
       )}
 
       <div className="measurement-preview" aria-live="polite">
         <h3>Anlık ölçüm önizlemesi</h3>
-        {measurements.length === 0 ? <p>{pendingError ?? 'Geçerli bir çizim tamamlandığında ölçümler burada görünür.'}</p> : measurements.map((measurement) => <p key={measurement.key}>{measurement.key}: {measurementValue(measurements, measurement.key)} · {measurement.source}</p>)}
+        {measurements.length === 0 ? <p>{pendingError ?? 'Geçerli bir çizim tamamlandığında ölçümler burada görünür.'}</p> : measurements.map((measurement) => <p key={measurement.key}>{MEASUREMENT_LABEL_TR[measurement.key]}: {formatMeasurement(measurement)} · {measurement.source}</p>)}
       </div>
       {error && <p role="alert">{error}</p>}
       {saved && <p role="status">Geometri kaydedildi.</p>}

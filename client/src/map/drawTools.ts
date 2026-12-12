@@ -12,6 +12,22 @@ import {
 } from '@urban2053/shared';
 import type { LatLng, LatLngLiteral } from 'leaflet';
 
+let layerCounter = 0;
+
+/** Unique layer id. crypto.randomUUID only exists in secure contexts (https, localhost), not on http://<LAN IP>. */
+export function createLayerId(): string {
+  layerCounter += 1;
+  const uuid = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : null;
+  return uuid ?? `layer-${Date.now().toString(36)}-${layerCounter}`;
+}
+
+/** Obstacle rows that are complete and valid; unfinished rows never reach the preview or the server. */
+export function validObstacles(rows: readonly ObstacleDraft[]): ExcludedInterval[] {
+  return rows
+    .filter((row) => Number.isFinite(row.start_m) && Number.isFinite(row.end_m) && row.start_m >= 0 && row.end_m > row.start_m && row.reason.trim() !== '')
+    .map((row) => ({ start_m: row.start_m, end_m: row.end_m, reason: row.reason.trim() }));
+}
+
 export type DrawRole = 'corridor-site' | 'corridor-section' | 'polygon-site' | 'polygon-protected';
 
 export type DrawnGeometry = {

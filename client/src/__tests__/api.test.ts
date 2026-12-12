@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { geocode, getHealth, getSatelliteLayerConfig } from '../api';
+import { geocode, getHealth, getSatelliteLayerConfig, saveGeometry } from '../api';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -44,5 +44,35 @@ describe('client API', () => {
   it('does not expose the satellite layer without a URL', () => {
     expect(getSatelliteLayerConfig({ ok: true, satellite_configured: false })).toBeNull();
     expect(getSatelliteLayerConfig({ ok: true, satellite_configured: true })).toBeNull();
+  });
+});
+
+describe('saveGeometry', () => {
+  const update = {
+    geometry: { site: { type: 'Polygon' as const, coordinates: [[[29, 41], [29.001, 41], [29.001, 41.001], [29, 41]]] as [number, number][][] }, sections: [], protected: [], excluded_intervals: [] },
+    params: { pedestrian_clear_m: 1.8, buffer_m: 0.2, end_clearance_m: 1, allow_vehicle_conversion: false, irrigation: 'unknown' as const, light: 'unknown' as const },
+    field_measurements: [],
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('sends PUT /api/analyses/:id/geometry and returns measurements', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ measurements: [], warnings: ['uyarı'] }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(saveGeometry('a 1', update)).resolves.toEqual({ measurements: [], warnings: ['uyarı'] });
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe('/api/analyses/a%201/geometry');
+    expect(init.method).toBe('PUT');
+    expect(JSON.parse(init.body)).toEqual(update);
+  });
+
+  it('shows the Turkish 422 message from the server', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(
+      JSON.stringify({ error: { code: 'INVALID_GEOMETRY', message_tr: 'Saha sınırı kendini kesiyor.' } }), { status: 422 })));
+    await expect(saveGeometry('x', update)).rejects.toThrow('Saha sınırı kendini kesiyor.');
+  });
+
+  it('shows a Turkish message when the server is unreachable', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    await expect(saveGeometry('x', update)).rejects.toThrow('Sunucuya ulaşılamadı.');
   });
 });

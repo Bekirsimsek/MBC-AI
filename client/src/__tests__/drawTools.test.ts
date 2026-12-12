@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { geometryForMode, lineStringFromLatLngs, polygonFromLatLngs, previewMeasurements } from '../map/drawTools';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createLayerId, geometryForMode, lineStringFromLatLngs, polygonFromLatLngs, previewMeasurements, validObstacles } from '../map/drawTools';
+import { formatMeasurement, MEASUREMENT_LABEL_TR } from '../measurementFormat';
 
 describe('draw tools', () => {
   it('converts Leaflet latitude/longitude order to GeoJSON longitude/latitude order', () => {
@@ -32,5 +33,32 @@ describe('draw tools', () => {
     const preview = previewMeasurements('polygon', result.geometry);
     expect(preview?.ok).toBe(true);
     if (preview?.ok) expect(preview.value.measurements.map((item) => item.key)).toEqual(['site_area', 'protected_area', 'candidate_area']);
+  });
+});
+
+describe('draw step helpers', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('keeps only complete obstacle rows', () => {
+    expect(validObstacles([
+      { start_m: 5, end_m: 8, reason: ' ağaç ' },
+      { start_m: Number.NaN, end_m: Number.NaN, reason: '' },
+      { start_m: 3, end_m: 2, reason: 'ters' },
+      { start_m: 1, end_m: 2, reason: '' },
+    ])).toEqual([{ start_m: 5, end_m: 8, reason: 'ağaç' }]);
+  });
+
+  it('creates unique layer ids without crypto.randomUUID (http demo)', () => {
+    vi.stubGlobal('crypto', {});
+    const a = createLayerId();
+    const b = createLayerId();
+    expect(a).not.toBe(b);
+  });
+
+  it('shows Turkish labels, Turkish number format and "bilinmiyor" for null', () => {
+    expect(MEASUREMENT_LABEL_TR.candidate_strip_width).toBe('Aday şerit genişliği');
+    const base = { method: 'map' as const, source: 'test', uncertainty: null, conflict_with: [] };
+    expect(formatMeasurement({ ...base, key: 'site_area', value: 20263.184, unit: 'm2' })).toBe('20.263,18 m²');
+    expect(formatMeasurement({ ...base, key: 'candidate_strip_width', value: null, unit: 'm' })).toBe('bilinmiyor');
   });
 });
