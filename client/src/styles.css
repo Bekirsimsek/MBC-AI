@@ -344,3 +344,27 @@ thead th { font-size: 0.82rem; color: var(--ink-soft); text-transform: uppercase
 .field-details { margin-bottom: 1rem; }
 .lot-count { margin: 0.3rem 0; } .lot-plan-pick { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.6rem; font-weight: 600; } .lot-plan-pick select { max-width: 32rem; padding: 0.4rem; }
 .lot-plan .plan-svg { max-width: 560px; display: block; margin: 0 auto; }
+
+/* ---------- Uygun arazi taraması ---------- */
+.land-scan { gap: 1rem; }
+.scan-map-block { display: grid; gap: 0.6rem; }
+.scan-map-wrapper, .scan-map { min-height: 480px; height: 480px; }
+.scan-status { font-weight: 600; margin: 0; }
+.scan-status.muted { font-weight: 400; color: var(--ink-soft); }
+.scan-result { display: grid; gap: 1rem; }
+.scan-legend { margin: 0.6rem 0; }
+.scan-warnings { margin: 0; padding: 0.6rem 0.9rem 0.6rem 2rem; border-radius: var(--radius-sm); background: var(--amber-100); color: var(--amber-800); }
+.scan-cell { padding: 1rem 1.2rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.scan-cell h3 { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.scan-cell h4 { margin: 0.8rem 0 0.3rem; font-size: 0.95rem; }
+.scan-reasons { margin: 0; padding-left: 1.2rem; }
+.scan-class { padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.9rem; }
+.scan-class-agriculture { background: #fbecc4; color: #6b4b00; }
+.scan-class-trees { background: var(--green-100); color: #14522c; }
+.scan-class-unsuitable { background: #ebebeb; color: #444; }
+.scan-cell-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.scan-cell-list button { font-size: 0.85rem; padding: 0.35rem 0.7rem; }
+.scan-notes ul { margin: 0 0 0.8rem; padding-left: 1.2rem; }
+.scan-params { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.scan-params th, .scan-params td { text-align: left; padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+@media (max-width: 640px) { .scan-map-wrapper, .scan-map { min-height: 360px; height: 360px; } }

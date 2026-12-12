@@ -86,3 +86,38 @@ Kaydedilen demo `GET /api/demo/:name` ile okunur. Yeni demo JSON'ları `server/d
 `main`'e konacak onaylı demolar `git add -f` ile bilinçli olarak eklenir.
 
 Diğer endpointlerin örnekleri henüz eklenmedi.
+
+
+## `POST /api/land-scan` · Uygun arazi taraması (12 Aralık, eklendi)
+
+Bir dikdörtgen bölgeyi ızgaraya böler ve her hücreyi `agriculture | trees | unsuitable` olarak sınıflar. Ön taramadır,
+kesin tespit değildir (toprak verisi yok). Sunucu bir Overpass isteği (su kaynakları bölgenin 1,5 km dışına kadar,
+arazi kullanımı bölge içinde), bir Open-Meteo yükseklik isteği (en fazla 100 nokta) ve bölge merkezi için mevcut iklim
+servisini çağırır; üçü de önbelleklidir. Hesap `shared/src/landScan.ts` içindeki `scanLand` ile yapılır.
+
+İstek:
+
+```json
+{ "bbox": { "south": 39.575, "west": 32.14, "north": 39.5894, "east": 32.161 } }
+```
+
+Yanıt (kısaltılmış):
+
+```json
+{ "scan": { "area_km2": 2.88, "cell_size_m": 179, "rows": 9, "cols": 10,
+  "counts": { "agriculture": 44, "trees": 28, "unsuitable": 18 },
+  "cells": [ { "row": 0, "col": 0, "class": "agriculture", "elevation_m": 879, "slope_pct": 2, "water_distance_m": 140,
+    "built_share": 0, "water_share": 0, "forest_share": 0, "farm_share": 1, "existing": "farmland",
+    "reasons_tr": [ "Arazi hafif eğimli (yaklaşık %2 eğim); tarıma elverişli.", "Sulama suyuna yakın.", "…" ] } ],
+  "climate_notes_tr": [ "…" ], "notes_tr": [ "Ön tarama, kesin tespit değil. …" ],
+  "data_status": { "map": true, "elevation": true, "climate": true }, "parameters": [ "…" ] },
+  "warnings": [] }
+```
+
+Yükseklik veya iklim alınamazsa tarama yine döner; `data_status` ilgili alanı `false` yapar ve `warnings` Türkçe açıklar.
+
+| Durum | `code` | `message_tr` |
+| --- | --- | --- |
+| 400 | `INVALID_BBOX` | Taranacak bölgeyi kontrol edin. |
+| 400 | `SCAN_AREA` | Bölge 4 km²'den büyük veya 0,01 km²'den küçük (mesaj alanı söyler). |
+| 503 | `MAP_DATA_UNAVAILABLE` | Harita verisi alınamadı; arazi kullanımı bilinmeden tarama yapılamaz. |

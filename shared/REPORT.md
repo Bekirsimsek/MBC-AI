@@ -21,6 +21,15 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 23:40 · Ek iş · Uygun arazi taraması çekirdeği
+- **Yapan:** Bekir (+ Claude Code)
+- **PR/branch:** claude/project-thread-gd4qkj
+- **Ne yapıldı:** `shared/src/landScan.ts`: ızgara, OSM etiket sınıflaması, suya uzaklık, hücre eğimi, örnek noktalarla arazi örtüsü payı, sınıflama ve Türkçe gerekçeler. Eşikler kaynaklı (KTÜ arazi kabiliyeti %12, UNEP-WCMC kuraklık indisi 0,65 / 0,20, FAO HWSD eğim sınıfı %45) ya da "prototip parametresi" etiketli (su 500 m, arama 1,5 km, çoğunluk payı 0,5).
+- **Değişen dosyalar:** shared/src/landScan.ts (yeni), index.ts (export), __tests__/landScan.test.ts
+- **Testler:** landScan.test.ts (+20); shared 225/225
+- **Sözleşme etkisi:** S1/S2 geriye uyumlu ekleme (yeni şemalar ve `scanLand`); CONTRACT_VERSION değişmedi
+- **Varsayımlar / bilinmeyenler:** Toprak verisi yok; eğim hücre merkezleri arasından (hücre boyu 50–200 m) hesaplanır. Geometri hız için yerel düzlem yaklaşımıyla (Turf yerine) yapıldı; 2 km ölçeğinde hata ihmal edilebilir.
+
 ### 12 Ara 22:39 · Son kullanıcı testi düzeltmeleri (hesap çekirdeği)
 - **Yapan:** Bekir (+ Claude Code)
 - **PR/branch:** claude/project-thread-80djbf

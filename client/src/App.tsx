@@ -1,11 +1,12 @@
 import { CONTRACT_VERSION, type GeometryMode, type PlantRecord } from '@urban2053/shared';
-import { useEffect, useMemo, useReducer, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useReducer, useState } from 'react';
 import { createAnalysis, getAnalysis, getPlantCatalog, requestClimate, reverseGeocode, saveScenarios } from './api';
 import { LocationStep } from './LocationStep';
 import { DrawStep } from './DrawStep';
 import { PhotoStep } from './PhotoStep';
 import { PreferencesStep } from './PreferencesStep';
 import { ResultsStep } from './ResultsStep';
+import { SCAN_TITLE_TR } from './landScan/scanView';
 import { lotReady, lotSuitability } from './lotSuitability';
 import { CLIMATE_STATUS_TR, MODE_TITLE_TR, canReuseAnalysis, stepLabel, initialWizardState, landUseReady, nextStep, paramsForMode, prevStep, stepsFor, wizardReducer } from './wizardState';
 
@@ -14,8 +15,15 @@ const MODE_OPTIONS: { value: GeometryMode; title: string; text: string }[] = [
   { value: 'corridor', title: MODE_TITLE_TR.corridor, text: 'Bir sokağın kaldırımına ağaç, bitki ve oturma yeri ekleyin. Kaldırım ölçüsü ve isteğe bağlı fotoğraf istenir.' },
 ];
 
+// Loaded only when the scan section is opened, so the two wizard sections never load its map code.
+const LandScanView = lazy(() => import('./landScan/LandScanView').then((m) => ({ default: m.LandScanView })));
+
+/** Third section: a separate screening tool with its own screen; it never touches the wizard's state. */
+const SCAN_OPTION = { title: SCAN_TITLE_TR, text: 'Haritada bir bölge seçin; su kaynakları, eğim ve iklime göre hangi yerlerin tarıma ya da ağaçlandırmaya uygun olduğunu renkli haritada görün.' };
+
 export function App() {
   const [state, dispatch] = useReducer(wizardReducer, initialWizardState);
+  const [scanning, setScanning] = useState(false);
   const [catalog, setCatalog] = useState<PlantRecord[] | null>(null);
   const needsCatalog = state.mode === 'polygon' && state.step === 3 && catalog === null;
   // One catalog read per session, on the lot flow; without it the gate still checks the area.
@@ -81,13 +89,13 @@ export function App() {
     </header>
     <main className="app-main">
       {state.step > 0 && <p className="mode-banner">{MODE_TITLE_TR[state.mode]}{state.placeLabel ? ` · ${state.placeLabel}` : ''}</p>}
-      <nav aria-label="Analiz adımları" className="wizard-progress"><ol>{steps.map((step, index) => <li key={step} aria-current={state.step === step ? 'step' : undefined} className={state.step === step ? 'current' : steps.indexOf(state.step) > index ? 'done' : ''}><span className="step-dot" aria-hidden="true">{steps.indexOf(state.step) > index ? '✓' : index + 1}</span><span className="step-label">{stepLabel(step, state.mode)}</span></li>)}</ol></nav>
+      {!scanning && <nav aria-label="Analiz adımları" className="wizard-progress"><ol>{steps.map((step, index) => <li key={step} aria-current={state.step === step ? 'step' : undefined} className={state.step === step ? 'current' : steps.indexOf(state.step) > index ? 'done' : ''}><span className="step-dot" aria-hidden="true">{steps.indexOf(state.step) > index ? '✓' : index + 1}</span><span className="step-label">{stepLabel(step, state.mode)}</span></li>)}</ol></nav>}
       {state.analysis && state.step < 4 && <p className="climate-status" role="status"><span className={`climate-dot ${state.climate}`} aria-hidden="true" />{CLIMATE_STATUS_TR[state.climate]}</p>}
       <div className="step-card">
         {state.step === 0 && <section className="wizard-step">
           <p className="product-intro">URBAN2053, mevcut şehir dokusunu yapay zekâ ile analiz eden; iklim, erişilebilirlik ve fiziksel kısıtları birlikte değerlendirerek sürdürülebilir sokak tasarımları üreten, alternatifleri karşılaştıran ve geleceğin şehirlerini görselleştiren bir karar destek sistemidir.</p>
-          <fieldset className="choice-group mode-choice"><legend><h2>Ne yapmak istiyorsunuz?</h2></legend><div className="choice-grid">{MODE_OPTIONS.map((option) => <label key={option.value} className={`choice-card big${state.mode === option.value ? ' selected' : ''}`}><input type="radio" name="analysis-mode" value={option.value} checked={state.mode === option.value} onChange={() => dispatch({ type: 'mode', mode: option.value })} /><span className="choice-title">{option.title}</span><span className="choice-text">{option.text}</span></label>)}</div></fieldset>
-          <LocationStep selectedPosition={state.location} onPositionSelect={(position) => dispatch({ type: 'location', location: position })} onStreetInfo={(info) => dispatch({ type: 'streetGuess', use: info?.street_use ?? null, evidence: info?.street_use_evidence ?? null, label: info?.label ?? null })} /></section>}
+          <fieldset className="choice-group mode-choice"><legend><h2>Ne yapmak istiyorsunuz?</h2></legend><div className="choice-grid">{MODE_OPTIONS.map((option) => <label key={option.value} className={`choice-card big${!scanning && state.mode === option.value ? ' selected' : ''}`}><input type="radio" name="analysis-mode" value={option.value} checked={!scanning && state.mode === option.value} onChange={() => { setScanning(false); dispatch({ type: 'mode', mode: option.value }); }} /><span className="choice-title">{option.title}</span><span className="choice-text">{option.text}</span></label>)}<label className={`choice-card big${scanning ? ' selected' : ''}`}><input type="radio" name="analysis-mode" value="scan" checked={scanning} onChange={() => setScanning(true)} /><span className="choice-title">{SCAN_OPTION.title}</span><span className="choice-text">{SCAN_OPTION.text}</span></label></div></fieldset>
+          {scanning ? <Suspense fallback={<p role="status" className="loading-note">Tarama ekranı açılıyor…</p>}><LandScanView /></Suspense> : <LocationStep selectedPosition={state.location} onPositionSelect={(position) => dispatch({ type: 'location', location: position })} onStreetInfo={(info) => dispatch({ type: 'streetGuess', use: info?.street_use ?? null, evidence: info?.street_use_evidence ?? null, label: info?.label ?? null })} />}</section>}
         {state.step === 1 && state.analysis && <DrawStep key={state.analysis.id} analysisId={state.analysis.id} initialMode={state.mode} lockedMode center={state.location} savedGeometry={state.analysis.geometry} savedMeasurements={state.analysis.measurements} onModeChange={(mode) => dispatch({ type: 'mode', mode })} onSaved={() => { void refresh(state.analysis!.id); }} streetUse={state.params.street_use} />}
         {state.step === 2 && state.analysis && <PhotoStep analysis={state.analysis} onAnalysisChange={(analysis) => dispatch({ type: 'analysis', analysis })} />}
         {state.step === 3 && <PreferencesStep mode={state.mode} goal={state.goal} params={state.params} onGoalChange={(goal) => dispatch({ type: 'goal', goal })} onParamsChange={(params) => dispatch({ type: 'params', params })} onValidityChange={(valid) => dispatch({ type: 'prefsValid', valid })} suitability={suitability} measurements={state.analysis?.measurements ?? []} streetUseSource={state.streetUseSource} streetUseEvidence={state.streetUseEvidence} onStreetUseChange={(use) => dispatch({ type: 'streetUse', use, roadWidth: state.analysis?.measurements.find((m) => m.key === 'road_width')?.value ?? null })} />}
@@ -95,8 +103,8 @@ export function App() {
         {state.error && <p role="alert" className="error-banner">{state.error}</p>}
         {state.loading && <p role="status" className="loading-note">İşlem sürüyor…</p>}
       </div>
-      <div className="wizard-navigation"><button type="button" className="btn btn-secondary" onClick={() => dispatch({ type: 'step', step: prevStep(state.step, state.mode) })} disabled={state.step === 0 || state.loading}>Geri</button>{state.step < 4 && <button type="button" className="btn btn-primary" onClick={() => void next()} disabled={state.loading || !canAdvance}>{primaryLabel}</button>}</div>
+      {!scanning && <div className="wizard-navigation"><button type="button" className="btn btn-secondary" onClick={() => dispatch({ type: 'step', step: prevStep(state.step, state.mode) })} disabled={state.step === 0 || state.loading}>Geri</button>{state.step < 4 && <button type="button" className="btn btn-primary" onClick={() => void next()} disabled={state.loading || !canAdvance}>{primaryLabel}</button>}</div>}
     </main>
-    <footer className="app-footer">Harita altlığı © OpenStreetMap contributors · İklim verisi Open-Meteo (ERA5), CC BY 4.0 · Sonuçlar karar desteğidir, uygulama projesi değildir.</footer>
+    <footer className="app-footer">Harita altlığı © OpenStreetMap contributors · İklim ve yükseklik verisi Open-Meteo (ERA5, Copernicus DEM), CC BY 4.0 · Sonuçlar karar desteğidir, uygulama projesi değildir.</footer>
   </div>;
 }

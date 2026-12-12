@@ -9,6 +9,8 @@ import { createMapRouter } from './routes/map.js';
 import { createBuildingSource, DEFAULT_OVERPASS_URL, type BuildingSource } from './services/overpass.js';
 import { createClimateService } from './services/openMeteo.js';
 import { createGeocoder, type Geocoder } from './services/nominatim.js';
+import { createLandScanRouter, type LandScanSources } from './routes/landScan.js';
+import { createElevationSource, createScanMapSource } from './services/landScan.js';
 
 /** Identifies the app to Nominatim when APP_CONTACT is not set (usage policy asks for an identifying User-Agent). */
 export const DEFAULT_APP_CONTACT = 'https://github.com/Bekirsimsek/MBC-AI';
@@ -23,6 +25,8 @@ export interface AppOptions {
   geocode?: Geocoder;
   buildings?: BuildingSource;
   demoDirectory?: string;
+  /** Land scan inputs (tests pass mocks). */
+  landScan?: Partial<LandScanSources>;
 }
 
 export function createApp(options: AppOptions = {}) {
@@ -48,6 +52,11 @@ export function createApp(options: AppOptions = {}) {
   app.use('/api/catalog', createCatalogRouter(deps.catalog));
   app.use('/api/geocode', createGeocodeRouter(options.geocode ?? createGeocoder(env.APP_CONTACT?.trim() || DEFAULT_APP_CONTACT)));
   app.use('/api/map', createMapRouter(options.buildings ?? createBuildingSource(env.APP_CONTACT?.trim() || DEFAULT_APP_CONTACT, env.OVERPASS_URL?.trim() || DEFAULT_OVERPASS_URL)));
+  const contact = env.APP_CONTACT?.trim() || DEFAULT_APP_CONTACT;
+  app.use('/api/land-scan', createLandScanRouter({
+    map: createScanMapSource(contact, env.OVERPASS_URL?.trim() || DEFAULT_OVERPASS_URL),
+    elevation: createElevationSource(), climate: deps.climate, ...options.landScan,
+  }));
   app.use('/api/demo', createDemoRouter(options.demoDirectory));
   app.use((_req, res) => apiError(res, 404, 'NOT_FOUND', 'İstenen servis bulunamadı.'));
   app.use(errorHandler);
