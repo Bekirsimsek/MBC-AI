@@ -1,21 +1,30 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { LatLngLiteral } from 'leaflet';
 import { geocode, type GeocodeResult } from './api';
 import { MapView } from './map/MapView';
 
 type LocationStepProps = {
+  placeLabel: string | null;
   selectedPosition: LatLngLiteral | null;
   onPositionSelect: (position: LatLngLiteral) => void;
 };
 
-export function LocationStep({ selectedPosition, onPositionSelect }: LocationStepProps) {
-  const [query, setQuery] = useState('');
+export function LocationStep({ placeLabel, selectedPosition, onPositionSelect }: LocationStepProps) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const coordinates = selectedPosition
+    ? `${selectedPosition.lat.toFixed(6)}, ${selectedPosition.lng.toFixed(6)}`
+    : '';
+  const query = draft ?? (placeLabel?.trim() || coordinates);
+  const searchId = useRef(0);
   const [results, setResults] = useState<GeocodeResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState<string | null>(null);
 
   async function handleSearch() {
+    const id = ++searchId.current;
+    setLoading(false);
+    setNotFound(null);
     const trimmedQuery = query.trim();
     if (!trimmedQuery) {
       setError('Aramak için bir konum yazın.');
@@ -24,23 +33,28 @@ export function LocationStep({ selectedPosition, onPositionSelect }: LocationSte
     }
     setLoading(true);
     setError(null);
-    setNotFound(null);
     try {
       const found = await geocode(trimmedQuery);
+      if (id !== searchId.current) return;
       setResults(found);
       if (found.length === 0) setNotFound(trimmedQuery);
     } catch (searchError) {
+      if (id !== searchId.current) return;
       setResults([]);
       setError(searchError instanceof Error ? searchError.message : 'Konum aranamadı.');
     } finally {
-      setLoading(false);
+      if (id === searchId.current) setLoading(false);
     }
   }
 
-  function selectResult(result: GeocodeResult) {
-    onPositionSelect({ lat: result.lat, lng: result.lon });
-    setQuery(result.label ?? `${result.lat}, ${result.lon}`);
-    setResults([]); setNotFound(null);
+  function selectPosition(position: LatLngLiteral, label: string | null = null) {
+    searchId.current++;
+    setLoading(false);
+    setResults([]);
+    setNotFound(null);
+    setError(null);
+    setDraft(label);
+    onPositionSelect(position);
   }
 
   return (
@@ -53,7 +67,7 @@ export function LocationStep({ selectedPosition, onPositionSelect }: LocationSte
           <input
             id="location-query"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter') void handleSearch();
             }}
@@ -70,15 +84,15 @@ export function LocationStep({ selectedPosition, onPositionSelect }: LocationSte
         <ul aria-label="Konum arama sonuçları">
           {results.map((result) => (
             <li key={`${result.lat}:${result.lon}:${result.label}`}>
-              <button type="button" onClick={() => selectResult(result)}>{result.label ?? 'İsimsiz konum'}</button>
+              <button type="button" onClick={() => selectPosition({ lat: result.lat, lng: result.lon }, result.label)}>{result.label ?? 'İsimsiz konum'}</button>
             </li>
           ))}
         </ul>
       )}
-      <MapView selectedPosition={selectedPosition} onPositionSelect={onPositionSelect} />
+      <MapView selectedPosition={selectedPosition} onPositionSelect={selectPosition} />
       <p aria-live="polite">
         {selectedPosition
-          ? `Seçilen konum: ${selectedPosition.lat.toFixed(6)}, ${selectedPosition.lng.toFixed(6)}`
+          ? `Seçilen konum: ${coordinates}`
           : 'Henüz yer seçilmedi. Haritaya tıklayın.'}
       </p>
     </section>

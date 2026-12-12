@@ -17,6 +17,20 @@ const MODE_OPTIONS: { value: GeometryMode; title: string; text: string }[] = [
 export function App() {
   const [state, dispatch] = useReducer(wizardReducer, initialWizardState);
   const [catalog, setCatalog] = useState<PlantRecord[] | null>(null);
+  useEffect(() => {
+    const point = state.location;
+    if (!point) return;
+    let active = true;
+    const timer = setTimeout(async () => {
+      const label = await reverseGeocode(point.lat, point.lng);
+      if (active) dispatch({ type: 'place', label });
+    }, 350);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [state.location]);
+
   const needsCatalog = state.mode === 'polygon' && state.step === 3 && catalog === null;
   // One catalog read per session, on the lot flow; without it the gate still checks the area.
   useEffect(() => { if (needsCatalog) getPlantCatalog().then(setCatalog).catch(() => setCatalog([])); }, [needsCatalog]);
@@ -51,8 +65,6 @@ export function App() {
         const analysis = await createAnalysis({ location: { lat: state.location.lat, lon: state.location.lng, label: null }, mode: state.mode, goal: state.goal });
         dispatch({ type: 'analysis', analysis });
         startClimate(analysis.id);
-        // One reverse lookup per new analysis, in the background; the place name is display only.
-        void reverseGeocode(state.location.lat, state.location.lng).then((label) => dispatch({ type: 'place', label }));
         dispatch({ type: 'step', step: 1 }); dispatch({ type: 'loading', loading: false });
       } catch (error) { dispatch({ type: 'error', error: error instanceof Error ? error.message : 'Analiz başlatılamadı.' }); }
       return;
@@ -86,7 +98,7 @@ export function App() {
       <div className="step-card">
         {state.step === 0 && <section className="wizard-step">
           <fieldset className="choice-group mode-choice"><legend><h2>Ne yapmak istiyorsunuz?</h2></legend><div className="choice-grid">{MODE_OPTIONS.map((option) => <label key={option.value} className={`choice-card big${state.mode === option.value ? ' selected' : ''}`}><input type="radio" name="analysis-mode" value={option.value} checked={state.mode === option.value} onChange={() => dispatch({ type: 'mode', mode: option.value })} /><span className="choice-title">{option.title}</span><span className="choice-text">{option.text}</span></label>)}</div></fieldset>
-          <LocationStep selectedPosition={state.location} onPositionSelect={(position) => dispatch({ type: 'location', location: position })} /></section>}
+          <LocationStep placeLabel={state.placeLabel} selectedPosition={state.location} onPositionSelect={(position) => dispatch({ type: 'location', location: position })} /></section>}
         {state.step === 1 && state.analysis && <DrawStep key={state.analysis.id} analysisId={state.analysis.id} initialMode={state.mode} lockedMode center={state.location} savedGeometry={state.analysis.geometry} savedMeasurements={state.analysis.measurements} onModeChange={(mode) => dispatch({ type: 'mode', mode })} onSaved={() => { void refresh(state.analysis!.id); }} />}
         {state.step === 2 && state.analysis && <PhotoStep analysis={state.analysis} onAnalysisChange={(analysis) => dispatch({ type: 'analysis', analysis })} />}
         {state.step === 3 && <PreferencesStep mode={state.mode} goal={state.goal} params={state.params} onGoalChange={(goal) => dispatch({ type: 'goal', goal })} onParamsChange={(params) => dispatch({ type: 'params', params })} onValidityChange={(valid) => dispatch({ type: 'prefsValid', valid })} suitability={suitability} />}

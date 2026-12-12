@@ -21,6 +21,16 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara · C3 · Seçilen konumu arama alanında gösterme
+- **Yapan:** Codex
+- **Branch:** p1/c3-konum-cubugu
+- **Ne yapıldı:** Harita seçimi koordinatları hemen gösterir. Yer adı gelince kullanıcı yazmaya başlamadıysa alan güncellenir.
+- **Değişen dosyalar:** App.tsx, LocationStep.tsx, __tests__/App.test.tsx, REPORT.md
+- **Testler:** İki yeni gösterim testi, toplam 316/316 geçti. Derleme başarılı.
+- **Elle doğrulama:** Chromium otomasyonunda iki seçim, ters sırada yanıtlar ve elle yazılan metnin korunması denendi.
+- **Sözleşme etkisi:** Yok.
+- **Açık işler / riskler:** Tarayıcı testinde servis yanıtları taklit edildi. Canlı servis yer adı döndürmezse koordinatlar kalır.
+
 ### 12 Ara · Ek · Uçtan uca test düzeltmeleri
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** #6 / claude/project-thread-80djbf
