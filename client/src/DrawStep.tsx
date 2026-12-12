@@ -99,22 +99,24 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
 
   return (
     <section aria-labelledby="draw-heading" className="draw-step">
-      <h2 id="draw-heading">Çizim</h2>
+      <h2 id="draw-heading">{mode === 'polygon' ? 'Alanı haritada çizin' : 'Sokağı haritada çizin'}</h2>
       {!lockedMode && <div className="mode-switch" role="group" aria-label="Geometri modu">
         <button type="button" aria-pressed={mode === 'corridor'} onClick={() => changeMode('corridor')}>Koridor</button>
         <button type="button" aria-pressed={mode === 'polygon'} onClick={() => changeMode('polygon')}>Çokgen</button>
       </div>}
-      <p>Çizimleri düzenlemek veya silmek için harita araçlarını kullanın.</p>
+      {mode === 'polygon'
+        ? <ol className="howto"><li>"Alanın sınırını çiz" düğmesine basın, alanın köşelerine sırayla tıklayın ve ilk noktaya tıklayarak kapatın.</li><li>Ağaç, yapı gibi dokunulmayacak bir yer varsa onu da çizin.</li><li>"Çizimi kaydet" düğmesine basın.</li></ol>
+        : <ol className="howto"><li>"Sokak boyunca çizgi çiz" ile kaldırımın başından sonuna bir çizgi çizin.</li><li>"Kaldırımı enine çiz" ile kaldırımı bina tarafından yol tarafına çizin ya da genişliği metreyle ölçüp aşağıya yazın.</li><li>"Çizimi kaydet" düğmesine basın.</li></ol>}
       {savedGeometry && <p role="note">Kaydedilmiş çizim haritada gösteriliyor. Değiştirirseniz yeniden kaydedin.</p>}
       <DrawingMap mode={mode} layers={layers} onLayersChange={setLayers} center={center} />
 
       {mode === 'corridor' && (
         <div className="field-measurements">
-          <h3>Saha ölçüleri</h3>
-          <p>Şerit metreyle ölçtüyseniz girin; saha ölçüsü haritadaki enkesitten önceliklidir ve girildiğinde enkesit çizmek zorunlu değildir.</p>
+          <h3>Kendi ölçtüğünüz değerler (isteğe bağlı)</h3>
+          <p>Kaldırımı şerit metreyle ölçtüyseniz buraya yazın. Yazdığınız ölçü haritadaki çizimden daha doğru kabul edilir; yazarsanız kaldırımı enine çizmeniz gerekmez.</p>
           <label>En dar kaldırım genişliği (m)<input type="number" min="0" step="0.1" defaultValue={fieldMeasurements.find((f) => f.key === 'sidewalk_width_min')?.value ?? ''} onChange={(event) => updateFieldMeasurement('sidewalk_width_min', event.target.value)} /></label>
           <label>En geniş kaldırım genişliği (m)<input type="number" min="0" step="0.1" defaultValue={fieldMeasurements.find((f) => f.key === 'sidewalk_width_max')?.value ?? ''} onChange={(event) => updateFieldMeasurement('sidewalk_width_max', event.target.value)} /></label>
-          <h3>Engel aralıkları</h3>
+          <h3>Kaldırımdaki engeller (direk, durak, giriş vb.)</h3>
           {obstacles.map((obstacle, index) => (
             <div className="obstacle-row" key={index}>
               <label>Başlangıç (m)<input type="number" min="0" value={numberInputValue(obstacle.start_m)} onChange={(event) => setObstacles((items) => items.map((item, i) => i === index ? { ...item, start_m: parseNumberInput(event.target.value) } : item))} /></label>
@@ -129,14 +131,14 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
       )}
 
       <div className="measurement-preview" aria-live="polite">
-        <h3>Anlık ölçüm önizlemesi</h3>
+        <h3>Haritadan hesaplanan ölçüler</h3>
         {measurements.length === 0 ? <p>{pendingError ?? 'Geçerli bir çizim tamamlandığında ölçümler burada görünür.'}</p> : measurements.map((measurement) => <p key={measurement.key}>{MEASUREMENT_LABEL_TR[measurement.key]}: {formatMeasurement(measurement)} · {measurement.source}</p>)}
         {measurements.length > 0 && mode === 'corridor' && <p className="prototype-note">Önizleme varsayılan yaya geçişi 1,8 m ve tampon 0,2 m ile hesaplanır; Tercihler adımında değiştirirseniz sonuç yeniden hesaplanır.</p>}
       </div>
       {(saved ? savedWarnings : previewWarnings).length > 0 && <div role="status" className="measurement-warnings"><h3>Ölçüm uyarıları</h3><ul>{(saved ? savedWarnings : previewWarnings).map((warning) => <li key={warning}>{warning}</li>)}</ul></div>}
       {error && <p role="alert">{error}</p>}
-      {saved && <p role="status">Geometri kaydedildi.</p>}
-      <button type="button" onClick={() => void handleSave()} disabled={saving}>{saving ? 'Kaydediliyor…' : 'Geometriyi kaydet'}</button>
+      {saved && <p role="status">Çizim kaydedildi. Devam etmek için İleri'ye basın.</p>}
+      <button type="button" className="btn btn-primary save-geometry" onClick={() => void handleSave()} disabled={saving}>{saving ? 'Kaydediliyor…' : 'Çizimi kaydet'}</button>
     </section>
   );
 }

@@ -3,8 +3,7 @@ import { FIT_TR } from './format';
 
 function PlantItem({ plant }: { plant: PlantCandidate }) {
   return <li><strong>{plant.name_tr}</strong> <span className={`status-badge fit-${plant.fit}`}>{FIT_TR[plant.fit]}</span>
-    {plant.example_species.length > 0 && <small>Örnek türler: {plant.example_species.join(', ')}</small>}
-    <small>Adet: {plant.count === null ? 'bilinmiyor (kaynaklı aralık değeri yok)' : plant.count}</small>
+    {plant.count !== null && <small>Yaklaşık adet: {plant.count}</small>}
     {plant.reasons.length > 0 && <small>{plant.reasons.join(' ')}</small>}
   </li>;
 }

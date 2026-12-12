@@ -50,7 +50,7 @@ describe('client API', () => {
 describe('saveGeometry', () => {
   const update = {
     geometry: { site: { type: 'Polygon' as const, coordinates: [[[29, 41], [29.001, 41], [29.001, 41.001], [29, 41]]] as [number, number][][] }, sections: [], protected: [], excluded_intervals: [] },
-    params: { pedestrian_clear_m: 1.8, buffer_m: 0.2, end_clearance_m: 1, allow_vehicle_conversion: false, irrigation: 'unknown' as const, light: 'unknown' as const },
+    params: { pedestrian_clear_m: 1.8, buffer_m: 0.2, end_clearance_m: 1, allow_vehicle_conversion: false, irrigation: 'unknown' as const, light: 'unknown' as const, land_use: null, tree_kind: null, farming: null },
     field_measurements: [],
   };
   afterEach(() => vi.unstubAllGlobals());
@@ -120,7 +120,7 @@ describe('wizard API calls', () => {
     vi.stubGlobal('fetch', fetchMock);
     await updateObservations('a1', { area_type: 'street' });
     expect(fetchMock.mock.calls[0]).toEqual(['/api/analyses/a1/observations', expect.objectContaining({ method: 'PATCH', body: '{"area_type":"street"}' })]);
-    const params = { pedestrian_clear_m: 1.8, buffer_m: 0.2, end_clearance_m: 1, allow_vehicle_conversion: false, irrigation: 'unknown' as const, light: 'unknown' as const };
+    const params = { pedestrian_clear_m: 1.8, buffer_m: 0.2, end_clearance_m: 1, allow_vehicle_conversion: false, irrigation: 'unknown' as const, light: 'unknown' as const, land_use: null, tree_kind: null, farming: null };
     await saveScenarios('a1', 'social', params);
     expect(fetchMock.mock.calls[1]).toEqual(['/api/analyses/a1/scenarios', expect.objectContaining({ method: 'POST', body: JSON.stringify({ goal: 'social', params }) })]);
   });

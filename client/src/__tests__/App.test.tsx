@@ -17,4 +17,34 @@ describe('App skeleton', () => {
     expect(html).toContain('URBAN2053');
     expect(html).toContain('Önce alanı anla');
   });
+
+  it('starts with two separate sections: lot greening and street landscape design', () => {
+    const html = renderToString(<App />);
+    expect(html).toContain('Ne yapmak istiyorsunuz?');
+    expect(html).toContain('Boş arazi yeşillendirme');
+    expect(html).toContain('Sokak / cadde peyzaj tasarımı');
+  });
+});
+
+describe('alan tercihleri', () => {
+  it('asks only tree or agriculture for a lot, then fruit or non-fruit for trees', async () => {
+    const { PreferencesStep } = await import('../PreferencesStep');
+    const { initialWizardState } = await import('../wizardState');
+    const noop = () => {};
+    const base = initialWizardState.params;
+    const html = renderToString(<PreferencesStep mode="polygon" goal="balanced" params={base} onGoalChange={noop} onParamsChange={noop} />);
+    expect(html).toContain('Ağaç');
+    expect(html).toContain('Tarım');
+    expect(html).not.toContain('Yayaların rahat yürümesi');
+    expect(html).not.toContain('Meyveli ağaç');
+    const trees = renderToString(<PreferencesStep mode="polygon" goal="balanced" params={{ ...base, land_use: 'trees' }} onGoalChange={noop} onParamsChange={noop} />);
+    expect(trees).toContain('Meyveli ağaç');
+    expect(trees).toContain('Meyvesiz ağaç');
+    const agri = renderToString(<PreferencesStep mode="polygon" goal="balanced" params={{ ...base, land_use: 'agriculture' }} onGoalChange={noop} onParamsChange={noop} />);
+    expect(agri).toContain('Sera');
+    expect(agri).toContain('Açık tarım');
+    expect(agri).not.toContain('Meyveli ağaç');
+    const corridor = renderToString(<PreferencesStep mode="corridor" goal="balanced" params={base} onGoalChange={noop} onParamsChange={noop} />);
+    expect(corridor).toContain('Yayaların rahat yürümesi için boş kalacak genişlik');
+  });
 });

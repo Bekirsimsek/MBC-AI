@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import lotFixture from '../../../shared/fixtures/lot.analysis.json' with { type: 'json' };
 import { AnalysisSchema, type Analysis } from '@urban2053/shared';
-import { canReuseAnalysis, initialWizardState, resultSummary, wizardReducer } from '../wizardState';
+import { canReuseAnalysis, initialWizardState, landUseReady, nextStep, paramsForMode, prevStep, resultSummary, stepsFor, wizardReducer } from '../wizardState';
 import { photoTypeError, resizeImageForUpload } from '../lib/imageResize';
 import { widthError } from '../PreferencesStep';
 import { layersFromGeometry, obstaclesFromGeometry } from '../map/drawTools';
@@ -45,9 +45,9 @@ describe('result summary', () => {
   it('never reports success without a valid scenario', () => {
     const none = resultSummary({ ...lot, scenarios: lot.scenarios.map((s) => ({ ...s, valid: false })) });
     expect(none.valid).toBe(0);
-    expect(none.headline).toMatch(/Geçerli senaryo üretilemedi/);
+    expect(none.headline).toMatch(/Uygun bir seçenek çıkmadı/);
     expect(resultSummary({ ...lot, scenarios: [lot.scenarios[0]!] }).headline).toMatch(/Yalnız 1/);
-    expect(resultSummary(null).headline).toMatch(/üretilemedi/);
+    expect(resultSummary(null).headline).toMatch(/çıkmadı/);
   });
 });
 
@@ -102,5 +102,32 @@ describe('returning to the location step', () => {
     expect(canReuseAnalysis({ analysis, location: { ...location, lat: location.lat + 0.001 }, mode: analysis.mode })).toBe(false);
     expect(canReuseAnalysis({ analysis, location, mode: analysis.mode === 'polygon' ? 'corridor' : 'polygon' })).toBe(false);
     expect(canReuseAnalysis({ analysis: null, location, mode: analysis.mode })).toBe(false);
+  });
+});
+
+describe('alan (çokgen) akışı', () => {
+  it('skips the photo step for a lot in both directions, keeps it for a corridor', () => {
+    expect(stepsFor('polygon')).toEqual([0, 1, 3, 4]);
+    expect(nextStep(1, 'polygon')).toBe(3);
+    expect(prevStep(3, 'polygon')).toBe(1);
+    expect(nextStep(1, 'corridor')).toBe(2);
+    expect(prevStep(3, 'corridor')).toBe(2);
+    expect(nextStep(4, 'polygon')).toBe(4);
+  });
+
+  it('needs a land use, and a tree kind for trees, only for a lot', () => {
+    const base = initialWizardState.params;
+    expect(landUseReady('polygon', base)).toBe(false);
+    expect(landUseReady('polygon', { ...base, land_use: 'trees' })).toBe(false);
+    expect(landUseReady('polygon', { ...base, land_use: 'trees', tree_kind: 'fruit' })).toBe(true);
+    expect(landUseReady('polygon', { ...base, land_use: 'agriculture' })).toBe(false);
+    expect(landUseReady('polygon', { ...base, land_use: 'agriculture', farming: 'greenhouse' })).toBe(true);
+    expect(landUseReady('corridor', base)).toBe(true);
+  });
+
+  it('never sends the lot choice with a corridor analysis', () => {
+    const params = { ...initialWizardState.params, land_use: 'trees' as const, tree_kind: 'fruit' as const };
+    expect(paramsForMode('corridor', params)).toMatchObject({ land_use: null, tree_kind: null, farming: null });
+    expect(paramsForMode('polygon', params)).toMatchObject({ land_use: 'trees', tree_kind: 'fruit' });
   });
 });

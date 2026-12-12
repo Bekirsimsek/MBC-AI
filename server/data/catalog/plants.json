@@ -18,6 +18,8 @@
     "maintenance": "low",
     "native_tr": "yes",
     "invasive_risk": "no",
+    "edible": "unknown",
+    "greenhouse": "unknown",
     "allergen_note": null,
     "sources": [
       {
@@ -81,6 +83,8 @@
     "maintenance": "low",
     "native_tr": "yes",
     "invasive_risk": "no",
+    "edible": "unknown",
+    "greenhouse": "unknown",
     "allergen_note": null,
     "sources": [
       {
@@ -143,6 +147,8 @@
     "maintenance": "low",
     "native_tr": "yes",
     "invasive_risk": "no",
+    "edible": "unknown",
+    "greenhouse": "unknown",
     "allergen_note": null,
     "sources": [
       {
@@ -206,6 +212,8 @@
     "maintenance": "low",
     "native_tr": "yes",
     "invasive_risk": "no",
+    "edible": "unknown",
+    "greenhouse": "unknown",
     "allergen_note": null,
     "sources": [
       {
@@ -268,6 +276,8 @@
     "maintenance": "high",
     "native_tr": "yes",
     "invasive_risk": "no",
+    "edible": "unknown",
+    "greenhouse": "unknown",
     "allergen_note": null,
     "sources": [
       {
@@ -330,6 +340,8 @@
     "maintenance": "medium",
     "native_tr": "yes",
     "invasive_risk": "no",
+    "edible": "unknown",
+    "greenhouse": "unknown",
     "allergen_note": null,
     "sources": [
       {
@@ -385,6 +397,8 @@
     "maintenance": "low",
     "native_tr": "yes",
     "invasive_risk": "no",
+    "edible": "unknown",
+    "greenhouse": "unknown",
     "allergen_note": null,
     "sources": [
       {
@@ -440,6 +454,8 @@
     "maintenance": "low",
     "native_tr": "no",
     "invasive_risk": "unknown",
+    "edible": "unknown",
+    "greenhouse": "unknown",
     "allergen_note": "Kedi, köpek ve atlar için düşük düzeyde zehirli (NC State Extension).",
     "sources": [
       {
@@ -495,6 +511,8 @@
     "maintenance": "low",
     "native_tr": "yes",
     "invasive_risk": "no",
+    "edible": "unknown",
+    "greenhouse": "unknown",
     "allergen_note": "Yutulursa ciddi zehirlenme ve temas dermatiti yapabilir; hızla yayılır (NC State Extension).",
     "sources": [
       {
@@ -553,6 +571,8 @@
     "maintenance": "low",
     "native_tr": "yes",
     "invasive_risk": "no",
+    "edible": "unknown",
+    "greenhouse": "unknown",
     "allergen_note": null,
     "sources": [
       {
@@ -611,6 +631,8 @@
     "maintenance": "medium",
     "native_tr": "no",
     "invasive_risk": "unknown",
+    "edible": "unknown",
+    "greenhouse": "unknown",
     "allergen_note": null,
     "sources": [
       {
@@ -662,6 +684,8 @@
     "maintenance": "low",
     "native_tr": "yes",
     "invasive_risk": "no",
+    "edible": "unknown",
+    "greenhouse": "unknown",
     "allergen_note": "Düşük düzeyde zehirli; özsuyu ciltte tahriş yapabilir (NC State Extension).",
     "sources": [
       {
@@ -720,6 +744,8 @@
     "maintenance": "medium",
     "native_tr": "yes",
     "invasive_risk": "no",
+    "edible": "unknown",
+    "greenhouse": "unknown",
     "allergen_note": "Temas dermatiti yapabilir; evcil hayvanlar için sorunlu; kök ve tohumla agresif yayılabilir (NC State Extension).",
     "sources": [
       {
@@ -757,6 +783,415 @@
       {
         "field": "allergen_note",
         "url": "https://plants.ces.ncsu.edu/plants/achillea-millefolium/common-name/yarrow/"
+      }
+    ]
+  },
+  {
+    "id": "tree_fruit_walnut",
+    "name_tr": "Meyve ağacı, büyük taçlı (ceviz)",
+    "example_species": [
+      "Juglans regia"
+    ],
+    "type": "tree",
+    "mature_width_m": 18.29,
+    "min_strip_width_m": 3.05,
+    "spacing_m": 13.72,
+    "min_temp_c": -40.0,
+    "water_need": "medium",
+    "light": [
+      "sun"
+    ],
+    "maintenance": "medium",
+    "native_tr": "yes",
+    "invasive_risk": "no",
+    "edible": "yes",
+    "greenhouse": "unknown",
+    "allergen_note": "Kökleri juglon salgılar; domates, biber, patates gibi bitkilere zarar verir. Sebze bahçesinin yanına dikilmemeli.",
+    "sources": [
+      {
+        "field": "mature_width_m",
+        "url": "https://plants.ces.ncsu.edu/plants/juglans-regia/"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://plants.ces.ncsu.edu/plants/juglans-regia/"
+      },
+      {
+        "field": "water_need",
+        "url": "https://plants.ces.ncsu.edu/plants/juglans-regia/"
+      },
+      {
+        "field": "light",
+        "url": "https://plants.ces.ncsu.edu/plants/juglans-regia/"
+      },
+      {
+        "field": "maintenance",
+        "url": "https://plants.ces.ncsu.edu/plants/juglans-regia/"
+      },
+      {
+        "field": "edible",
+        "url": "https://plants.ces.ncsu.edu/plants/juglans-regia/"
+      },
+      {
+        "field": "allergen_note",
+        "url": "https://plants.ces.ncsu.edu/plants/juglans-regia/"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://www.ars.usda.gov/news-events/news/research-news/2023/usda-unveils-updated-plant-hardiness-zone-map/"
+      },
+      {
+        "field": "min_strip_width_m",
+        "url": "https://www.ncagr.gov/divisions/nc-forest-service/NCFS-UCF_Street%20Tree_Planting_Site_Standards.pdf/open"
+      },
+      {
+        "field": "spacing_m",
+        "url": "https://www.ncagr.gov/divisions/nc-forest-service/NCFS-UCF_Street%20Tree_Planting_Site_Standards.pdf/open"
+      },
+      {
+        "field": "native_tr",
+        "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:442427-1"
+      },
+      {
+        "field": "invasive_risk",
+        "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:442427-1"
+      }
+    ]
+  },
+  {
+    "id": "tree_fruit_cherry",
+    "name_tr": "Meyve ağacı, orta boy (kiraz)",
+    "example_species": [
+      "Prunus avium"
+    ],
+    "type": "tree",
+    "mature_width_m": 9.14,
+    "min_strip_width_m": 1.55,
+    "spacing_m": 10.67,
+    "min_temp_c": -40.0,
+    "water_need": "medium",
+    "light": [
+      "sun"
+    ],
+    "maintenance": "high",
+    "native_tr": "yes",
+    "invasive_risk": "no",
+    "edible": "yes",
+    "greenhouse": "unknown",
+    "allergen_note": "Yaprak, çiçek, ham meyve ve çekirdekte siyanür bileşikleri (siyanojenik glikozit) vardır; orta şiddette zehirlilik.",
+    "sources": [
+      {
+        "field": "mature_width_m",
+        "url": "https://plants.ces.ncsu.edu/plants/prunus-avium/"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://plants.ces.ncsu.edu/plants/prunus-avium/"
+      },
+      {
+        "field": "water_need",
+        "url": "https://plants.ces.ncsu.edu/plants/prunus-avium/"
+      },
+      {
+        "field": "light",
+        "url": "https://plants.ces.ncsu.edu/plants/prunus-avium/"
+      },
+      {
+        "field": "maintenance",
+        "url": "https://plants.ces.ncsu.edu/plants/prunus-avium/"
+      },
+      {
+        "field": "edible",
+        "url": "https://plants.ces.ncsu.edu/plants/prunus-avium/"
+      },
+      {
+        "field": "allergen_note",
+        "url": "https://plants.ces.ncsu.edu/plants/prunus-avium/"
+      },
+      {
+        "field": "min_temp_c",
+        "url": "https://www.ars.usda.gov/news-events/news/research-news/2023/usda-unveils-updated-plant-hardiness-zone-map/"
+      },
+      {
+        "field": "min_strip_width_m",
+        "url": "https://www.ncagr.gov/divisions/nc-forest-service/NCFS-UCF_Street%20Tree_Planting_Site_Standards.pdf/open"
+      },
+      {
+        "field": "spacing_m",
+        "url": "https://www.ncagr.gov/divisions/nc-forest-service/NCFS-UCF_Street%20Tree_Planting_Site_Standards.pdf/open"
+      },
+      {
+        "field": "native_tr",
+        "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:30093848-2"
+      },
+      {
+        "field": "invasive_risk",
+        "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:30093848-2"
+      }
+    ]
+  },
+  {
+    "id": "vegetable_warm_season",
+    "name_tr": "Sıcak mevsim sebzesi (domates)",
+    "example_species": [
+      "Solanum lycopersicum"
+    ],
+    "type": "vegetable",
+    "mature_width_m": 1.22,
+    "min_strip_width_m": null,
+    "spacing_m": 0.61,
+    "min_temp_c": null,
+    "water_need": "medium",
+    "light": [
+      "sun"
+    ],
+    "maintenance": "high",
+    "native_tr": "no",
+    "invasive_risk": "unknown",
+    "edible": "yes",
+    "greenhouse": "yes",
+    "allergen_note": "Yaprak ve gövdesi (tomatin, solanin) çok miktarda yenirse zararlıdır; yenen kısım meyvedir. Don riski geçtikten sonra dikilir.",
+    "sources": [
+      {
+        "field": "mature_width_m",
+        "url": "https://plants.ces.ncsu.edu/plants/solanum-lycopersicum/"
+      },
+      {
+        "field": "spacing_m",
+        "url": "https://plants.ces.ncsu.edu/plants/solanum-lycopersicum/"
+      },
+      {
+        "field": "water_need",
+        "url": "https://plants.ces.ncsu.edu/plants/solanum-lycopersicum/"
+      },
+      {
+        "field": "light",
+        "url": "https://plants.ces.ncsu.edu/plants/solanum-lycopersicum/"
+      },
+      {
+        "field": "maintenance",
+        "url": "https://plants.ces.ncsu.edu/plants/solanum-lycopersicum/"
+      },
+      {
+        "field": "native_tr",
+        "url": "https://plants.ces.ncsu.edu/plants/solanum-lycopersicum/"
+      },
+      {
+        "field": "edible",
+        "url": "https://plants.ces.ncsu.edu/plants/solanum-lycopersicum/"
+      },
+      {
+        "field": "allergen_note",
+        "url": "https://plants.ces.ncsu.edu/plants/solanum-lycopersicum/"
+      },
+      {
+        "field": "greenhouse",
+        "url": "https://pubs.nmsu.edu/_circulars/CR556/"
+      }
+    ]
+  },
+  {
+    "id": "vegetable_legume",
+    "name_tr": "Baklagil sebzesi (fasulye)",
+    "example_species": [
+      "Phaseolus vulgaris"
+    ],
+    "type": "vegetable",
+    "mature_width_m": null,
+    "min_strip_width_m": null,
+    "spacing_m": null,
+    "min_temp_c": null,
+    "water_need": null,
+    "light": [
+      "sun"
+    ],
+    "maintenance": "high",
+    "native_tr": "no",
+    "invasive_risk": "unknown",
+    "edible": "yes",
+    "greenhouse": "unknown",
+    "allergen_note": "Çiğ veya az pişmiş tohumları (özellikle barbunya) şiddetli bulantı, kusma ve ishale yol açar; pişirilerek yenir.",
+    "sources": [
+      {
+        "field": "light",
+        "url": "https://plants.ces.ncsu.edu/plants/phaseolus-vulgaris/"
+      },
+      {
+        "field": "maintenance",
+        "url": "https://plants.ces.ncsu.edu/plants/phaseolus-vulgaris/"
+      },
+      {
+        "field": "native_tr",
+        "url": "https://plants.ces.ncsu.edu/plants/phaseolus-vulgaris/"
+      },
+      {
+        "field": "edible",
+        "url": "https://plants.ces.ncsu.edu/plants/phaseolus-vulgaris/"
+      },
+      {
+        "field": "allergen_note",
+        "url": "https://plants.ces.ncsu.edu/plants/phaseolus-vulgaris/"
+      }
+    ]
+  },
+  {
+    "id": "vegetable_cool_season_leafy",
+    "name_tr": "Serin mevsim yaprak sebzesi (marul)",
+    "example_species": [
+      "Lactuca sativa"
+    ],
+    "type": "vegetable",
+    "mature_width_m": 0.3,
+    "min_strip_width_m": null,
+    "spacing_m": 0.25,
+    "min_temp_c": null,
+    "water_need": "high",
+    "light": [
+      "sun",
+      "part"
+    ],
+    "maintenance": "medium",
+    "native_tr": "unknown",
+    "invasive_risk": "unknown",
+    "edible": "yes",
+    "greenhouse": "yes",
+    "allergen_note": "Özsuyu ciltte tahrişe (kontakt dermatit) yol açabilir; düşük şiddet. İlkbahar ve sonbaharın serin havasını sever.",
+    "sources": [
+      {
+        "field": "mature_width_m",
+        "url": "https://plants.ces.ncsu.edu/plants/lactuca-sativa/"
+      },
+      {
+        "field": "spacing_m",
+        "url": "https://plants.ces.ncsu.edu/plants/lactuca-sativa/"
+      },
+      {
+        "field": "water_need",
+        "url": "https://plants.ces.ncsu.edu/plants/lactuca-sativa/"
+      },
+      {
+        "field": "light",
+        "url": "https://plants.ces.ncsu.edu/plants/lactuca-sativa/"
+      },
+      {
+        "field": "maintenance",
+        "url": "https://plants.ces.ncsu.edu/plants/lactuca-sativa/"
+      },
+      {
+        "field": "edible",
+        "url": "https://plants.ces.ncsu.edu/plants/lactuca-sativa/"
+      },
+      {
+        "field": "allergen_note",
+        "url": "https://plants.ces.ncsu.edu/plants/lactuca-sativa/"
+      },
+      {
+        "field": "greenhouse",
+        "url": "https://pubs.nmsu.edu/_circulars/CR556/"
+      }
+    ]
+  },
+  {
+    "id": "vegetable_vine",
+    "name_tr": "Sarılıcı meyve sebzesi (salatalık)",
+    "example_species": [
+      "Cucumis sativus"
+    ],
+    "type": "vegetable",
+    "mature_width_m": 2.44,
+    "min_strip_width_m": null,
+    "spacing_m": null,
+    "min_temp_c": null,
+    "water_need": "high",
+    "light": [
+      "sun"
+    ],
+    "maintenance": "medium",
+    "native_tr": "no",
+    "invasive_risk": "unknown",
+    "edible": "yes",
+    "greenhouse": "yes",
+    "allergen_note": null,
+    "sources": [
+      {
+        "field": "mature_width_m",
+        "url": "https://plants.ces.ncsu.edu/plants/cucumis-sativus/"
+      },
+      {
+        "field": "water_need",
+        "url": "https://plants.ces.ncsu.edu/plants/cucumis-sativus/"
+      },
+      {
+        "field": "light",
+        "url": "https://plants.ces.ncsu.edu/plants/cucumis-sativus/"
+      },
+      {
+        "field": "maintenance",
+        "url": "https://plants.ces.ncsu.edu/plants/cucumis-sativus/"
+      },
+      {
+        "field": "native_tr",
+        "url": "https://plants.ces.ncsu.edu/plants/cucumis-sativus/"
+      },
+      {
+        "field": "edible",
+        "url": "https://plants.ces.ncsu.edu/plants/cucumis-sativus/"
+      },
+      {
+        "field": "greenhouse",
+        "url": "https://pubs.nmsu.edu/_circulars/CR556/"
+      }
+    ]
+  },
+  {
+    "id": "vegetable_pepper",
+    "name_tr": "Biber",
+    "example_species": [
+      "Capsicum annuum"
+    ],
+    "type": "vegetable",
+    "mature_width_m": 0.3,
+    "min_strip_width_m": null,
+    "spacing_m": null,
+    "min_temp_c": null,
+    "water_need": "high",
+    "light": [
+      "sun"
+    ],
+    "maintenance": "low",
+    "native_tr": "no",
+    "invasive_risk": "unknown",
+    "edible": "yes",
+    "greenhouse": "yes",
+    "allergen_note": null,
+    "sources": [
+      {
+        "field": "mature_width_m",
+        "url": "https://plants.ces.ncsu.edu/plants/capsicum-annuum/"
+      },
+      {
+        "field": "water_need",
+        "url": "https://plants.ces.ncsu.edu/plants/capsicum-annuum/"
+      },
+      {
+        "field": "light",
+        "url": "https://plants.ces.ncsu.edu/plants/capsicum-annuum/"
+      },
+      {
+        "field": "maintenance",
+        "url": "https://plants.ces.ncsu.edu/plants/capsicum-annuum/"
+      },
+      {
+        "field": "native_tr",
+        "url": "https://plants.ces.ncsu.edu/plants/capsicum-annuum/"
+      },
+      {
+        "field": "edible",
+        "url": "https://plants.ces.ncsu.edu/plants/capsicum-annuum/"
+      },
+      {
+        "field": "greenhouse",
+        "url": "https://pubs.nmsu.edu/_circulars/CR556/"
       }
     ]
   }

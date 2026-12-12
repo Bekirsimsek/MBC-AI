@@ -17,6 +17,12 @@ describe('T14 · plant filter, cold rule', () => {
     expect(c!.fit).toBe('suitable');
     expect(c!.reasons.join(' ')).toMatch(/Soğuk dayanımı uygun/);
   });
+
+  it('does not apply winter hardiness to an annual vegetable', () => {
+    const [c] = filterPlants([plant({ type: 'vegetable', min_temp_c: null })], climate({ abs_min_c: -20 }), ctx);
+    expect(c!.fit).toBe('suitable');
+    expect(c!.reasons.join(' ')).toMatch(/kış dayanımı aranmaz/);
+  });
 });
 
 describe('plant filter rules', () => {

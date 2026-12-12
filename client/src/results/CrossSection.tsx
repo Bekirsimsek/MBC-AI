@@ -20,7 +20,7 @@ function Row({ title, bands, y }: { title: string; bands: Band[]; y: number }) {
       const rect = <g key={band.label} transform={`translate(${x} 22)`}>
         <rect width={width} height={56} className={band.className} />
         {width >= MIN_LABEL_PX && <><text x={width / 2} y={24} textAnchor="middle">{band.label}</text>
-        <text x={width / 2} y={44} textAnchor="middle">{band.width_m === null ? 'ölçeksiz' : displayValue(band.width_m, 'm')}</text></>}
+        <text x={width / 2} y={44} textAnchor="middle">{band.width_m === null ? 'temsili' : displayValue(band.width_m, 'm')}</text></>}
       </g>;
       x += width;
       return rect;
@@ -37,20 +37,20 @@ export function CrossSection({ measurements, params }: { measurements: Measureme
     const buffer = hasStrip ? params.buffer_m : 0;
     const pedestrian = Math.max(sidewalk - buffer - (hasStrip ? strip : 0), 0);
     const before: Band[] = [{ label: 'Bina', width_m: null, className: 'cs-building' }, { label: 'Kaldırım', width_m: sidewalk, className: 'cs-walk' }, { label: 'Yol', width_m: null, className: 'cs-road' }];
-    const after: Band[] = [{ label: 'Bina', width_m: null, className: 'cs-building' }, { label: 'Yaya', width_m: pedestrian, className: 'cs-walk' }, ...(hasStrip ? [{ label: 'Tampon', width_m: buffer, className: 'cs-buffer' }, { label: 'Aday şerit', width_m: strip, className: 'cs-strip' }] : []), { label: 'Yol', width_m: null, className: 'cs-road' }];
+    const after: Band[] = [{ label: 'Bina', width_m: null, className: 'cs-building' }, { label: 'Yürüme alanı', width_m: pedestrian, className: 'cs-walk' }, ...(hasStrip ? [{ label: 'Güvenlik payı', width_m: buffer, className: 'cs-buffer' }, { label: 'Yeşil şerit', width_m: strip, className: 'cs-strip' }] : []), { label: 'Yol', width_m: null, className: 'cs-road' }];
     const totalWidth = (SCHEMATIC_M * 2 + sidewalk) * SCALE;
     return <>
-      <svg className="cross-section" viewBox={`0 0 ${totalWidth} 180`} role="img" aria-label={`Kesit. Önce: kaldırım ${displayValue(sidewalk, 'm')}. Sonra: yaya ${displayValue(pedestrian, 'm')}${hasStrip ? `, tampon ${displayValue(buffer, 'm')}, aday şerit ${displayValue(strip, 'm')}` : ', aday şerit yok'}.`}>
+      <svg className="cross-section" viewBox={`0 0 ${totalWidth} 180`} role="img" aria-label={`Kesit. Önce: kaldırım ${displayValue(sidewalk, 'm')}. Sonra: yürüme alanı ${displayValue(pedestrian, 'm')}${hasStrip ? `, güvenlik payı ${displayValue(buffer, 'm')}, yeşil şerit ${displayValue(strip, 'm')}` : ', yeşil şerit yok'}.`}>
         <Row title="Önce" bands={before} y={0} />
         <Row title="Sonra" bands={after} y={92} />
       </svg>
-      <ul className="allocation-legend" aria-label="Sonra kesitindeki bantlar">{after.map((band) => <li key={band.label}><span className={`swatch ${band.className}`} aria-hidden="true" />{band.label}: {band.width_m === null ? 'ölçeksiz' : displayValue(band.width_m, 'm')}</li>)}</ul>
-      {!hasStrip && <p role="status">Aday şerit yok: en dar kaldırım yaya geçişi ve tampon için gereken genişliği aşmıyor.</p>}
+      <ul className="allocation-legend" aria-label="Sonra kesitindeki bantlar">{after.map((band) => <li key={band.label}><span className={`swatch ${band.className}`} aria-hidden="true" />{band.label}: {band.width_m === null ? 'temsili' : displayValue(band.width_m, 'm')}</li>)}</ul>
+      {!hasStrip && <p role="status">Yeşil şerit yok: kaldırımın en dar yeri, yürüme alanı ve güvenlik payından fazlasına yetmiyor.</p>}
     </>;
   })();
   return <section aria-labelledby="section-heading" className="result-card">
-    <h3 id="section-heading">Koridor kesiti</h3>
-    <p>Kaldırım bantları ölçeklidir; bina ve yol ölçeksiz gösterilir. Şemadır, uygulama projesi değildir. Yaya geçişi ve tampon prototip parametresidir, mevzuat değildir.</p>
+    <h3 id="section-heading">Kaldırım kesiti: önce ve sonra</h3>
+    <p>Kaldırımı yandan kesip bakıyormuş gibi düşünün: önce bugünkü hali, altında önerilen hali. Kaldırım bölümleri ölçeklidir; bina ve yol yalnız yer göstermek içindir. Bu bir taslaktır, uygulama projesi değildir.</p>
     {body}
   </section>;
 }

@@ -18,6 +18,7 @@ export const INTERVENTION_LABEL_TR: Record<string, string> = {
   accessible_walkway: 'Engelsiz yürüyüş yolu',
   seating: 'Oturma alanı',
   bike_parking: 'Bisiklet parkı',
+  urban_agriculture: 'Kent tarımı (bostan, sebze bahçesi)',
 };
 
 export function interventionLabel(id: string): string {
@@ -26,6 +27,6 @@ export function interventionLabel(id: string): string {
 
 export const FIT_TR: Record<PlantCandidate['fit'], string> = {
   suitable: 'Uygun',
-  conditional: 'Koşullu',
+  conditional: 'Kontrol edin',
   excluded: 'Hariç',
 };

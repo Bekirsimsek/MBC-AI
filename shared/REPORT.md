@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 19:30 · Arazi için ağaç / tarım kullanım senaryosu
+- **Yapan:** Claude Code (Bekir'in isteğiyle)
+- **PR / branch:** claude/project-thread-80djbf
+- **Ne yapıldı:** DesignParams'a `land_use` (trees | agriculture) ve `tree_kind` (fruit | non_fruit) eklendi (varsayılan null, geriye uyumlu). Çokgende land_use seçiliyse motor tek senaryo üretir: aday alanın tamamı `tree_planting` veya `urban_agriculture`'a ayrılır; adet, verim, karbon üretilmez. Meyveli ağaç ve tarım ürünü için katalogda kaynak olmadığı koşul olarak yazılır. Katalogda `urban_agriculture` müdahalesi eklendi (sayısal değer null; `requires` EPA Brownfields and Urban Agriculture rehberine dayanır).
+- **Değişen dosyalar:** shared/src/schemas.ts, shared/src/scenarios.ts, server/data/catalog/interventions.json, testler
+- **Testler:** 6 yeni senaryo testi + şema testi; shared 139/139
+- **Sözleşme etkisi:** S1 geriye uyumlu genişleme (CONTRACT_VERSION değişmedi)
+- **Varsayımlar / bilinmeyenler:** Alan içi ağaç aralığı kaynaksız olduğu için adet hesaplanmadı. TODO(kaynak)
+- **Ek (aynı PR):** Kaynaklı meyve ağaçları (ceviz, kiraz) ve sebzeler (domates, fasulye, marul, salatalık, biber) eklendi; `edible`, `greenhouse` alanları ve `params.farming` (sera / açık tarım). Kaynaklar NCSU, POWO, NMSU. "Koşullu" ifadeleri sade Türkçeye çevrildi.
+- **Açık işler / riskler:** Türkiye'ye özgü kaynaklar (ör. Tarım ve Orman Bakanlığı) ile güçlendirilmeli.
+
 ### 12 Ara 18:15 · C7 düzeltme · Senaryo simülasyonu bulguları
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** claude/project-thread-e4cd7j

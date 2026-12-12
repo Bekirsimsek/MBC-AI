@@ -22,9 +22,10 @@ describe('sourced catalog files', () => {
     for (const p of result.value.plants) expect(p.example_species.length).toBeGreaterThan(0);
   });
 
-  it('covers exactly the intervention ids the AI schema allows', () => {
+  it('covers exactly the intervention ids the AI schema allows, plus the user-chosen land uses', () => {
     if (!result.ok) return;
-    const allowed = [...AiInterventionIdSchema.options].sort();
+    // urban_agriculture is chosen by the user for a lot, never recommended by the photo model.
+    const allowed = [...AiInterventionIdSchema.options, 'urban_agriculture'].sort();
     expect(result.value.interventions.map((i) => i.id).sort()).toEqual(allowed);
   });
 
@@ -39,6 +40,8 @@ describe('sourced catalog files', () => {
       if (p.native_tr !== 'unknown') expect(fields.has('native_tr')).toBe(true);
       if (p.invasive_risk !== 'unknown') expect(fields.has('invasive_risk')).toBe(true);
       if (p.allergen_note !== null) expect(fields.has('allergen_note')).toBe(true);
+      if (p.edible === 'yes') expect(fields.has('edible')).toBe(true);
+      if (p.greenhouse === 'yes') expect(fields.has('greenhouse')).toBe(true);
     }
   });
 

@@ -33,8 +33,8 @@ type ScenarioRun =
 
 // shared/scenarios.ts adds this when climate is missing. It is dropped once climate has arrived, and also when the
 // climate step already reported the failure (CLIMATE_FAILED_WARNING says the same thing), so it never shows twice.
-const NO_CLIMATE_SCENARIO_WARNING = 'İklim verisi yok; bitki ve yağmur bahçesi önerileri koşullu.';
-const CLIMATE_FAILED_WARNING = 'İklim verisi alınamadı; iklim uygunluğu doğrulanamadı, bitki ve yağmur bahçesi önerileri koşullu.';
+const NO_CLIMATE_SCENARIO_WARNING = 'İklim verisi yok; bitki ve yağmur bahçesi önerilerini sahada kontrol edin.';
+const CLIMATE_FAILED_WARNING = 'İklim verisi alınamadı; bitki ve yağmur bahçesi önerilerini sahada kontrol edin.';
 const CLIMATE_LATE_WARNING = 'İklim verisi senaryolardan sonra geldi; senaryolar yeniden hesaplanamadı, gösterilen senaryolar önceki iklim bilgisiyle üretildi.';
 const MOCK_PHOTO_WARNING = 'Deneme verisi: gerçek görsel analiz yapılmadı.';
 const CATALOG_PHOTO_WARNING = 'Müdahale kataloğu alınamadı; görsel öneriler sınırlandı.';

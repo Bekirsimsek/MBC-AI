@@ -37,15 +37,15 @@ function Controls({ map, mode, pendingRole }: ControlsProps) {
   return (
     <div className="drawing-controls" role="toolbar" aria-label="Çizim araçları">
       {mode === 'corridor' ? <>
-        <button type="button" onClick={() => startDraw('corridor-site', 'Line')}>Merkez çizgisi çiz</button>
-        <button type="button" onClick={() => startDraw('corridor-section', 'Line')}>Enkesit çiz</button>
+        <button type="button" onClick={() => startDraw('corridor-site', 'Line')}>1. Sokak boyunca çizgi çiz</button>
+        <button type="button" onClick={() => startDraw('corridor-section', 'Line')}>2. Kaldırımı enine çiz</button>
       </> : <>
-        <button type="button" onClick={() => startDraw('polygon-site', 'Polygon')}>Saha sınırı çiz</button>
-        <button type="button" onClick={() => startDraw('polygon-protected', 'Polygon')}>Korunan alan çiz</button>
+        <button type="button" onClick={() => startDraw('polygon-site', 'Polygon')}>1. Alanın sınırını çiz</button>
+        <button type="button" onClick={() => startDraw('polygon-protected', 'Polygon')}>2. Dokunulmayacak yeri çiz (isteğe bağlı)</button>
       </>}
       <button type="button" onClick={() => map.pm.enableGlobalEditMode()}>Düzenle</button>
       <button type="button" onClick={() => map.pm.enableGlobalRemovalMode()}>Sil</button>
-      <button type="button" onClick={() => { map.pm.disableGlobalEditMode(); map.pm.disableGlobalRemovalMode(); map.pm.disableDraw(); }}>Araçları kapat</button>
+      <button type="button" onClick={() => { map.pm.disableGlobalEditMode(); map.pm.disableGlobalRemovalMode(); map.pm.disableDraw(); }}>Bitti</button>
     </div>
   );
 }

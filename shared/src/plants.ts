@@ -32,7 +32,9 @@ export function evaluatePlant(record: PlantRecord, climate: ClimateSummary | nul
 
   // Cold hardiness against the 10-year absolute minimum.
   if (!climate) add('unknown', 'İklim verisi yok; soğuk ve su uygunluğu doğrulanamadı.');
-  if (climate) {
+  if (climate && record.type === 'vegetable') {
+    reasons.push('Tek yıllık sebze: kış dayanımı aranmaz; ekim zamanı yerel don tarihine göre seçilir.');
+  } else if (climate) {
     if (record.min_temp_c === null) add('unknown', 'Bitkinin soğuğa dayanım sınırı katalogda yok; doğrulanmadı.');
     else if (climate.abs_min_c === null) add('unknown', 'Alanın mutlak minimum sıcaklığı bilinmiyor; soğuk dayanımı doğrulanmadı.');
     else if (record.min_temp_c > climate.abs_min_c + COLD_MARGIN_C)

@@ -92,7 +92,16 @@ describe('DesignParamsSchema', () => {
       allow_vehicle_conversion: false,
       irrigation: 'unknown',
       light: 'unknown',
+      land_use: null,
+      tree_kind: null,
+      farming: null,
     });
+  });
+
+  it('accepts a lot land use and rejects unknown ones', () => {
+    expect(DesignParamsSchema.parse({ land_use: 'trees', tree_kind: 'fruit' })).toMatchObject({ land_use: 'trees', tree_kind: 'fruit' });
+    expect(DesignParamsSchema.safeParse({ land_use: 'sidewalk' }).success).toBe(false);
+    expect(DesignParamsSchema.safeParse({ tree_kind: 'palm' }).success).toBe(false);
   });
 
   it('rejects a zero pedestrian width', () => {

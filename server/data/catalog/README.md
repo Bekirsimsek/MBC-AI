@@ -16,6 +16,8 @@ Her sayısal değerin `sources[]` içinde aynı `field` adıyla bir kaynak URL's
 | ADA | US Access Board, ADA Standards §903.3 | Bank oturak derinliği en çok 24 inç (0,61 m) |
 | APBP | APBP Bicycle Parking Guidelines (2002) | Bisiklet boyu ~72 inç (1,83 m), raf aralığı 30 inç, koridor 48 inç |
 | OSU | Oklahoma State Univ. Extension, rain garden fact sheet | Yağmur bahçesi binalardan ≥3 m |
+| NMSU | New Mexico State Univ., *Greenhouse Vegetable Production* (CR-556) | Serada yetiştirilen sebzeler (`greenhouse: yes`): domates, salatalık, marul, biber |
+| EPA | US EPA, *Brownfields and Urban Agriculture: Interim Guidelines for Safe Gardening Practices* | Kent tarımı gereksinimleri (toprak kirlilik testi, temiz su, yükseltilmiş yatak) |
 
 ## Dönüştürme kuralları (deterministik)
 - **Bir kayıt = bir kategori + tek örnek tür.** Sayısal değerler `example_species[0]` türünün kaynak sayfasındandır.
@@ -37,6 +39,16 @@ Her sayısal değerin `sources[]` içinde aynı `field` adıyla bir kaynak URL's
 - **Müdahale minimumları prototip parametresidir, mevzuat iddiası değildir.** `needs_permission` yalnız araç alanı dönüşümü
   içindir (senaryo motoru `allow_vehicle_conversion` ile bağlar); bu sekiz müdahalenin hiçbiri tek başına araç alanı dönüşümü
   olmadığı için `false`, belediye/mülk sahibi onayı `requires[]` içinde koşul olarak yazılıdır.
+
+## Meyve ağaçları ve sebzeler (12 Ara 2026)
+- **`edible`:** kaynak sayfası yenilebilir meyve/kabuklu yemiş/sebze diyorsa `yes`; diğer kayıtlarda `unknown`. `yes` olan ağaçlar
+  ve `vegetable` türü yalnız kullanıcı arazide "Meyveli ağaç" veya "Tarım" seçtiğinde önerilir; sokak (koridor) ve süs bitkisi
+  hesaplarında kullanılmaz.
+- **`greenhouse`:** NMSU CR-556 serada yetiştirilen sebze olarak adlandırıyorsa `yes`; fasulye kaynakta geçmediği için `unknown`.
+- **Sebzeler (`vegetable`):** tek yıllıktır; `min_temp_c` `null` bırakılır (kış dayanımı anlamsız, ekim zamanı don tarihine göre).
+  `mature_width_m` NCSU genişlik aralığının üst değeri; `spacing_m` NCSU dikim aralığının üst değeri (domates 24 inç, baş marul 10 inç),
+  aralık verilmeyen veya çok geniş verilen türde `null`.
+- **`allergen_note`:** NCSU zehirlilik notu veya kaynaktaki sağlık/yetiştirme uyarısı (ör. cevizin juglon salgısı), Türkçe özet.
 
 ## Bilinmeyenler (null)
 - Ağaç dışı bitkilerin `min_strip_width_m` değeri: kaynak bulunamadı. Koridor modunda kaynaklı genişlikle sığan bitki
