@@ -17,9 +17,9 @@ const UNIT_TR: Record<Measurement['unit'], string> = { m: 'm', m2: 'm²' };
 /** How a value was found, in plain words (never library or projection names). */
 export const HOW_FOUND_TR: Record<Measurement['method'], string> = {
   field: 'sizin ölçtüğünüz',
-  map: 'haritadaki çizimden',
+  map: 'haritadan',
   photo_calibrated: 'fotoğraftan',
-  ai_observation: 'fotoğraftan tahmin',
+  ai_observation: 'fotoğraftan tahmin, düşük güven',
 };
 
 /** Display only: the value itself comes from shared; null is shown as "bilinmiyor", never 0. */

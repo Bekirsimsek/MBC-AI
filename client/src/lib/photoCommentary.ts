@@ -14,6 +14,7 @@ const GROUPS: { title: string; classes: ObservationClass[] }[] = [
   { title: 'Erişim', classes: ['ramp', 'stairs'] },
   { title: 'Donatı ve diğer', classes: ['pole', 'bench', 'vehicle', 'building_wall', 'other'] },
 ];
+const fmt = (v: number) => String(v).replace('.', ',');
 const list = (items: string[]) => items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} ve ${items[items.length - 1]}`;
 const sentence = (text: string) => { const t = text.trim(); return t && !/[.!?]$/.test(t) ? t + '.' : t; };
 
@@ -38,5 +39,10 @@ export function photoCommentary(photo: OkPhoto): PhotoCommentary {
   if (photo.sustainability_issues.length) paragraphs.push(`Dikkat çeken sorunlar: ${photo.sustainability_issues.map((i) => sentence(`${i.issue}: ${i.evidence}`)).join(' ')}`);
   const zones = photo.candidate_zones.filter((z) => z.suggested_uses.length);
   if (zones.length) paragraphs.push(`Yeşillendirilebilecek yerler: ${zones.map((z) => sentence(`${z.location_hint || z.description} ${list(z.suggested_uses.map((u) => USE_TR[u]))} için uygun görünüyor`)).join(' ')}`);
+  const w = photo.width_estimates;
+  if (w && (w.sidewalk_m !== null || w.road_m !== null)) {
+    const parts = [w.sidewalk_m !== null ? `kaldırım yaklaşık ${fmt(w.sidewalk_m)} m` : null, w.road_m !== null ? `yol binadan binaya yaklaşık ${fmt(w.road_m)} m` : null].filter(Boolean);
+    paragraphs.push(`Genişlik tahmini (fotoğraftan, düşük güven): ${parts.join(', ')}.${w.basis ? ' Neye göre: ' + sentence(w.basis) : ''} Haritadan bulunan veya sizin yazdığınız değer bunun önüne geçer.`);
+  }
   return { title: 'Yapay zekânın yorumu', paragraphs, unknowns: photo.unknowns.map(sentence) };
 }

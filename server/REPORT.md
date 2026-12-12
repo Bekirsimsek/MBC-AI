@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 21:12 · Kaldırım · Overpass ile yol genişliği, fotoğraftan genişlik
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** #9 / claude/project-thread-80djbf
+- **Ne yapıldı:** Yeni `POST /api/map/road-width`: çizilen sokak çizgisi için tek Overpass isteğiyle bina izleri ve sokağın etiketleri; önbellekli, sırayla, en fazla 1 istek/sn, tanımlayıcı User-Agent. Fotoğraf analizinden sonra ölçüler fotoğrafın genişlik tahminiyle yeniden hesaplanır; istemci `photo_widths` gönderemez.
+- **Değişen dosyalar:** server/src/services/overpass.ts, routes/map.ts, routes/analyses.ts, services/ai/index.ts, app.ts, .env.example (OVERPASS_URL), testler
+- **Testler:** map.test.ts (5), photoWidths.test.ts (2); server 111/111
+- **Elle doğrulama:** AI_PROVIDER=mock ve anahtarsız sunucu
+- **Sözleşme etkisi:** API'ye yeni uç (docs/api.md)
+- **Varsayımlar / bilinmeyenler:** overpass-api.de bu ortamdan erişilemiyor; canlı deneme yerel makinede yapılmalı.
+- **Açık işler / riskler:** Overpass yoğunken 503 döner; kullanıcı değeri elle yazabilir.
+
 ### 12 Ara 20:56 · Kaldırım · Konumdan sokak türü ve AI sokak yorumu
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** #8 / claude/project-thread-80djbf

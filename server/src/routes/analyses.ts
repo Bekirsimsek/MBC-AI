@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import {
   AnalysisSchema, DesignParamsSchema, FieldMeasurementSchema, SiteGeometrySchema,
-  UserCorrectionsSchema, PhotoAnalysisSchema, AdviceRequestSchema, adviceFacts, computeMeasurements, filterPlants, buildScenarios, type Analysis,
+  UserCorrectionsSchema, PhotoAnalysisSchema, AdviceRequestSchema, adviceFacts, plausiblePhotoWidths, computeMeasurements, filterPlants, buildScenarios, type Analysis,
 } from '@urban2053/shared';
 import type { AnalysisStore } from '../store.js';
 import type { createClimateService } from '../services/openMeteo.js';
@@ -41,6 +41,14 @@ const CLIMATE_LATE_WARNING = 'İklim verisi senaryolardan sonra geldi; senaryola
 const MOCK_PHOTO_WARNING = 'Deneme verisi: gerçek görsel analiz yapılmadı.';
 const CATALOG_PHOTO_WARNING = 'Müdahale kataloğu alınamadı; görsel öneriler sınırlandı.';
 
+/** The drawn geometry plus the photo's rough widths, which the engine uses only where nothing better is known. */
+function withPhotoWidths(geometry: NonNullable<Analysis['geometry']>, photo: Analysis['photo']): NonNullable<Analysis['geometry']> {
+  const { photo_widths: _old, ...rest } = geometry;
+  if (photo?.status !== 'ok' || !photo.width_estimates) return rest;
+  const w = plausiblePhotoWidths(photo.width_estimates);
+  return w.sidewalk_m === null && w.road_m === null ? rest : { ...rest, photo_widths: w };
+}
+
 /** Turkish 422 message for a geometry request that fails the schema, naming the part that is wrong. */
 function geometryRequestMessage(issues: { path: PropertyKey[] }[]): string {
   const top = String(issues[0]?.path[0] ?? '');
@@ -63,7 +71,7 @@ export function createAnalysesRouter(store: AnalysisStore, deps: AnalysisDepende
     if (!catalog.ok) return { ok: false, status: 503, code: 'CATALOG_UNAVAILABLE', message_tr: 'Kaynaklı katalog henüz hazır değil.', details: catalog.errors };
     const latest = store.get(id)!;
     if (!latest.geometry) return { ok: false, status: 409, code: 'GEOMETRY_REQUIRED', message_tr: 'Önce alan geometrisini kaydedin.' };
-    const measurements = deps.measure(latest.geometry, latest.mode, params, store.getFieldMeasurements(latest.id));
+    const measurements = deps.measure(withPhotoWidths(latest.geometry, latest.photo), latest.mode, params, store.getFieldMeasurements(latest.id));
     if (!measurements.ok) {
       const pending = measurements.errors.some(e => e.code === 'NOT_IMPLEMENTED');
       return { ok: false, status: pending ? 503 : 422, code: pending ? 'NOT_IMPLEMENTED' : 'INVALID_GEOMETRY',
@@ -105,7 +113,8 @@ export function createAnalysesRouter(store: AnalysisStore, deps: AnalysisDepende
     if (!analysis) { apiError(res, 404, 'ANALYSIS_NOT_FOUND', 'Analiz bulunamadı.'); return; }
     const input = GeometrySchema.safeParse(req.body);
     if (!input.success) { apiError(res, 422, 'INVALID_GEOMETRY', geometryRequestMessage(input.error.issues), input.error.issues); return; }
-    const { geometry, params, field_measurements } = input.data;
+    const { geometry: sent, params, field_measurements } = input.data;
+    const { photo_widths: _fromClient, ...geometry } = sent; // photo widths are set by the server only
     if ((analysis.mode === 'corridor' && geometry.site.type !== 'LineString') ||
         (analysis.mode === 'polygon' && geometry.site.type !== 'Polygon')) {
       apiError(res, 422, 'INVALID_GEOMETRY', 'Geometri tipi analiz moduna uygun değil.'); return;
@@ -150,7 +159,10 @@ export function createAnalysesRouter(store: AnalysisStore, deps: AnalysisDepende
       ...(!catalog?.ok ? [CATALOG_PHOTO_WARNING] : []),
       ...(photo.status === 'failed' ? [photo.error.message_tr] : photo.model === 'mock' ? [MOCK_PHOTO_WARNING] : []),
     ]);
-    store.save({ ...latest, photo, area_type, warnings, scenarios: [] });
+    // Recompute the measurements so the photo's widths fill what the map could not give (labelled, lowest priority).
+    const remeasured = latest.geometry ? deps.measure(withPhotoWidths(latest.geometry, photo), latest.mode, latest.params, store.getFieldMeasurements(latest.id)) : null;
+    const measurements = remeasured?.ok ? remeasured.value.measurements : latest.measurements;
+    store.save({ ...latest, photo, area_type, warnings, measurements, scenarios: [] });
     res.json(photo);
   });
   router.patch('/:id/observations', (req, res) => {

@@ -48,3 +48,16 @@ describe('AI advice schema', () => {
     expect(hasDigits('Kaldırım yönetmeliğin istediği genişlikte olmalı')).toBe(false);
   });
 });
+
+describe('width sources in the advice', () => {
+  it('names where each width came from, and flags a disagreement', () => {
+    const withSources = { ...street, measurements: street.measurements.map((m) => m.key === 'sidewalk_width_min'
+      ? { ...m, method: 'ai_observation' as const, conflict_with: [] } : m), };
+    const facts = adviceFacts(withSources)!;
+    expect(facts.width_sources.sidewalk).toBe('fotoğraftan yapay zekâ tahmini, düşük güven');
+    expect(ruleAdvice(facts).comment).toContain('Genişliklerin kaynağı: kaldırım için fotoğraftan yapay zekâ tahmini, düşük güven.');
+    const typed = { ...street, measurements: street.measurements.map((m) => m.key === 'sidewalk_width_min' ? { ...m, method: 'field' as const, conflict_with: ['map' as const] } : m) };
+    expect(adviceFacts(typed)!.width_sources.sidewalk).toBe('kullanıcının yazdığı değer; diğer kaynak farklı bir değer gösteriyor');
+    expect(adviceFactLines(adviceFacts(typed)!).join(' ')).toContain('Yol genişliğinin kaynağı: bilinmiyor.');
+  });
+});

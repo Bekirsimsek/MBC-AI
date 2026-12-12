@@ -93,6 +93,6 @@ function PhotoComment({ photo }: { photo: Extract<PhotoAnalysis, { status: 'ok' 
     <h4 id="photo-comment-heading">{comment.title}</h4>
     {comment.paragraphs.map((line) => <p key={line}>{line}</p>)}
     {comment.unknowns.length > 0 && <p className="note">Fotoğraftan anlaşılamayanlar: {comment.unknowns.join(' ')}</p>}
-    <p className="note">Bu yorum yapay zekânın fotoğraftan gördükleridir; ölçü değildir. Yanlış tespit edilen engeli yukarıdan çıkarabilirsiniz.</p>
+    <p className="note">Bu yorum yapay zekânın fotoğraftan gördükleridir; genişlik tahmini dışında ölçü içermez. Yanlış tespit edilen engeli yukarıdan çıkarabilirsiniz.</p>
   </div>;
 }

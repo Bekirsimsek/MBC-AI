@@ -5,6 +5,8 @@ import { createAnalysesRouter, type AnalysisDependencies } from './routes/analys
 import { createCatalogRouter } from './routes/catalog.js';
 import { createGeocodeRouter } from './routes/geocode.js';
 import { createDemoRouter } from './routes/demo.js';
+import { createMapRouter } from './routes/map.js';
+import { createBuildingSource, DEFAULT_OVERPASS_URL, type BuildingSource } from './services/overpass.js';
 import { createClimateService } from './services/openMeteo.js';
 import { createGeocoder, type Geocoder } from './services/nominatim.js';
 
@@ -19,6 +21,7 @@ export interface AppOptions {
   env?: NodeJS.ProcessEnv;
   dependencies?: Partial<AnalysisDependencies>;
   geocode?: Geocoder;
+  buildings?: BuildingSource;
   demoDirectory?: string;
 }
 
@@ -44,6 +47,7 @@ export function createApp(options: AppOptions = {}) {
   app.use('/api/analyses', createAnalysesRouter(createAnalysisStore(), deps, options.demoDirectory));
   app.use('/api/catalog', createCatalogRouter(deps.catalog));
   app.use('/api/geocode', createGeocodeRouter(options.geocode ?? createGeocoder(env.APP_CONTACT?.trim() || DEFAULT_APP_CONTACT)));
+  app.use('/api/map', createMapRouter(options.buildings ?? createBuildingSource(env.APP_CONTACT?.trim() || DEFAULT_APP_CONTACT, env.OVERPASS_URL?.trim() || DEFAULT_OVERPASS_URL)));
   app.use('/api/demo', createDemoRouter(options.demoDirectory));
   app.use((_req, res) => apiError(res, 404, 'NOT_FOUND', 'İstenen servis bulunamadı.'));
   app.use(errorHandler);

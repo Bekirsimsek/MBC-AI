@@ -52,6 +52,11 @@ export const SiteGeometrySchema = z.object({
   protected: z.array(PolygonSchema), // areas to keep (polygon mode)
   excluded_intervals: z.array(ExcludedIntervalSchema), // corridor: entrances, poles, stops
   road_sections: z.array(LineStringSchema).optional(), // corridor: road cross-section, building line to building line (optional)
+  estimated_road_section: LineStringSchema.optional(), // corridor: building-to-building line estimated from OSM footprints
+  // corridor: sidewalk width read from OSM (a width tag, or half of what the tagged carriageway leaves between buildings)
+  // corridor: rough widths from the photo AI (lowest priority, labelled); set by the server after a photo analysis
+  photo_widths: z.object({ sidewalk_m: z.number().positive().nullable(), road_m: z.number().positive().nullable() }).optional(),
+  map_sidewalk: z.object({ width_m: z.number().positive().max(30), from: z.enum(['osm_tag', 'derived']) }).optional(),
 });
 
 /** Prototype design parameters, not regulation. Defaults come from docs/plan.md. */

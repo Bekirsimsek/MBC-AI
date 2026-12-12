@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
-import { DESIGN_PARAM_DEFAULTS, assessSidewalk, regulationParams, type FieldMeasurement, type GeometryMode, type StreetUse, type Measurement, type SiteGeometry } from '@urban2053/shared';
+import { useEffect, useMemo, useState } from 'react';
+import { DESIGN_PARAM_DEFAULTS, assessSidewalk, regulationParams, type FieldMeasurement, type LineString, type GeometryMode, type StreetUse, type Measurement, type SiteGeometry } from '@urban2053/shared';
 import type { LatLngLiteral } from 'leaflet';
-import { saveGeometry } from './api';
+import { estimateStreetWidths, saveGeometry } from './api';
 import { formatMeasurement, MEASUREMENT_LABEL_TR, HOW_FOUND_TR } from './measurementFormat';
 import { DrawingMap } from './map/DrawingMap';
 import { SidewalkPanel } from './SidewalkPanel';
+import { mapExtras, type WidthLookup } from './map/widthLookup';
 import { fieldFromSaved, geometryForMode, layersFromGeometry, obstaclesFromGeometry, previewMeasurements, validObstacles, type DrawnGeometry, type ObstacleDraft } from './map/drawTools';
 
 type DrawStepProps = {
@@ -25,6 +26,7 @@ type DrawStepProps = {
 /** Empty input is NaN (unknown), never 0. */
 const parseNumberInput = (value: string): number => (value.trim() === '' ? Number.NaN : Number(value));
 const numberInputValue = (value: number): string | number => (Number.isFinite(value) ? value : '');
+const fmt = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
 
 export function DrawStep({ analysisId = null, initialMode = 'polygon', center = null, onSaved, onModeChange, lockedMode = false, savedGeometry = null, savedMeasurements = [], streetUse = 'residential' }: DrawStepProps) {
   const [mode, setMode] = useState<GeometryMode>(initialMode);
@@ -35,10 +37,29 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [savedWarnings, setSavedWarnings] = useState<string[]>([]);
+  const [advanced, setAdvanced] = useState(() => Boolean(savedGeometry?.sections.length || savedGeometry?.road_sections?.length));
+  const [lookup, setLookup] = useState<WidthLookup>({ status: 'idle' });
   const hasFieldWidth = fieldMeasurements.some((item) => item.key === 'sidewalk_width_min');
-  const geometryResult = useMemo(
+  const drawn = useMemo(
     () => geometryForMode(mode, layers, validObstacles(obstacles), hasFieldWidth),
     [mode, layers, obstacles, hasFieldWidth],
+  );
+  // The street line, as a stable key: the map lookup runs once per line, not on every render.
+  const siteKey = mode === 'corridor' && drawn.geometry?.site.type === 'LineString' ? JSON.stringify(drawn.geometry.site.coordinates) : '';
+  useEffect(() => {
+    if (!siteKey) { setLookup({ status: 'idle' }); return; }
+    let live = true;
+    setLookup({ status: 'loading' });
+    const timer = setTimeout(() => {
+      void estimateStreetWidths({ type: 'LineString', coordinates: JSON.parse(siteKey) as LineString['coordinates'] }).then((result) => {
+        if (live) setLookup(result.ok ? { status: 'done', value: result.value } : { status: 'failed', message: result.message });
+      });
+    }, 600);
+    return () => { live = false; clearTimeout(timer); };
+  }, [siteKey]);
+  const geometryResult = useMemo(
+    () => (drawn.geometry && mode === 'corridor' ? { ...drawn, geometry: { ...drawn.geometry, ...mapExtras(lookup) } } : drawn),
+    [drawn, mode, lookup],
   );
   const params = useMemo(() => {
     const first = previewMeasurements(mode, geometryResult.geometry, DESIGN_PARAM_DEFAULTS, fieldMeasurements);
@@ -68,7 +89,7 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
     setFieldMeasurements((current) => {
       const rest = current.filter((item) => item.key !== key);
       if (!value || !Number.isFinite(numericValue) || numericValue <= 0) return rest;
-      return [...rest, { key, value: numericValue, unit: 'm', note: 'Kullanıcı saha ölçümü' } as FieldMeasurement];
+      return [...rest, { key, value: numericValue, unit: 'm', note: 'Kullanıcının girdiği değer' } as FieldMeasurement];
     });
   }
 
@@ -114,18 +135,22 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
       </div>}
       {mode === 'polygon'
         ? <ol className="howto"><li>"Alanın sınırını çiz" düğmesine basın, alanın köşelerine sırayla tıklayın ve ilk noktaya tıklayarak kapatın.</li><li>Ağaç, yapı gibi dokunulmayacak bir yer varsa onu da çizin.</li><li>"Çizimi kaydet" düğmesine basın.</li></ol>
-        : <ol className="howto"><li>"Sokak boyunca çizgi çiz" ile kaldırımın başından sonuna bir çizgi çizin.</li><li>"Yolu enine çiz" ile yolu bir binadan karşıdaki binaya çizin (isteğe bağlı); uygulama bu genişliğe göre olması gereken kaldırımı hesaplar.</li><li>Bugünkü kaldırımı da kontrol etmek isterseniz "Kaldırımı enine çiz" ile bina tarafından yol tarafına çizin (isteğe bağlı).</li><li>"Çizimi kaydet" düğmesine basın.</li></ol>}
+        : <ol className="howto"><li>"Sokak boyunca çizgi çiz" ile sokağın başından sonuna bir çizgi çizin, son noktaya iki kez tıklayın.</li><li>Yolun ve kaldırımın genişliği haritadan kendiliğinden bulunur. Doğrusunu biliyorsanız aşağıya yazın.</li><li>"Çizimi kaydet" düğmesine basın.</li></ol>}
       {savedGeometry && <p role="note">Kaydedilmiş çizim haritada gösteriliyor. Değiştirirseniz yeniden kaydedin.</p>}
-      <DrawingMap mode={mode} layers={layers} onLayersChange={setLayers} center={center} />
+      <DrawingMap mode={mode} layers={layers} onLayersChange={setLayers} center={center} advanced={advanced} estimatedSection={lookup.status === 'done' ? lookup.value.road?.section ?? null : null} />
 
       {mode === 'corridor' && (
         <div className="field-measurements">
-          <details className="field-details">
-          <summary>Şerit metreyle ölçtüyseniz (isteğe bağlı)</summary>
-          <p>Haritadaki çizim yeterli. Kaldırımı veya yolu ölçtüyseniz buraya yazabilirsiniz; yazdığınız ölçü çizimden daha doğru kabul edilir.</p>
-          <label>En dar kaldırım genişliği (m)<input type="number" min="0" step="0.1" defaultValue={fieldMeasurements.find((f) => f.key === 'sidewalk_width_min')?.value ?? ''} onChange={(event) => updateFieldMeasurement('sidewalk_width_min', event.target.value)} /></label>
-          <label>En geniş kaldırım genişliği (m)<input type="number" min="0" step="0.1" defaultValue={fieldMeasurements.find((f) => f.key === 'sidewalk_width_max')?.value ?? ''} onChange={(event) => updateFieldMeasurement('sidewalk_width_max', event.target.value)} /></label>
-          <label>Yol genişliği, binadan binaya (m)<input type="number" min="0" step="0.1" defaultValue={fieldMeasurements.find((f) => f.key === 'road_width')?.value ?? ''} onChange={(event) => updateFieldMeasurement('road_width', event.target.value)} /></label>
+          <StreetWidthCard lookup={lookup} hasLine={Boolean(siteKey)} />
+          <div className="typed-widths">
+            <p>Doğrusunu biliyorsanız yazın; yazdığınız değer haritadan ve fotoğraftan gelen tahminin önüne geçer.</p>
+            <label>Yol genişliği, binadan binaya (m)<input type="number" min="0" step="0.1" defaultValue={fieldMeasurements.find((f) => f.key === 'road_width')?.value ?? ''} onChange={(event) => updateFieldMeasurement('road_width', event.target.value)} /></label>
+            <label>En dar kaldırım genişliği (m)<input type="number" min="0" step="0.1" defaultValue={fieldMeasurements.find((f) => f.key === 'sidewalk_width_min')?.value ?? ''} onChange={(event) => updateFieldMeasurement('sidewalk_width_min', event.target.value)} /></label>
+          </div>
+          <details className="field-details" open={advanced} onToggle={(event) => setAdvanced(event.currentTarget.open)}>
+            <summary>Gelişmiş: yolu ve kaldırımı haritada elle ölçün</summary>
+            <p>Harita araç çubuğuna "Yolu enine çiz" ve "Kaldırımı enine çiz" düğmeleri eklendi. Elle çizdiğiniz çizgi haritadan bulunan tahminin önüne geçer.</p>
+            <label>En geniş kaldırım genişliği (m)<input type="number" min="0" step="0.1" defaultValue={fieldMeasurements.find((f) => f.key === 'sidewalk_width_max')?.value ?? ''} onChange={(event) => updateFieldMeasurement('sidewalk_width_max', event.target.value)} /></label>
           </details>
           <h3>Kaldırımdaki engeller (direk, durak, giriş vb.)</h3>
           {obstacles.map((obstacle, index) => (
@@ -153,4 +178,25 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
       <button type="button" className="btn btn-primary save-geometry" onClick={() => void handleSave()} disabled={saving}>{saving ? 'Kaydediliyor…' : 'Çizimi kaydet'}</button>
     </section>
   );
+}
+
+/** What the map says about the street's widths, each with where it came from. */
+function StreetWidthCard({ lookup, hasLine }: { lookup: WidthLookup; hasLine: boolean }) {
+  return <div className="street-widths" aria-live="polite">
+    <h3>Yol ve kaldırım genişliği</h3>
+    {!hasLine && <p>Sokak çizgisini çizdiğinizde yolun ve kaldırımın genişliği haritadan bulunur.</p>}
+    {hasLine && lookup.status === 'loading' && <p role="status">Genişlik haritadan bulunuyor…</p>}
+    {hasLine && lookup.status === 'failed' && <p role="status">{lookup.message}</p>}
+    {lookup.status === 'done' && <dl className="width-facts">
+      <div><dt>Yol (binadan binaya)</dt><dd>{lookup.value.road ? `${fmt(lookup.value.road.width_m)} m` : 'Bulunamadı'}</dd>
+        <small>{lookup.value.road
+          ? <><span className="badge">Haritadan tahmin edildi</span> OpenStreetMap bina izlerine göre {lookup.value.road.samples_used} noktada ölçüldü ({fmt(lookup.value.road.min_m)}–{fmt(lookup.value.road.max_m)} m). Bina önünde bahçe varsa gerçek yol daha dardır.</>
+          : 'Haritada sokağın iki yanında bina bulunamadı. Biliyorsanız aşağıya yazın.'}</small></div>
+      <div><dt>Kaldırım</dt><dd>{lookup.value.street.sidewalk_m ? `${fmt(lookup.value.street.sidewalk_m)} m` : lookup.value.street.has_sidewalk === 'no' ? 'Haritaya göre kaldırım yok' : 'Haritada yok'}</dd>
+        <small>{lookup.value.street.sidewalk_m
+          ? <><span className="badge">Haritadan tahmin edildi</span> {lookup.value.street.sidewalk_source?.replace(/^Haritadan tahmin edildi: /, '')}.</>
+          : 'Fotoğraf yüklerseniz yapay zekâ fotoğraftan tahmin eder; biliyorsanız aşağıya yazın.'}</small></div>
+      {lookup.value.street.carriageway_m !== null && <div><dt>Taşıt yolu</dt><dd>{fmt(lookup.value.street.carriageway_m)} m</dd><small>OpenStreetMap genişlik etiketi</small></div>}
+    </dl>}
+  </div>;
 }

@@ -3,7 +3,8 @@ import { z } from 'zod';
 /**
  * S1 · AI photo analysis response schema (published by P3).
  * Every object is strict (additionalProperties: false) and every field is required.
- * There are deliberately NO numeric fields: the model must never produce lengths, areas, counts or percentages.
+ * The only numbers are the rough width estimates in `width_estimates` (decided by the project lead, 12 Dec 2026): they are
+ * labelled "fotoğraftan tahmin, düşük güven" and always lose to map and tape values. No areas, counts or percentages.
  * Certainty is qualitative (low | medium | high), never a percentage.
  */
 
@@ -38,6 +39,13 @@ export const AiInterventionIdSchema = z.enum([
   'seating',
   'bike_parking',
 ]);
+
+/** Rough widths read from the photo, metres; null when the model cannot see it. Bounds are checked in code. */
+export const PhotoWidthEstimatesSchema = z.strictObject({
+  sidewalk_m: z.number().nullable(),
+  road_m: z.number().nullable(),
+  basis: z.string(),
+});
 
 export const AiPhotoAnalysisSchema = z.strictObject({
   area_type: z.strictObject({
@@ -87,11 +95,24 @@ export const AiPhotoAnalysisSchema = z.strictObject({
     }),
   ),
   unknowns: z.array(z.string()),
+  // Optional so stored analyses from before this field stay valid (S1 is additive-only after 12 Dec 19:30).
+  width_estimates: PhotoWidthEstimatesSchema.optional(),
 });
+
+/** What the provider must answer: the same object with width_estimates required. */
+export const AiPhotoAnalysisRequestSchema = AiPhotoAnalysisSchema.extend({ width_estimates: PhotoWidthEstimatesSchema });
+
+/** Plausible ranges for photo widths; anything outside is dropped as a misreading (prototype parameter). */
+export const PHOTO_SIDEWALK_RANGE_M = [0.3, 15] as const;
+export const PHOTO_ROAD_RANGE_M = [2, 80] as const;
+export function plausiblePhotoWidths(w: PhotoWidthEstimates | undefined): { sidewalk_m: number | null; road_m: number | null } {
+  const inRange = (v: number | null | undefined, [lo, hi]: readonly [number, number]) => (typeof v === 'number' && v >= lo && v <= hi ? Math.round(v * 10) / 10 : null);
+  return { sidewalk_m: inRange(w?.sidewalk_m, PHOTO_SIDEWALK_RANGE_M), road_m: inRange(w?.road_m, PHOTO_ROAD_RANGE_M) };
+}
 
 /** JSON Schema sent to the AI provider (Gemini responseJsonSchema / Groq json_schema strict). */
 export function aiPhotoAnalysisJsonSchema() {
-  return z.toJSONSchema(AiPhotoAnalysisSchema);
+  return z.toJSONSchema(AiPhotoAnalysisRequestSchema);
 }
 
 export type AreaType = z.infer<typeof AreaTypeSchema>;
@@ -99,3 +120,4 @@ export type Certainty = z.infer<typeof CertaintySchema>;
 export type ObservationClass = z.infer<typeof ObservationClassSchema>;
 export type AiInterventionId = z.infer<typeof AiInterventionIdSchema>;
 export type AiPhotoAnalysis = z.infer<typeof AiPhotoAnalysisSchema>;
+export type PhotoWidthEstimates = z.infer<typeof PhotoWidthEstimatesSchema>;

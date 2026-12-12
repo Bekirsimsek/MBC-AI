@@ -262,3 +262,13 @@ thead th { font-size: 0.82rem; color: var(--ink-soft); text-transform: uppercase
 .check-rows .check-unknown { background: #f4f5f4; color: #444; }
 .road-notes { margin-top: 0.7rem; background: #eef3fb; border-radius: 10px; padding: 0.55rem 0.75rem; color: #1e3a6b; }
 .road-notes p { margin: 0.2rem 0 0; }
+
+.street-widths { margin: 1rem 0 0.5rem; padding: 0.8rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--green-50); }
+.street-widths h3 { margin-top: 0; }
+.width-facts { display: grid; gap: 0.6rem; margin: 0; }
+.width-facts div { display: grid; grid-template-columns: minmax(9rem, auto) 1fr; gap: 0.1rem 0.8rem; }
+.width-facts dt { font-weight: 600; }
+.width-facts dd { margin: 0; font-weight: 700; }
+.width-facts small { grid-column: 1 / -1; color: var(--ink-soft); }
+.typed-widths { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: end; }
+.typed-widths p { flex-basis: 100%; margin: 0.3rem 0 0; }

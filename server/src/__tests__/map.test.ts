@@ -1,0 +1,80 @@
+import type { AddressInfo } from 'node:net';
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { Position } from '@urban2053/shared';
+import { createApp } from '../app.js';
+import { buildingQuery, createBuildingSource, parseStreetMapData, type StreetMapData } from '../services/overpass.js';
+
+const LAT = 41, LON = 29, M_LAT = 1 / 111320, M_LON = 1 / (111320 * Math.cos((LAT * Math.PI) / 180));
+const P = (x: number, y: number): Position => [LON + x * M_LON, LAT + y * M_LAT];
+const box = (x: number, y: number, w: number, h: number): Position[] => [P(x, y), P(x + w, y), P(x + w, y + h), P(x, y + h), P(x, y)];
+const street = { type: 'LineString' as const, coordinates: [P(0, 0), P(60, 0)] };
+const rows = [0, 15, 30, 45].flatMap((x) => [box(x, 6, 14, 10), box(x, -15, 14, 10)]);
+const geom = (ring: Position[]) => ring.map(([lon, lat]) => ({ lat, lon }));
+const overpassAnswer = { elements: [
+  ...rows.map((r, i) => ({ type: 'way', id: i, tags: { building: 'yes' }, geometry: geom(r) })),
+  { type: 'way', id: 99, tags: { highway: 'residential', name: 'Kale Sokak', width: '6' }, geometry: geom([P(-10, 0), P(70, 0)]) },
+  { type: 'node', id: 1 },
+] };
+
+describe('Overpass street map data', () => {
+  it('asks for buildings near the whole line and the street itself in one query', () => {
+    const q = buildingQuery(street);
+    expect(q).toContain('way["building"](around:45,41.000000,29.000000,');
+    expect(q).toContain('way["highway"](around:8,');
+    expect(q).toContain('out tags geom;');
+  });
+
+  it('keeps building rings and street ways, and drops other elements', () => {
+    const data = parseStreetMapData(overpassAnswer);
+    expect(data.buildings).toHaveLength(8);
+    expect(data.highways).toEqual([expect.objectContaining({ tags: { highway: 'residential', name: 'Kale Sokak', width: '6' } })]);
+    expect(parseStreetMapData({ nope: true })).toEqual({ buildings: [], highways: [] });
+  });
+
+  it('sends one identified POST, caches it, and returns null on failure', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'overpass-'));
+    const fetcher = vi.fn(async () => new Response(JSON.stringify(overpassAnswer)));
+    const source = createBuildingSource('https://example.test/contact', 'https://overpass.test/api', fetcher as unknown as typeof fetch, dir);
+    expect((await source(street))!.buildings).toHaveLength(8);
+    expect((await source(street))!.highways).toHaveLength(1);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://overpass.test/api');
+    expect((init.headers as Record<string, string>)['User-Agent']).toBe('URBAN2053/0.1 (https://example.test/contact)');
+    const failing = createBuildingSource('c', 'https://overpass.test/api', (async () => new Response('busy', { status: 429 })) as unknown as typeof fetch, await mkdtemp(join(tmpdir(), 'overpass-')));
+    expect(await failing(street)).toBeNull();
+  });
+});
+
+describe('POST /api/map/road-width', () => {
+  let server: ReturnType<ReturnType<typeof createApp>['listen']>;
+  let base: string;
+  let data: StreetMapData | null = parseStreetMapData(overpassAnswer);
+  beforeAll(async () => {
+    server = createApp({ env: {}, buildings: async () => data }).listen(0, '127.0.0.1');
+    await new Promise<void>((resolve) => server.once('listening', () => resolve()));
+    base = 'http://127.0.0.1:' + (server.address() as AddressInfo).port + '/api/map/road-width';
+  });
+  afterAll(() => new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve()))));
+  const post = (body: unknown) => fetch(base, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+  it('returns the building-to-building width and the street facts', async () => {
+    const response = await post({ street });
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { road: { width_m: number }; street: unknown };
+    expect(body.road.width_m).toBeCloseTo(11, 1);
+    expect(body.street).toMatchObject({ street_name: 'Kale Sokak', carriageway_m: 6, sidewalk_m: 2.5 });
+  });
+
+  it('says when no buildings were found, when the map is down, and rejects bad lines', async () => {
+    data = { buildings: [], highways: [] };
+    expect(((await (await post({ street })).json()) as { road: unknown }).road).toBeNull();
+    data = null;
+    expect((await post({ street })).status).toBe(503);
+    expect((await post({ street: { type: 'LineString', coordinates: [P(0, 0)] } })).status).toBe(400);
+    expect((await post({ street: { type: 'LineString', coordinates: [P(0, 0), P(3000, 0)] } })).status).toBe(400);
+  });
+});
