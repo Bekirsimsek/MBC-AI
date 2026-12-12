@@ -84,7 +84,7 @@
   ],
   "warnings": [
     "Örnek veri (fixture): canlı sonuç değildir.",
-    "Ölçüm ve senaryo değerleri plan örneğidir (30 m × 20 m saha, 8 m × 10 m korunan alan, 520 m² aday); C2/C7 ile yeniden üretilecek.",
+    "Ölçüm ve senaryo değerleri plan örneğidir (30 m × 20 m saha, 8 m × 10 m korunan alan, 520 m² aday); C2/C7 motorları aynı ölçüm ve dağılımı veriyor.",
     "İklim verisi yok: bitki önerileri en fazla koşullu olur."
   ]
 }

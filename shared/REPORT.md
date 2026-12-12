@@ -21,6 +21,25 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 16:15 · C7 · İklim özeti, bitki filtresi ve senaryo motoru
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** PR henüz açılmadı / p3/c7-senaryo
+- **Ne yapıldı:** `climate.ts`: Open-Meteo günlük verisinden yıllık/yaz yağışı, en sıcak ay ort. max, en soğuk ay ort. min, mutlak min, 30 °C üstü gün/yıl, kuraklık indeksi; ilgili günlerin %10'undan fazlası eksikse gösterge null (≤ %10 eksikte boşluklar ortalamayla doldurulur, toplam aşağı çekilmez; `Date` kullanılmaz). `plants.ts`: plandaki filtre tablosu (soğuk +2 °C pay, su/kuraklık/sulama, koridor genişliği, ışık, istilacılık); bilinmeyen veri hiçbir zaman dışlamaz, en fazla `conditional`; her öneri "saha kontrolü gerekir" gerekçesi taşır. `scenarios.ts`: çokgen şablonları (40/25/20/15, 55/15/10/20, 25/35/35/5), min alan altını sıfırlayıp oransal yeniden dağıtma, tam m² yuvarlama (fark en büyük kaleme), koridor eşik mantığı (ağaç > çalı > yer örtücü > geçirgen zemin alternatifi, adet engelsiz aralıklardan), sert kısıt `checks[]`, şeffaf skor + formül. Üç S2 fonksiyonu (`summarizeClimate`, `filterPlants`, `buildScenarios`) artık gerçek.
+- **Değişen dosyalar:** `shared/src/{climate,plants,scenarios}.ts` (yeni), `shared/src/index.ts` (stub'lar motor çağrısına döndü, yeni modüller dışa aktarılıyor), `shared/src/__tests__/{climate,plants,scenarios}.test.ts` + `catalogFactories.ts` (yeni), `shared/src/__tests__/stubs.test.ts`, `shared/fixtures/lot.analysis.json` (yalnız bir uyarı metni), `shared/TASKS.md`, `shared/REPORT.md`.
+- **Testler:** shared 108/108 (33 yeni); tüm repo `npm test` (server 25/25, client 6/6), `typecheck`, `build` yeşil. Kabul: T11 (520 m² dengeli → 208/130/104/78), T12 (40 m², yağmur bahçesi min 10 m², %5 → 0, toplam 40 = 11/14/15/0), T13 (2 yıllık sentetik seri, bilinen ortalamalar; %11 eksikte null, %10 eksikte değer korunur), T14 (−8 °C alan, −5 °C bitki → `excluded` + gerekçe), T17 (iklim yok → bitkiler `conditional`, senaryolar yine üretilir, uyarı). Ayrıca: geçersiz senaryonun hiçbir zaman `valid: true` dönmediğini birçok girdide deneyen test, T8 senaryo tarafı (w 0 → geçerli senaryo yok), engelli koridorda ağaç adedi, geometri→ölçüm→bitki→senaryo uçtan uca testi, lot fixture'ının senaryolarının motorla birebir aynı olduğu testi.
+- **Elle doğrulama:** yok (saf kütüphane).
+- **Sözleşme etkisi:** S1 değişmedi (CONTRACT_VERSION 1). S2 imzaları değişmedi; `index.ts` yalnız ek dışa aktarım yapıyor.
+- **Varsayımlar / bilinmeyenler:**
+  - `buildScenarios` her hedef için bir senaryo döndürür (istenen hedef ilk sırada); geçersizler `valid: false` + `invalid_reasons` ile gelir. İkiden az geçerli senaryo varsa `warnings` bunu söyler, sahte senaryo üretilmez.
+  - Çokgen şablon kalemleri müdahale kimliklerine eşlendi: yeşil → `planting`, geçirgen yürüyüş yolu → `permeable_paving`, sosyal → `seating`, yağmur bahçesi → `rain_garden`. Katalogda kayıt yoksa metrikler için varsayılan kategoriler kullanılır (yürüyüş yolu = geçirgen + yaya, yağmur bahçesi = su + geçirgen; lot fixture'ı ile aynı) ve "katalogda yok, doğrulanmadı" koşulu eklenir. Katalog kaydı varsa `category` + `counts_as` kullanılır.
+  - `needs_permission` müdahaleler yalnız `allow_vehicle_conversion` true ise alan alır (tek izin bayrağı bu).
+  - Koridor: ekolojik = tüm şerit bitkili; sosyal = yaya +0,3 m, kalan şerit geçirgen zemin (oturma yalnız katalogda min genişliği sığıyorsa, adetsiz); dengeli = yaya +0,15 m, kalan şerit bitkili (plan sayı vermiyor; `TASKS.md` Ek işler). Kaynaklı `min_strip_width_m` olmayan bitki eşik için kullanılmaz; sığan bitki yoksa koşullu geçirgen zemin alternatifi önerilir.
+  - Bitki filtresinde `invasive_risk: unknown` da `conditional` yapar. Skor 4 ondalığa yuvarlanır.
+  - İklim: yıl sayısı verideki farklı takvim yılı sayısıdır; en sıcak/soğuk ay tüm yılların aynı ayı birlikte alınarak hesaplanır.
+- **Açık işler / riskler:**
+  - Katalog (`server/data/catalog/*.json`) henüz yok; o girilmeden sunucu senaryo uç noktası çalışmaz ve koridorda bitki önerisi çıkmaz (insan işi).
+  - Sunucu (P2) `PlantContext.light` ve `irrigation` değerlerini `params`'tan geçirmeli; adet hesabı senaryoda yapılır, `PlantCandidate.count` filtrede null kalır.
+
 ### 12 Ara 15:25 · C2 · Geometri motoru ve ölçüm birleştirme
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** PR henüz açılmadı / p3/c2-geometri
