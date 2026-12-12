@@ -21,10 +21,23 @@ Kolonlar: Yapılacak → Sürüyor → İncelemede → Bitti. Etiketler: `P1-ara
 
 ## Branch ve PR kuralları
 
+Özet: herkes (insan ve ajan) **yalnız kendi görev branch'inde** çalışır ve **yalnız o branch'i pushlar**. `main`'e doğrudan
+commit/push yapılmaz. PR'ı insan açar, başka parçadan biri inceler, `main`'e merge'ü yalnız **entegrasyon sorumlusu**
+(varsayılan: Bekir) yapar. Ajanlar hiçbir koşulda merge etmez. Ayrıntı: kök `AGENTS.md` §8.
+
+| Adım | Kim yapar |
+| --- | --- |
+| Branch açmak, branch'e commit ve push | Görevin sahibi (insan veya ajanı) |
+| PR açmak | Görevin sahibi olan insan |
+| İnceleme ve onay | Başka parçadan bir kişi (`contract` PR'larında sözleşmeyi kullanan herkes) |
+| `main`'e merge | Yalnız entegrasyon sorumlusu |
+| `main` bozulursa düzeltme/geri alma | Entegrasyon sorumlusu, ilgili parçayla birlikte |
+
+
 1. Branch adı: `p1/c3-harita`, `p2/c6-ai`, `p3/c2-geometri` (parça/görev-kısa-ad).
 2. Bir PR = bir kart, ideal olarak 400 satırın altında. PR açıklamasında kart numarası (`Closes #12`) ve elle denenen adımlar yazılır.
 3. Merge öncesi yerelde `npm test` ve `npm run build` yeşil olmalı. Her PR'ı başka parçadan bir kişi 10 dakika içinde inceler; `contract` etiketli PR'lar sözleşmeyi kullanan herkesin onayını ister.
-4. Squash merge, `main` her an çalışır durumda kalır. `main` bozulursa ilk iş onu düzeltmek veya son PR'ı geri almaktır.
+4. Entegrasyon sorumlusu squash merge yapar; `main` her an çalışır durumda kalır. `main` bozulursa ilk iş onu düzeltmek veya son PR'ı geri almaktır.
 5. Bir AI ajanının açtığı veya yazdığı PR, ajanı çalıştıran kişinin sorumluluğundadır: diff okunmadan incelemeye gönderilmez.
 
 ## Kapı (gate) kontrolleri

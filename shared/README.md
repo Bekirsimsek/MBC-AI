@@ -34,6 +34,8 @@ Saha fotoğrafları ve şerit metre ölçümleri (bugün gün batımından önce
 1. Kök [`AGENTS.md`](../AGENTS.md), bu klasördeki `AGENTS.md` ve [`../docs/workflow.md`](../docs/workflow.md) dosyalarını oku.
 2. `TASKS.md` içinden sıradaki görevi seç, panodaki kartını "Sürüyor"a al, `p3/<görev>-<kısa-ad>` adıyla branch aç.
 3. AI ajanını `shared/ (C1 için repo kökü)` içinde başlat; [`../docs/agent-prompting.md`](../docs/agent-prompting.md) başlangıç promptu + `PROMPTS.md` görev metnini ver.
-4. Diff'i oku, `npm test` çalıştır, `REPORT.md`'ye kayıt ekle, `TASKS.md`'de işaretle, PR aç.
+4. Diff'i oku, `npm test` çalıştır, `REPORT.md`'ye kayıt ekle, `TASKS.md`'de işaretle.
+5. Yalnız kendi branch'ini pushla (`git push -u origin p3/<görev>-<kısa-ad>`). `main`'e push etme, merge etme.
+6. PR'ı aç; incelemeden sonra `main`'e merge'ü yalnız entegrasyon sorumlusu yapar.
 
 Görevler: C1, C2, C7. İlgili plan bölümleri ([../docs/plan.md](../docs/plan.md)): "Veri modelleri", "Harita, uydu ve geometrik ölçüm" (geometri algoritmaları), "İklim ve bitki uygunluğu motoru", "Fiziksel kısıt ve senaryo optimizasyon motoru", "Test senaryoları" (T1–T14).

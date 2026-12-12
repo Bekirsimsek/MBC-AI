@@ -34,6 +34,8 @@ README kurulum bölümü, dış servis anahtarları (Gemini/Groq/uydu), demo lap
 1. Kök [`AGENTS.md`](../AGENTS.md), bu klasördeki `AGENTS.md` ve [`../docs/workflow.md`](../docs/workflow.md) dosyalarını oku.
 2. `TASKS.md` içinden sıradaki görevi seç, panodaki kartını "Sürüyor"a al, `p2/<görev>-<kısa-ad>` adıyla branch aç.
 3. AI ajanını `server/` içinde başlat; [`../docs/agent-prompting.md`](../docs/agent-prompting.md) başlangıç promptu + `PROMPTS.md` görev metnini ver.
-4. Diff'i oku, `npm test` çalıştır, `REPORT.md`'ye kayıt ekle, `TASKS.md`'de işaretle, PR aç.
+4. Diff'i oku, `npm test` çalıştır, `REPORT.md`'ye kayıt ekle, `TASKS.md`'de işaretle.
+5. Yalnız kendi branch'ini pushla (`git push -u origin p2/<görev>-<kısa-ad>`). `main`'e push etme, merge etme.
+6. PR'ı aç; incelemeden sonra `main`'e merge'ü yalnız entegrasyon sorumlusu yapar.
 
 Görevler: C5, C6, C10. İlgili plan bölümleri ([../docs/plan.md](../docs/plan.md)): "Veri modelleri ve API endpointleri", "Yapay zekâ entegrasyonu ve fotoğraf analiz motoru", "İklim ve bitki uygunluğu motoru" (veri çekme), "Riskler".

@@ -16,3 +16,4 @@ Bu dosya kök `AGENTS.md` dosyasına eklenir; çelişki olursa bu dosya geçerli
   (S3 sözleşmesi; `docs/` P3'ündür).
 - Testlerde gerçek ağ çağrısı yok, mock kullan. Gerçek AI duman testi ayrı bir scripttir (`npm run smoke:ai`).
 - `.env` dosyasını asla oluşturup commit etme; yalnız `.env.example` güncellenir.
+- Git: yalnız `p2/<görev>-<kısa-ad>` branch'inde çalış ve yalnız onu pushla. `main`'e commit/push ve merge yasak (kök `AGENTS.md` §8).

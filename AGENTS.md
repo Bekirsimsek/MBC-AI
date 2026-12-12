@@ -4,6 +4,18 @@ Bu dosya, bu repoda çalışan **her** yapay zekâ ajanı (Codex, Claude Code, G
 bağlayıcı kurallardır. Araç hangisi olursa olsun önce bu dosyayı, sonra çalıştığın parçanın klasöründeki `AGENTS.md`
 dosyasını oku. İkisi çelişirse klasördeki dosya kazanır; ikisi de kullanıcının açık talimatının altında kalır.
 
+## 0. İşe başlarken (her oturumda, bu sırayla)
+1. **Parçanı belirle.** Çalıştığın klasör `client/` ise P1, `server/` ise P2, `shared/` ise P3'sün. Repo kökünde
+   başlatıldıysan ve kullanıcı parçayı söylemediyse **hiçbir dosyayı değiştirmeden** kullanıcıya hangi parçada
+   çalışacağını sor.
+2. **Kuralları oku.** Bu dosya → parçanın `AGENTS.md` dosyası → `docs/contracts.md` → `docs/workflow.md`.
+3. **Görevini bul.** Kullanıcı bir görev adı verdiyse (ör. "C4") onu yap. Vermediyse parçanın `TASKS.md` dosyasında
+   işaretlenmemiş ve bağımlılıkları bitmiş **ilk** görevi seç, görevin adını ve planını kullanıcıya yazıp onay al.
+   Görevin tam metni parçanın `PROMPTS.md` dosyasında, teknik ayrıntılar `docs/plan.md` içindedir.
+4. **Branch'e geç.** Koda dokunmadan önce §8'deki Git kurallarına göre kendi görev branch'ini oluştur veya ona geç.
+5. **Bağımlılığı kontrol et.** Gerekli görev (ör. C1 iskeleti) henüz `main`'de değilse başlama; kullanıcıya neyin
+   beklendiğini söyle veya sözleşmedeki stub/fixture ile ilerlenip ilerlenmeyeceğini sor.
+
 ## 1. Ürün özeti
 URBAN2053; sokak, cadde ve boş kentsel arazileri saha fotoğrafı, harita çizimi ve konuma bağlı iklim verisiyle analiz eden
 ve fiziksel kısıtları kontrol edilmiş sürdürülebilir dönüşüm senaryoları üreten bir karar destek prototipidir.
@@ -66,4 +78,20 @@ Bir görev `npm test` yeşil olmadan bitmiş sayılmaz.
 1. `npm test` (ve varsa `npm run build`) yeşil.
 2. Çalıştığın parçanın `REPORT.md` dosyasına en üste yeni bir kayıt ekle (şablon dosyada).
 3. Parçanın `TASKS.md` dosyasında ilgili kutuyu işaretle.
-4. Kullanıcıya özetle: değişen dosyalar, eklenen testler, elle denenecek adımlar, açık kalan TODO'lar ve riskler.
+4. Değişiklikleri **kendi görev branch'ine** commit et ve yalnız o branch'i pushla (§8). Merge etme.
+5. Kullanıcıya özetle: branch adı, değişen dosyalar, eklenen testler, elle denenecek adımlar, açık kalan TODO'lar ve riskler.
+
+## 8. Git kuralları (kesin)
+1. **`main`'de asla çalışma.** `main`'e commit atma, `main`'e push etme. `main` yalnız entegrasyon sorumlusunun
+   merge ettiği, her an çalışan daldır.
+2. Her görev kendi branch'inde yapılır: `p1/c3-harita`, `p2/c6-ai`, `p3/c2-geometri` biçiminde
+   (`p<parça no>/<görev>-<kısa-ad>`). Branch'i güncel `main`'den aç: `git switch main && git pull && git switch -c <branch>`.
+   Branch zaten varsa ona geç: `git switch <branch>`.
+3. Yalnız **kendi branch'ini** pushla: `git push -u origin <branch>`. Başka birinin branch'ine push etme.
+4. **Merge etme.** `git merge`, `gh pr merge`, GitHub'da "Merge" düğmesi, rebase ile `main`'i değiştirmek, otomatik merge
+   açmak yasaktır. Pull request'i insan açar (kullanıcı açıkça isterse ajan açabilir ama asla merge etmez).
+5. **Force push, `git reset --hard` ile paylaşılan geçmişi silme, `git push --delete` yasaktır.**
+6. `main`'deki yenilikleri almak gerekirse kendi branch'ine `git merge origin/main` yapmak serbesttir (yalnız kendi
+   branch'in değişir); çakışma çıkarsa başka parçanın dosyasını sen çözme, kullanıcıya bildir.
+7. PR'ları başka parçadan biri inceler; `main`'e merge'ü yalnız **entegrasyon sorumlusu** yapar (varsayılan: Bekir,
+   ekip değiştirirse `docs/workflow.md` güncellenir).

@@ -34,6 +34,8 @@ Demo ekran akışı ve arayüz erişilebilirliği.
 1. Kök [`AGENTS.md`](../AGENTS.md), bu klasördeki `AGENTS.md` ve [`../docs/workflow.md`](../docs/workflow.md) dosyalarını oku.
 2. `TASKS.md` içinden sıradaki görevi seç, panodaki kartını "Sürüyor"a al, `p1/<görev>-<kısa-ad>` adıyla branch aç.
 3. AI ajanını `client/` içinde başlat; [`../docs/agent-prompting.md`](../docs/agent-prompting.md) başlangıç promptu + `PROMPTS.md` görev metnini ver.
-4. Diff'i oku, `npm test` çalıştır, `REPORT.md`'ye kayıt ekle, `TASKS.md`'de işaretle, PR aç.
+4. Diff'i oku, `npm test` çalıştır, `REPORT.md`'ye kayıt ekle, `TASKS.md`'de işaretle.
+5. Yalnız kendi branch'ini pushla (`git push -u origin p1/<görev>-<kısa-ad>`). `main`'e push etme, merge etme.
+6. PR'ı aç; incelemeden sonra `main`'e merge'ü yalnız entegrasyon sorumlusu yapar.
 
 Görevler: C3, C4, C8, C9. İlgili plan bölümleri ([../docs/plan.md](../docs/plan.md)): "Frontend, backend ve klasör yapısı", "Harita, uydu ve geometrik ölçüm", "Modüller arası veri akışı", "Test senaryoları" (E2E-1, E2E-2).

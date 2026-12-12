@@ -16,6 +16,8 @@ shared içinde fetch/fs/Date.now/Math.random yok. LLM hiçbir metrik değer üre
 API anahtarları yalnız server/.env içinde; .env asla commit edilmez. Yeni bağımlılık eklemeden önce gerekçe yaz.
 Her görev Vitest testleriyle biter ve `npm test` yeşil olmalıdır.
 Görev sonunda bu parçanın REPORT.md dosyasına şablona uygun kayıt ekle ve TASKS.md'de görevi işaretle.
+GIT: main'de çalışma. Görev branch'i p3/<görev>-<kısa-ad> (güncel main'den). Yalnız bu branch'e commit et ve
+yalnız bu branch'i pushla. Asla merge etme, force push yapma, main'e push etme.
 ```
 
 ## C1 · Monorepo iskeleti ve şemalar (F0, P3)

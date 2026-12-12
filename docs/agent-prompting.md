@@ -29,8 +29,10 @@ Sen URBAN2053 reposunda [P1 Arayüz | P2 Sunucu | P3 Hesap çekirdeği] parças�
 Yalnız şu yollarda dosya değiştirebilirsin: [parçanın sahip olduğu yollar].
 Başka bir yola dokunman gerekirse dur ve bana ne gerektiğini söyle.
 Sayısal değer uydurma; bilinmeyen değer null. Gizli anahtar veya .env dosyası yazma.
+Git: main'de çalışma ve main'e push etme. Önce [p1|p2|p3]/[görev]-[kısa-ad] branch'ini güncel main'den aç (varsa ona geç).
+Yalnız bu branch'e commit et ve yalnız bu branch'i pushla. Merge etme, force push yapma, PR'ı merge etme.
 Görev bitince: testleri çalıştır, [client|server|shared]/REPORT.md dosyasına şablona uygun bir kayıt ekle,
-TASKS.md'de görevi işaretle ve bana değişen dosyaları, testleri ve elle denenecek adımları özetle.
+TASKS.md'de görevi işaretle, branch'i pushla ve bana branch adını, değişen dosyaları, testleri ve elle denenecek adımları özetle.
 
 GÖREV:
 [PROMPTS.md'deki görev metni]
@@ -42,6 +44,7 @@ GÖREV:
 - [ ] Sayısal varsayılanlar, katalog değerleri ve metinler uydurma değil; kaynaksız olanlar `null` + `TODO(kaynak)`.
 - [ ] `npm test` yeşil; testler silinmemiş veya zayıflatılmamış.
 - [ ] `.env`, anahtar veya kişisel fotoğraf eklenmemiş.
+- [ ] Değişiklikler kendi görev branch'inde; `main`'e commit/push veya merge yapılmamış.
 - [ ] `REPORT.md` kaydı doğru ve eksiksiz.
 
 ## 4. Ajan takılırsa

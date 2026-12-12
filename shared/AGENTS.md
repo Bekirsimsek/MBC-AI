@@ -13,3 +13,4 @@ Bu dosya kök `AGENTS.md` dosyasına eklenir; çelişki olursa bu dosya geçerli
 - Katalogdaki her sayısal değer bir kaynak URL'si taşır; kaynak yoksa `null`. Ajan katalog değeri uydurmaz,
   yalnız şemayı ve doğrulayıcıyı yazar; değerleri insan girer.
 - `docs/plan.md` içindeki T1–T14 testleri bu parçanın kabul ölçütüdür.
+- Git: yalnız `p3/<görev>-<kısa-ad>` branch'inde çalış ve yalnız onu pushla. `main`'e commit/push ve merge yasak (kök `AGENTS.md` §8).

@@ -15,3 +15,4 @@ Bu dosya kök `AGENTS.md` dosyasına eklenir; çelişki olursa bu dosya geçerli
 - Kayıtlı demo ve mock AI sonuçları her zaman rozetle etiketlenir ("Kayıtlı demo", "Deneme verisi").
 - Fotoğraf yüklemeden önce canvas ile en uzun kenar 1600 px JPEG'e küçült (EXIF silinir) ve kişisel veri uyarısı göster.
 - Yeni UI kütüphanesi ekleme; sade CSS (modüller) yeterli.
+- Git: yalnız `p1/<görev>-<kısa-ad>` branch'inde çalış ve yalnız onu pushla. `main`'e commit/push ve merge yasak (kök `AGENTS.md` §8).
