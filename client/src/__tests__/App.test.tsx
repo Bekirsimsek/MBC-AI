@@ -1,5 +1,10 @@
 import { renderToString } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('../map/MapView', () => ({
+  MapView: () => <div>Harita</div>,
+}));
+
 import { App } from '../App';
 
 describe('App skeleton', () => {
