@@ -28,7 +28,7 @@ describe('C6 photo AI', () => {
     expect(result).toMatchObject({ status: 'ok', model: 'mock', area_type: { value: 'unknown' } });
   });
   it('returns a configuration failure with no key', async () => {
-    expect(await createPhotoAnalyzer({ AI_PROVIDER: 'gemini' }).analyze(image, [])).toMatchObject({ status: 'failed', error: { code: 'AI_NOT_CONFIGURED' } });
+    expect(await createPhotoAnalyzer({ AI_PROVIDER: 'gemini' }).analyze(image, [])).toMatchObject({ status: 'failed', error: { code: 'AI_NOT_CONFIGURED', message_tr: expect.stringContaining('GEMINI_API_KEY') } });
   });
   it('validates size, declared MIME and image signature', () => {
     expect(validateImage(png, 'image/png')).toEqual(image);

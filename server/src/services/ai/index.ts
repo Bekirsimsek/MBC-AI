@@ -16,7 +16,7 @@ function failed(model: string, code: string, message_tr: string): PhotoAnalysis 
   return { status: 'failed', model, error: { code, message_tr } };
 }
 export function unavailableAnalyzer(name: Provider = 'gemini', model = 'unconfigured'): PhotoAnalyzer {
-  return { name, async analyze() { return failed(model, 'AI_NOT_CONFIGURED', 'Görsel analiz servisi yapılandırılmadı.'); } };
+  return { name, async analyze() { return failed(model, 'AI_NOT_CONFIGURED', 'Fotoğraf analizi için yapay zekâ anahtarı tanımlı değil. Sunucudaki server/.env dosyasına AI_PROVIDER=gemini ve GEMINI_API_KEY=<anahtarınız> yazıp sunucuyu yeniden başlatın (ücretsiz anahtar: aistudio.google.com/apikey).'); } };
 }
 export function validatedAnalyzer(name: Provider, model: string, generate: Generate, timeoutMs = 45_000): PhotoAnalyzer {
   return { name, async analyze(image, catalogIds) {

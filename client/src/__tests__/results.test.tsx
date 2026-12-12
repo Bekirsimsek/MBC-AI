@@ -45,7 +45,7 @@ describe('C9 sonuç ekranı', () => {
 
   it('shows scenario metrics in plain words, including the walking share, with no score or engine checks', () => {
     const html = render(lot());
-    expect(html).toContain('Yürüme alanı');
+    expect(html).toContain('Yürüme yoluna eklenen alan');
     expect(html).toContain('Düzenlenen toplam alan');
     expect(html).toContain('ölçülerinize sığıyor');
     expect(html).not.toContain('Skor');
@@ -81,9 +81,11 @@ describe('C9 sonuç ekranı', () => {
       { ...records[1]!, fit: 'conditional', reasons: ['İklim verisi yok.'], count: null },
     ];
     const html = render(analysis);
-    expect(html).toContain('Bitki grubu önerileri');
+    expect(html).toContain('Önerilen bitkiler');
     expect(html).toContain(records[1]!.name_tr);
-    expect(html).toContain('Hariç tutulan bitki grupları (1)');
+    expect(html).toContain('Bu yere uymayan bitkiler (1)');
+    expect(html).toContain('Şerit dar.');
+    expect(html).not.toContain('Kontrol edin');
     expect(html).not.toContain('Adet: bilinmiyor');
     expect(html).not.toContain('Örnek türler');
   });

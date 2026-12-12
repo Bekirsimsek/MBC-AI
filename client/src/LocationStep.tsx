@@ -13,6 +13,7 @@ export function LocationStep({ selectedPosition, onPositionSelect }: LocationSte
   const [results, setResults] = useState<GeocodeResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState<string | null>(null);
 
   async function handleSearch() {
     const trimmedQuery = query.trim();
@@ -23,8 +24,11 @@ export function LocationStep({ selectedPosition, onPositionSelect }: LocationSte
     }
     setLoading(true);
     setError(null);
+    setNotFound(null);
     try {
-      setResults(await geocode(trimmedQuery));
+      const found = await geocode(trimmedQuery);
+      setResults(found);
+      if (found.length === 0) setNotFound(trimmedQuery);
     } catch (searchError) {
       setResults([]);
       setError(searchError instanceof Error ? searchError.message : 'Konum aranamadı.');
@@ -36,7 +40,7 @@ export function LocationStep({ selectedPosition, onPositionSelect }: LocationSte
   function selectResult(result: GeocodeResult) {
     onPositionSelect({ lat: result.lat, lng: result.lon });
     setQuery(result.label ?? `${result.lat}, ${result.lon}`);
-    setResults([]);
+    setResults([]); setNotFound(null);
   }
 
   return (
@@ -61,6 +65,7 @@ export function LocationStep({ selectedPosition, onPositionSelect }: LocationSte
         </div>
       </div>
       {error && <p role="alert">{error}</p>}
+      {notFound && <p role="status" className="search-empty">"{notFound}" için tam eşleşen bir adres bulunamadı. Yakındaki başka sokakları yanlışlıkla göstermemek için sonuç listelemedik. Mahalle ve ilçeyi yazıp arayın (ör. "Yeşilevler, Yenimahalle, Ankara"), sonra haritada sokağın üzerine tıklayın.</p>}
       {results.length > 0 && (
         <ul aria-label="Konum arama sonuçları">
           {results.map((result) => (

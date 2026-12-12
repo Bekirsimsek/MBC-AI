@@ -61,7 +61,7 @@ describe('C5 HTTP acceptance coverage', () => {
     const response = await request('/api/health');
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
-      ok: true, contract_version: CONTRACT_VERSION, ai_configured: true, satellite_configured: true,
+      ok: true, contract_version: CONTRACT_VERSION, ai_configured: true, ai_mode: 'live', satellite_configured: true,
     });
   });
   it('returns the labelled demo snapshot via HTTP', async () => {

@@ -21,6 +21,16 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara · Ek · Uçtan uca test düzeltmeleri
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** #6 / claude/project-thread-80djbf
+- **Ne yapıldı:** Adres bulunamayınca dürüst ve yönlendirici mesaj. Kaldırımda yeşile yer kalmayınca (yürüme alanı + güvenlik payı kaldırımdan geniş) çizim ve sonuç ekranında sade açıklama ve yapılabilecekler; isteğe bağlı "yeşile ayırmak istediğiniz şerit genişliği" alanı. Fotoğraf adımı sunucuda AI anahtarı yoksa baştan uyarıp açma adımlarını gösteriyor, düğme kapalı; deneme modunda etiket. Sokak sonucunda bitki listesi ana ekranda ve sade (güneş/su/bakım çipleri, "Kontrol edin" rozeti yok). Karşılaştırma tablosunda ağaç adedi, plain ölçüm notları, sade başarısızlık nedenleri.
+- **Değişen dosyalar:** client/src/LocationStep.tsx, DrawStep.tsx, PhotoStep.tsx, ResultsStep.tsx, corridorExplain.ts (yeni), api.ts, results/PlantList.tsx, ScenarioCompare.tsx, MeasurementTable.tsx, LandUsePlan.tsx, explain.ts, plain.ts, styles.css
+- **Testler:** corridorExplain.test.ts (yeni, 2); results testleri güncellendi; client 69/69
+- **Elle doğrulama:** Playwright: adres bulunamadı mesajı; 0,2–0,6 m kaldırım; 3,2 m kaldırım; anahtarsız fotoğraf adımı; boş arazi uygunluk paneli. Sayfa hatası yok.
+- **Sözleşme etkisi:** yok
+- **Açık işler / riskler:** Gerçek Nominatim ve Gemini çağrıları bu ortamda denenemedi (ağ kapalı).
+
 ### 12 Ara · Ek · Uygunluk kapısı ve sade seçenek karşılaştırması
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** #5 / claude/project-thread-80djbf

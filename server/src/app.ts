@@ -35,7 +35,9 @@ export function createApp(options: AppOptions = {}) {
       (env.AI_PROVIDER === 'groq' && Boolean(env.GROQ_API_KEY?.trim()));
     // Only report readiness; never expose private API keys in this response.
     const satellite_configured = Boolean(env.SATELLITE_TILE_URL?.trim() && env.SATELLITE_ATTRIBUTION?.trim());
-    res.json({ ok: true, contract_version: CONTRACT_VERSION, ai_configured, satellite_configured });
+    // live: real model with a key; mock: labelled test data; off: photo analysis cannot run.
+    const ai_mode = ai_configured ? 'live' : env.AI_PROVIDER === 'mock' ? 'mock' : 'off';
+    res.json({ ok: true, contract_version: CONTRACT_VERSION, ai_configured, ai_mode, satellite_configured });
   });
   app.use('/api/analyses', createAnalysesRouter(createAnalysisStore(), deps, options.demoDirectory));
   app.use('/api/catalog', createCatalogRouter(deps.catalog));

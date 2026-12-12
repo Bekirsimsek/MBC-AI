@@ -1,5 +1,6 @@
 export type HealthResponse = {
   ok: boolean;
+  ai_mode?: 'live' | 'mock' | 'off';
   satellite_configured?: boolean;
   satellite_tile_url?: string;
   satellite_attribution?: string;

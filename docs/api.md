@@ -8,7 +8,7 @@ Bu dosya, endpoint uygulandıkça P2 tarafından örnek istek/yanıtlarla doldur
 
 | Metot | Yol | Gövde / yanıt | Not |
 | --- | --- | --- | --- |
-| GET | `/api/health` | `{ ok, ai_configured, satellite_configured }` | Arayüz uydu düğmesini buna göre gösterir |
+| GET | `/api/health` | `{ ok, ai_configured, ai_mode, satellite_configured }` | `ai_mode`: `live` (anahtarlı model), `mock` (etiketli deneme), `off` (fotoğraf analizi çalışmaz). Arayüz uydu düğmesini ve fotoğraf adımı uyarısını buna göre gösterir |
 | GET | `/api/geocode?q=` | `[{ label, lat, lon }]` | Nominatim vekili, 1 istek/sn, önbellek |
 | GET | `/api/geocode/reverse?lat=&lon=` | `{ label }` (ör. "Moda, Kadıköy, İstanbul") | Seçilen nokta için bir kez; ~100 m yuvarlanmış önbellek, 1 istek/sn; yoksa 503 `REVERSE_GEOCODE_UNAVAILABLE` |
 | POST | `/api/analyses` | `{ location, mode, goal }` → `Analysis` | Kimlik üretir |

@@ -1,3 +1,5 @@
+import { plainReasons } from './plain';
+import { stripZeroExplanation } from '../corridorExplain';
 import { GOAL_TR, landUsePlants, type Analysis, type Measurement, type Scenario } from '@urban2053/shared';
 import { displayValue, interventionLabel } from './format';
 import { HOW_FOUND_TR } from '../measurementFormat';
@@ -64,7 +66,10 @@ export function explainResult(analysis: Analysis): string[] {
       chosen.length > 0 ? `Dikilebilecek gölge ve süs ağaçları ve ihtiyaçları aşağıda. ${check}`.trim() : 'Bu koşullarda katalogdaki gölge ve süs ağaçlarının hiçbiri uygun çıkmadı.',
     ];
   }
-  if (!scenario) return ['Bu alanda kısıtları sağlayan bir senaryo çıkmadı. Nedenler aşağıdaki ayrıntılarda yazıyor.'];
+  if (!scenario) {
+    const reasons = plainReasons(analysis.scenarios.flatMap((s) => s.invalid_reasons)).slice(0, 2);
+    return ['Üç seçenekten hiçbiri bu ölçülere sığmadı.', ...(reasons.length > 0 && !stripZeroExplanation(analysis.measurements, analysis.params) ? [`Başlıca neden: ${reasons.join(' ')}`] : [])];
+  }
   const what = [...new Set(scenario.allocations.filter((a) => (a.area_m2 ?? 0) > 0 || (a.count ?? 0) > 0 || a.area_m2 === null).map((a) => interventionLabel(a.intervention_id).toLocaleLowerCase('tr-TR')))];
   const trees = scenario.allocations.find((a) => a.intervention_id === 'tree_planting')?.count;
   const lines = [`${scenario.id === analysis.scenarios[0]?.id ? 'Seçtiğiniz' : 'Uygulanabilen'} seçenek: ${GOAL_TR[scenario.goal]}. Bu seçenekte ${what.length > 0 ? what.join(', ') : 'müdahale'} yer alıyor.`];
