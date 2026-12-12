@@ -74,7 +74,7 @@ describe('draw step helpers', () => {
   });
 
   it('shows Turkish labels, Turkish number format and "bilinmiyor" for null', () => {
-    expect(MEASUREMENT_LABEL_TR.candidate_strip_width).toBe('Aday şerit genişliği');
+    expect(MEASUREMENT_LABEL_TR.candidate_strip_width).toBe('Yeşile ayrılabilecek şerit genişliği');
     const base = { method: 'map' as const, source: 'test', uncertainty: null, conflict_with: [] };
     expect(formatMeasurement({ ...base, key: 'site_area', value: 20263.184, unit: 'm2' })).toBe('20.263,18 m²');
     expect(formatMeasurement({ ...base, key: 'candidate_strip_width', value: null, unit: 'm' })).toBe('bilinmiyor');

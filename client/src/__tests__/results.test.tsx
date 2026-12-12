@@ -22,14 +22,14 @@ describe('C9 sonuç ekranı', () => {
 
   it('renders the lot fixture with a side-by-side table and before/after allocation bars', () => {
     const html = render(lot());
-    expect(html).toContain('Senaryo karşılaştırması');
-    expect(html).toContain('Senaryoların yan yana alan karşılaştırması');
+    expect(html).toContain('Seçeneklerin karşılaştırması');
+    expect(html).toContain('Seçeneklerin yan yana alan karşılaştırması');
     expect(html).toContain('Alan dağılımı');
     expect(html).toContain('Dağılım şemasıdır, yerleşim değildir');
     expect(html).toContain('Önce');
     expect(html).toContain('Sonra · Dengeli');
     expect(html).toContain('Sonra · Ekolojik');
-    expect(html).toContain('Geçerli');
+    expect(html).toContain('Uygulanabilir');
   });
 
   it('shows Turkish labels, never raw method, unit or intervention ids', () => {
@@ -43,11 +43,15 @@ describe('C9 sonuç ekranı', () => {
     expect(html).not.toContain('planting:');
   });
 
-  it('shows scenario metrics, including the pedestrian share', () => {
+  it('shows scenario metrics in plain words, including the walking share, with no score or engine checks', () => {
     const html = render(lot());
-    expect(html).toContain('Yaya alanı');
-    expect(html).toContain('Kullanılan aday alan');
-    expect(html).toContain('Skor (0–1)');
+    expect(html).toContain('Yürüme alanı');
+    expect(html).toContain('Düzenlenen toplam alan');
+    expect(html).toContain('ölçülerinize sığıyor');
+    expect(html).not.toContain('Skor');
+    expect(html).not.toContain('Geçti');
+    expect(html).not.toContain('Formül');
+    expect(html).not.toContain('counts_as');
   });
 
   it('draws the corridor strip inside the sidewalk, not next to it', () => {
@@ -94,10 +98,12 @@ describe('C9 sonuç ekranı', () => {
 
   it('shows invalid scenarios with their reason as text, not only colour', () => {
     const analysis = lot();
-    analysis.scenarios[1] = { ...analysis.scenarios[1]!, valid: false, invalid_reasons: ['Aday alan yok.'] };
+    analysis.scenarios[1] = { ...analysis.scenarios[1]!, valid: false, invalid_reasons: ['Aday alan yok.', 'Yaya geçişi ve tampon korunur: 1,2 ≥ 1,8 değil.'] };
     const html = render(analysis);
-    expect(html).toContain('Geçersiz');
-    expect(html).toContain('Neden: Aday alan yok.');
+    expect(html).toContain('Uygulanamıyor');
+    expect(html).toContain('Kullanılabilir alan yok.');
+    expect(html).toContain('Yayaların rahat yürüyeceği genişlik kalmıyor.');
+    expect(html).not.toContain('≥');
     expect(html).toContain('Sonra · Ekolojik (geçersiz)');
   });
 });
@@ -131,9 +137,13 @@ describe('sade alan sonucu (ağaç / tarım)', () => {
     const html = render(lotWith('trees', 'non_fruit', ['Ağaçlandırma: belediye/mülk sahibi onayı doğrulanmalı.']));
     expect(html).toContain('Ağaçlandırma · Meyvesiz ağaç');
     expect(html).toContain('520 m² kadarı ağaçlandırmaya ayrılabilir');
-    expect(html).toContain('Denenebilecek ağaçlar');
+    expect(html).toContain('Dikilebilecek ağaçlar');
+    expect(html).toContain('Güneş veya yarı gölge');
+    expect(html.split('<details')[0]).not.toContain('Kontrol edin');
+    expect(html.split('<details')[0]).not.toContain('Turf');
     expect(html).toContain(records[0]!.name_tr);
-    expect(html).toContain('Başlamadan önce kontrol edin');
+    expect(html).toContain('Başlamadan önce');
+    expect(html).toContain('Yer altı hatları');
     expect(html).not.toContain('Alan dağılımı');
     expect(html).not.toContain(records.find((r) => r.type !== 'tree')!.name_tr);
   });
@@ -142,7 +152,7 @@ describe('sade alan sonucu (ağaç / tarım)', () => {
     const html = render(lotWith('trees', 'fruit'));
     expect(html).toContain('meyveli ağaç dikimine ayrılabilir');
     expect(html).toContain('uygun meyve ağacı kaydı yok');
-    expect(html).not.toContain('Denenebilecek meyve ağaçları');
+    expect(html).not.toContain('Dikilebilecek meyve ağaçları');
     expect(html).not.toContain(records[0]!.name_tr);
   });
 
@@ -152,14 +162,14 @@ describe('sade alan sonucu (ağaç / tarım)', () => {
     const trees = lotWith('trees', 'fruit');
     trees.plant_candidates.push({ ...fruit, fit: 'conditional', reasons: [], count: null });
     const html = render(trees);
-    expect(html).toContain('Denenebilecek meyve ağaçları');
+    expect(html).toContain('Dikilebilecek meyve ağaçları');
     expect(html).toContain(fruit.name_tr);
-    expect(html).toContain(`Not: ${fruit.allergen_note}`);
+    expect(html).toContain(fruit.allergen_note!);
     const agri = lotWith('agriculture', null);
     agri.plant_candidates.push({ ...veg, fit: 'conditional', reasons: [], count: null });
     const agriHtml = render(agri);
-    expect(agriHtml).toContain('Denenebilecek ürünler');
-    expect(agriHtml).toContain('Kontrol edin');
+    expect(agriHtml).toContain('Ekilebilecek ürünler');
+    expect(agriHtml).toContain('Toprak testi');
     expect(agriHtml).not.toContain('Koşullu');
     expect(agriHtml).toContain(veg.name_tr);
     expect(agriHtml).not.toContain(fruit.name_tr);
@@ -168,8 +178,10 @@ describe('sade alan sonucu (ağaç / tarım)', () => {
   it('explains an agriculture lot and keeps the details collapsed', () => {
     const html = render(lotWith('agriculture', null));
     expect(html).toContain('açık tarıma');
-    expect(html).toContain('Kent tarımı (bostan, sebze bahçesi)');
+    expect(html).toContain('Kent tarımı');
     expect(html).toContain('<details class="details-panel">');
+    // A lot gets one plan, so the three-option comparison is not shown.
+    expect(html).not.toContain('Seçeneklerin karşılaştırması');
     expect(html).toContain('uygun ürün kaydı yok');
   });
 
@@ -190,5 +202,41 @@ describe('sade alan sonucu (ağaç / tarım)', () => {
     const html = render(lotWith('trees', 'non_fruit'));
     expect(html).toContain('Kullanılabilir alan');
     expect(html.match(/<dt>/g)?.length ?? 0).toBeLessThanOrEqual(3 + 6); // fact row + climate card grid
+  });
+});
+
+describe('sade açıklamalar', () => {
+  it('turns climate numbers into sentences and leaves unknown ones out', async () => {
+    const { climateSentences, climateAdvice } = await import('../results/plain');
+    const analysis = lot();
+    const climate = { ...street().climate!, annual_precip_mm: 400, summer_precip_mm: null, aridity_index: 0.3, abs_min_c: -6 };
+    const lines = climateSentences(climate).join(' ');
+    expect(lines).toContain('Yılda ortalama 400 mm yağış');
+    expect(lines).not.toContain('yaz aylarında');
+    expect(climateAdvice(climate, { mode: 'polygon', params: { ...analysis.params, land_use: 'agriculture', farming: 'open_field' } }).join(' ')).toMatch(/kurak sayılır.*don tehlikesi geçtikten sonra/);
+    expect(climateSentences(null)[0]).toContain('alınamadı');
+  });
+
+  it('warns about water only when a thirsty plant has no irrigation', async () => {
+    const { plantWarning, plantFacts } = await import('../results/plain');
+    const analysis = lot();
+    const thirsty = { ...records.find((r) => r.water_need === 'high')!, fit: 'conditional' as const, reasons: [], count: null };
+    expect(plantWarning(thirsty, analysis)).toContain('sulama');
+    expect(plantWarning(thirsty, { ...analysis, params: { ...analysis.params, irrigation: 'yes' } })).toBeNull();
+    expect(plantFacts(thirsty)).toContain('Bol su ister');
+  });
+
+  it('explains the three street options with their own numbers', () => {
+    const analysis = street();
+    const base = lot().scenarios[0]!;
+    analysis.scenarios = (['balanced', 'ecological', 'social'] as const).map((goal) => ({ ...base, id: `corridor-${goal}`, goal, valid: true, invalid_reasons: [],
+      allocations: goal === 'social' ? [{ intervention_id: 'seating', area_m2: null, length_m: null, count: null }] : [{ intervention_id: 'tree_planting', area_m2: null, length_m: 20, count: 3 }] }));
+    const html = render(analysis);
+    expect(html).toContain('Yaklaşık 3 ağaç dikilebilir.');
+    expect(html).toContain('Oturma yerleri eklenir');
+    expect(html).toContain('Üç seçenek ne anlatıyor?');
+    expect(html).toContain('Ekolojik (daha çok yeşil)');
+    expect(html).toContain('Sosyal (daha çok insan)');
+    expect(html).toContain('Yürüme alanı 30 cm genişler.');
   });
 });

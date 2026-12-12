@@ -5,7 +5,7 @@ export type HealthResponse = {
   satellite_attribution?: string;
 };
 
-import type { Analysis, DesignParams, FieldMeasurement, Goal, Location, Measurement, PhotoAnalysis, SiteGeometry, UserCorrections } from '@urban2053/shared';
+import type { Analysis, DesignParams, PlantRecord, FieldMeasurement, Goal, Location, Measurement, PhotoAnalysis, SiteGeometry, UserCorrections } from '@urban2053/shared';
 
 export type GeocodeResult = Pick<Location, 'label' | 'lat' | 'lon'>;
 
@@ -63,6 +63,19 @@ export function getHealth(): Promise<HealthResponse> {
 
 export function geocode(query: string): Promise<GeocodeResult[]> {
   return getJson<GeocodeResult[]>(`/api/geocode?q=${encodeURIComponent(query)}`);
+}
+
+/** Short place name for a picked point, or null when the server cannot name it. */
+export async function reverseGeocode(lat: number, lon: number): Promise<string | null> {
+  try {
+    const result = await getJson<{ label: string }>(`/api/geocode/reverse?lat=${lat}&lon=${lon}`);
+    return typeof result.label === 'string' ? result.label : null;
+  } catch { return null; }
+}
+
+/** Sourced plant catalog, used on the lot flow to check the site before the options are asked. */
+export function getPlantCatalog(): Promise<PlantRecord[]> {
+  return getJson<PlantRecord[]>('/api/catalog/plants');
 }
 
 export function createAnalysis(input: Pick<Analysis, 'location' | 'mode' | 'goal'>): Promise<Analysis> {

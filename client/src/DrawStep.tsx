@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { DESIGN_PARAM_DEFAULTS, type FieldMeasurement, type GeometryMode, type Measurement, type SiteGeometry } from '@urban2053/shared';
 import type { LatLngLiteral } from 'leaflet';
 import { saveGeometry } from './api';
-import { formatMeasurement, MEASUREMENT_LABEL_TR } from './measurementFormat';
+import { formatMeasurement, MEASUREMENT_LABEL_TR, HOW_FOUND_TR } from './measurementFormat';
 import { DrawingMap } from './map/DrawingMap';
 import { fieldFromSaved, geometryForMode, layersFromGeometry, obstaclesFromGeometry, previewMeasurements, validObstacles, type DrawnGeometry, type ObstacleDraft } from './map/drawTools';
 
@@ -132,8 +132,8 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
 
       <div className="measurement-preview" aria-live="polite">
         <h3>Haritadan hesaplanan ölçüler</h3>
-        {measurements.length === 0 ? <p>{pendingError ?? 'Geçerli bir çizim tamamlandığında ölçümler burada görünür.'}</p> : measurements.map((measurement) => <p key={measurement.key}>{MEASUREMENT_LABEL_TR[measurement.key]}: {formatMeasurement(measurement)} · {measurement.source}</p>)}
-        {measurements.length > 0 && mode === 'corridor' && <p className="prototype-note">Önizleme varsayılan yaya geçişi 1,8 m ve tampon 0,2 m ile hesaplanır; Tercihler adımında değiştirirseniz sonuç yeniden hesaplanır.</p>}
+        {measurements.length === 0 ? <p>{pendingError ?? 'Geçerli bir çizim tamamlandığında ölçümler burada görünür.'}</p> : measurements.map((measurement) => <p key={measurement.key}>{MEASUREMENT_LABEL_TR[measurement.key]}: {formatMeasurement(measurement)} <span className="note">({HOW_FOUND_TR[measurement.method]})</span></p>)}
+        {measurements.length > 0 && mode === 'corridor' && <p className="prototype-note">Bu hesapta yayalara 1,8 m yürüme alanı ve 0,2 m güvenlik payı bırakıldı (örnek değer). Tercihler adımında değiştirebilirsiniz.</p>}
       </div>
       {(saved ? savedWarnings : previewWarnings).length > 0 && <div role="status" className="measurement-warnings"><h3>Ölçüm uyarıları</h3><ul>{(saved ? savedWarnings : previewWarnings).map((warning) => <li key={warning}>{warning}</li>)}</ul></div>}
       {error && <p role="alert">{error}</p>}
