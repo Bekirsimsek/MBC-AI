@@ -35,7 +35,7 @@ export function LocationStep({ selectedPosition, onPositionSelect }: LocationSte
 
   function selectResult(result: GeocodeResult) {
     onPositionSelect({ lat: result.lat, lng: result.lon });
-    setQuery(result.label);
+    setQuery(result.label ?? `${result.lat}, ${result.lon}`);
     setResults([]);
   }
 
@@ -65,7 +65,7 @@ export function LocationStep({ selectedPosition, onPositionSelect }: LocationSte
         <ul aria-label="Konum arama sonuçları">
           {results.map((result) => (
             <li key={`${result.lat}:${result.lon}:${result.label}`}>
-              <button type="button" onClick={() => selectResult(result)}>{result.label}</button>
+              <button type="button" onClick={() => selectResult(result)}>{result.label ?? 'İsimsiz konum'}</button>
             </li>
           ))}
         </ul>

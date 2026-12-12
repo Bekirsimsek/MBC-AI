@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { geocode, getHealth } from '../api';
+import { geocode, getHealth, getSatelliteLayerConfig } from '../api';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -33,5 +33,16 @@ describe('client API', () => {
     ));
 
     await expect(geocode('yok')).rejects.toThrow('Konum bulunamadı.');
+  });
+
+  it('shows a Turkish message when the server is unreachable', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+
+    await expect(getHealth()).rejects.toThrow('Sunucuya ulaşılamadı.');
+  });
+
+  it('does not expose the satellite layer without a URL', () => {
+    expect(getSatelliteLayerConfig({ ok: true, satellite_configured: false })).toBeNull();
+    expect(getSatelliteLayerConfig({ ok: true, satellite_configured: true })).toBeNull();
   });
 });

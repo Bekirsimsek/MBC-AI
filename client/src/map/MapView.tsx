@@ -1,11 +1,20 @@
 import { useEffect, useState } from 'react';
 import { LayersControl, MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
-import type { LatLngLiteral } from 'leaflet';
-import { getHealth } from '../api';
+import L, { type LatLngLiteral } from 'leaflet';
+import { getHealth, getSatelliteLayerConfig } from '../api';
 import 'leaflet/dist/leaflet.css';
+import markerIcon from 'leaflet/dist/images/marker-icon.png';
+import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
+import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 
 const OSM_ATTRIBUTION = '© OpenStreetMap contributors';
 const DEFAULT_CENTER: LatLngLiteral = { lat: 41.0082, lng: 28.9784 };
+
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: markerIcon2x,
+  iconUrl: markerIcon,
+  shadowUrl: markerShadow,
+});
 
 type MapViewProps = {
   selectedPosition: LatLngLiteral | null;
@@ -28,15 +37,13 @@ function CenterOnPosition({ position }: { position: LatLngLiteral | null }) {
 }
 
 export function MapView({ selectedPosition, onPositionSelect }: MapViewProps) {
-  const [satellite, setSatellite] = useState<{ tileUrl: string; attribution: string } | null>(null);
+  const [satellite, setSatellite] = useState<ReturnType<typeof getSatelliteLayerConfig>>(null);
 
   useEffect(() => {
     let active = true;
     getHealth()
       .then((health) => {
-        if (active && health.satellite_configured === true && health.satellite_tile_url) {
-          setSatellite({ tileUrl: health.satellite_tile_url, attribution: health.satellite_attribution ?? '' });
-        }
+        if (active) setSatellite(getSatelliteLayerConfig(health));
       })
       .catch(() => {
         // The normal OSM layer remains usable when health is unavailable.
@@ -68,7 +75,6 @@ export function MapView({ selectedPosition, onPositionSelect }: MapViewProps) {
         )}
       </MapContainer>
       <p className="map-note">Sınır kadastro parseli değildir.</p>
-      <p className="map-attribution">© OpenStreetMap contributors</p>
     </div>
   );
 }

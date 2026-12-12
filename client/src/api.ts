@@ -5,11 +5,30 @@ export type HealthResponse = {
   satellite_attribution?: string;
 };
 
-export type GeocodeResult = { label: string; lat: number; lon: number };
+import type { Location } from '@urban2053/shared';
+
+export type GeocodeResult = Pick<Location, 'label' | 'lat' | 'lon'>;
+
+export function getSatelliteLayerConfig(health: HealthResponse) {
+  if (health.satellite_configured !== true || !health.satellite_tile_url) return null;
+  return { tileUrl: health.satellite_tile_url, attribution: health.satellite_attribution ?? '' };
+}
 
 async function getJson<T>(url: string): Promise<T> {
-  const response = await fetch(url);
-  const body = (await response.json()) as unknown;
+  let response: Response;
+  try {
+    response = await fetch(url);
+  } catch {
+    throw new Error('Sunucuya ulaşılamadı. Lütfen sunucunun çalıştığını kontrol edip tekrar deneyin.');
+  }
+
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    throw new Error('Sunucudan geçerli bir yanıt alınamadı.');
+  }
+
   if (!response.ok) {
     const errorBody = body as { error?: { message_tr?: string } };
     const message = errorBody.error?.message_tr;
