@@ -21,6 +21,16 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 02:40 · Arayüz modernleştirme
+- **Yapan:** Bekir (+ Claude Code)
+- **PR/branch:** claude/project-thread-jiy1cm
+- **Ne yapıldı:** Başlıktaki "Prototip" etiketi ve alttaki "Harita altlığı…" satırı kaldırıldı (OSM atfı haritaların üstünde, Open-Meteo atfı sonuç sayfasında duruyor). İlk sayfada adım çubuğu gizlendi; adımlar işlem seçilip İleri'ye basılınca o işleme özel görünür. Renk paleti korunarak daha yuvarlak kartlar, yumuşak gölgeler, hap biçimli adım çubuğu ve düğmeler, yaprak simgeli logo eklendi.
+- **Değişen dosyalar:** client/src/App.tsx, client/src/styles.css, client/src/__tests__/App.test.tsx
+- **Testler:** App.test.tsx (+1); client 104/104, shared ve server değişmedi
+- **Elle doğrulama:** Playwright: ilk sayfa, boş arazi çizim adımı, arazi taraması; masaüstü ve 390 px mobil
+- **Sözleşme etkisi:** yok
+- **Açık işler / riskler:** yalnız görünüm değişti; akış mantığı aynı.
+
 ### 12 Ara 00:09 · Son kullanıcı testi 2: tarama ve sonuç iyileştirmeleri
 - **Yapan:** Bekir (+ Claude Code)
 - **PR/branch:** claude/project-thread-80djbf

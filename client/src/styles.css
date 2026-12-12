@@ -41,9 +41,7 @@ small { display: block; color: var(--ink-soft); }
 .brand-mark { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 10px; background: rgb(255 255 255 / 16%); font-size: 1.2rem; }
 .brand h1 { font-size: 1.35rem; letter-spacing: 0.06em; margin: 0; }
 .tagline { margin: 0; font-size: 0.9rem; opacity: 0.85; }
-.contract-version { font-size: 0.78rem; padding: 0.25rem 0.6rem; border-radius: 999px; background: rgb(255 255 255 / 14%); }
 .app-main { flex: 1; width: 100%; max-width: 72rem; margin: 0 auto; padding: 1.5rem; }
-.app-footer { padding: 1rem 1.5rem; text-align: center; font-size: 0.8rem; color: var(--ink-soft); border-top: 1px solid var(--line); background: var(--surface); }
 
 /* ---------- Stepper ---------- */
 .wizard-progress ol { display: flex; gap: 0.5rem; list-style: none; margin: 0 0 1rem; padding: 0; flex-wrap: wrap; }
@@ -214,7 +212,7 @@ thead th { font-size: 0.82rem; color: var(--ink-soft); text-transform: uppercase
 .story h4 { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 .story p { font-size: 0.92rem; }
 @media print {
-  .app-header, .wizard-progress, .wizard-navigation, .climate-status, .app-footer, .print-button { display: none !important; }
+  .app-header, .wizard-progress, .wizard-navigation, .climate-status, .print-button { display: none !important; }
   .step-card { box-shadow: none; border: 0; padding: 0; }
   details.details-panel { display: none; }
 }
@@ -392,3 +390,87 @@ thead th { font-size: 0.82rem; color: var(--ink-soft); text-transform: uppercase
 .page-nav a { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--green-100, #e7f3ea); color: var(--green-900, #14532d); text-decoration: none; }
 @media print { .page-nav { display: none; } }
 .location-search > * { min-width: 0; }
+
+/* ---------- Modern layer: same palette, softer surfaces, rounder shapes, calmer depth ---------- */
+:root {
+  --radius: 20px;
+  --radius-sm: 12px;
+  --shadow: 0 1px 2px rgb(16 40 24 / 4%), 0 12px 32px -12px rgb(16 40 24 / 14%);
+  --shadow-hover: 0 2px 4px rgb(16 40 24 / 6%), 0 18px 40px -16px rgb(16 40 24 / 24%);
+  --ring: 0 0 0 4px rgb(31 128 72 / 16%);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+body { background: radial-gradient(1100px 520px at 85% -120px, rgb(31 128 72 / 9%), transparent 70%), radial-gradient(900px 480px at -10% 30%, rgb(247 243 234 / 90%), transparent 70%), var(--bg); }
+h1, h2, h3, h4 { letter-spacing: -0.015em; }
+h2 { font-size: 1.5rem; font-weight: 750; }
+
+/* Header: deep green gradient with soft depth */
+.app-header { background: linear-gradient(120deg, var(--green-900), var(--green-700)); box-shadow: 0 8px 24px -16px rgb(15 61 36 / 60%); }
+.app-header-inner { padding: 0.85rem 1.5rem; }
+.brand { gap: 0.85rem; }
+.brand-mark { width: 2.5rem; height: 2.5rem; border-radius: 12px; background: linear-gradient(145deg, rgb(255 255 255 / 24%), rgb(255 255 255 / 8%)); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 22%); color: #d8f3e1; }
+.brand h1 { font-size: 1.3rem; letter-spacing: 0.08em; font-weight: 800; }
+.tagline { opacity: 0.78; font-size: 0.86rem; }
+.app-main { padding: 2rem 1.5rem 2.5rem; }
+
+/* Step cards */
+.step-card { border-color: rgb(217 226 219 / 70%); box-shadow: var(--shadow); padding: 2rem; }
+.product-intro { border-left: 0; padding: 1.1rem 1.3rem; border-radius: var(--radius-sm); background: linear-gradient(135deg, var(--green-50), var(--sand-100)); box-shadow: inset 0 0 0 1px rgb(23 107 58 / 10%); color: var(--ink); }
+
+/* Stepper: pill track with a progress feel */
+.wizard-progress ol { gap: 0.4rem; padding: 0.35rem; margin-bottom: 1.1rem; border-radius: 999px; background: rgb(255 255 255 / 72%); box-shadow: inset 0 0 0 1px var(--line); }
+.wizard-progress li { border: 0; border-radius: 999px; background: transparent; padding: 0.45rem 0.8rem; transition: background 0.2s, color 0.2s; }
+.wizard-progress li.done { background: transparent; }
+.wizard-progress li.current { background: var(--green-700); color: #fff; box-shadow: 0 6px 16px -8px rgb(23 107 58 / 80%); }
+.wizard-progress li.current .step-dot { background: rgb(255 255 255 / 22%); color: #fff; }
+.step-dot { width: 1.6rem; height: 1.6rem; background: var(--green-50); box-shadow: inset 0 0 0 1px var(--line); }
+.mode-banner { padding: 0.35rem 0.9rem; background: rgb(255 255 255 / 80%); box-shadow: inset 0 0 0 1px rgb(23 107 58 / 22%); color: var(--green-700); font-size: 0.85rem; }
+.climate-status { padding-left: 0.4rem; }
+
+/* Controls */
+input:not([type="radio"]):not([type="checkbox"]), select { border-color: #cfd9d2; border-radius: 10px; padding: 0.6rem 0.8rem; transition: border-color 0.15s, box-shadow 0.15s; }
+input:not([type="radio"]):not([type="checkbox"]):focus, select:focus { outline: none; border-color: var(--green-600); box-shadow: var(--ring); }
+button { border-radius: 10px; border-color: #cfd9d2; transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.15s; }
+button:hover:not(:disabled) { box-shadow: 0 4px 12px -6px rgb(16 40 24 / 25%); }
+button:active:not(:disabled) { transform: translateY(1px); }
+.btn { border-radius: 999px; padding: 0.75rem 1.6rem; }
+.btn-primary { background: linear-gradient(135deg, var(--green-600), var(--green-700)); border-color: transparent; box-shadow: 0 10px 22px -12px rgb(23 107 58 / 85%); }
+.btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, var(--green-700), var(--green-900)); border-color: transparent; box-shadow: 0 14px 26px -12px rgb(15 61 36 / 85%); }
+.btn-primary:disabled { box-shadow: none; }
+.btn-secondary { background: rgb(255 255 255 / 70%); }
+.wizard-navigation { margin: 1.5rem 0 0; }
+
+/* Choice cards */
+.choice-grid { gap: 1rem; }
+.choice-card { border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 1px 2px rgb(16 40 24 / 4%); transition: border-color 0.2s, background 0.2s, box-shadow 0.2s, transform 0.2s; }
+.choice-card:hover { border-color: #9fc9ad; box-shadow: var(--shadow-hover); transform: translateY(-2px); }
+.choice-card.selected { border-color: var(--green-700); background: linear-gradient(160deg, var(--green-50), #fff); box-shadow: 0 0 0 3px rgb(23 107 58 / 14%), var(--shadow); }
+.choice-card.disabled:hover { transform: none; box-shadow: none; }
+.choice-card.big { padding: 1.35rem 1.3rem 1.35rem 3rem; }
+.choice-card.big input { top: 1.55rem; left: 1.15rem; }
+
+/* Maps, panels and result cards */
+.map-wrapper, .drawing-map-wrapper { border-radius: 16px; box-shadow: 0 1px 2px rgb(16 40 24 / 5%); }
+.drawing-controls { padding: 0; background: transparent; gap: 0.45rem; }
+.drawing-controls button { border-radius: 999px; padding: 0.45rem 0.95rem; }
+.field-measurements, .measurement-preview, .measurement-warnings, .street-widths, .photo-comment { border-radius: 16px; border-color: rgb(217 226 219 / 70%); }
+.result-card, .details-panel, .scan-cell { border-color: rgb(217 226 219 / 70%); box-shadow: 0 1px 2px rgb(16 40 24 / 4%), 0 8px 24px -16px rgb(16 40 24 / 16%); }
+.summary-card { border-radius: var(--radius); border-color: rgb(23 107 58 / 14%); box-shadow: var(--shadow); }
+.fact-row div { border-radius: 14px; border-color: rgb(217 226 219 / 70%); box-shadow: 0 1px 2px rgb(16 40 24 / 4%); }
+.story, .tree-list li, .decision { border-radius: 14px; }
+.leaflet-control-zoom, .leaflet-control-layers { border-radius: 12px !important; overflow: hidden; }
+
+@media (max-width: 640px) {
+  .app-main { padding: 1rem 0.9rem 1.5rem; }
+  .app-header-inner { padding: 0.7rem 1rem; }
+  .step-card { padding: 1.1rem; border-radius: 16px; }
+  .wizard-progress ol { border-radius: 16px; }
+  .wizard-progress li { padding: 0.4rem; }
+  .choice-card:hover { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .choice-card, button { transition: none; }
+  .choice-card:hover, button:active:not(:disabled) { transform: none; }
+}
+@media print { body { background: #fff; } }

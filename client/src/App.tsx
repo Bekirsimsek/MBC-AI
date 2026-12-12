@@ -1,4 +1,4 @@
-import { CONTRACT_VERSION, type GeometryMode, type PlantRecord } from '@urban2053/shared';
+import { type GeometryMode, type PlantRecord } from '@urban2053/shared';
 import { Suspense, lazy, useEffect, useMemo, useReducer, useState } from 'react';
 import { createAnalysis, getAnalysis, getPlantCatalog, requestClimate, reverseGeocode, saveScenarios } from './api';
 import { LocationStep } from './LocationStep';
@@ -94,13 +94,13 @@ export function App() {
   return <div className="app-shell">
     <header className="app-header">
       <div className="app-header-inner">
-        <div className="brand"><span className="brand-mark" aria-hidden="true">◆</span><div><h1>URBAN2053</h1><p className="tagline">Sürdürülebilir sokak ve kent tasarımı için yapay zekâ destekli karar destek sistemi</p></div></div>
-        <span className="contract-version" title={`Sözleşme sürümü ${CONTRACT_VERSION}`}>Prototip</span>
+        <div className="brand"><span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 19c0-8 5.5-13 14-14-.5 8.5-5.5 14-14 14Z" /><path d="M5 19 13 11" /></svg></span><div><h1>URBAN2053</h1><p className="tagline">Sürdürülebilir sokak ve kent tasarımı için yapay zekâ destekli karar destek sistemi</p></div></div>
       </div>
     </header>
     <main className="app-main">
       {state.step > 0 && <p className="mode-banner">{MODE_TITLE_TR[state.mode]}{state.placeLabel ? ` · ${state.placeLabel}` : ''}</p>}
-      {!scanning && <nav aria-label="Analiz adımları" className="wizard-progress"><ol>{steps.map((step, index) => <li key={step} aria-current={state.step === step ? 'step' : undefined} className={state.step === step ? 'current' : steps.indexOf(state.step) > index ? 'done' : ''}><span className="step-dot" aria-hidden="true">{steps.indexOf(state.step) > index ? '✓' : index + 1}</span><span className="step-label">{stepLabel(step, state.mode)}</span></li>)}</ol></nav>}
+      {/* The first screen only picks the task; the task's own steps appear once it has started. */}
+      {!scanning && state.step > 0 && <nav aria-label="Analiz adımları" className="wizard-progress"><ol>{steps.map((step, index) => <li key={step} aria-current={state.step === step ? 'step' : undefined} className={state.step === step ? 'current' : steps.indexOf(state.step) > index ? 'done' : ''}><span className="step-dot" aria-hidden="true">{steps.indexOf(state.step) > index ? '✓' : index + 1}</span><span className="step-label">{stepLabel(step, state.mode)}</span></li>)}</ol></nav>}
       {state.analysis && state.step < 4 && <p className="climate-status" role="status"><span className={`climate-dot ${state.climate}`} aria-hidden="true" />{CLIMATE_STATUS_TR[state.climate]}</p>}
       <div className="step-card">
         {state.step === 0 && <section className="wizard-step">
@@ -116,6 +116,5 @@ export function App() {
       </div>
       {!scanning && <div className="wizard-navigation"><button type="button" className="btn btn-secondary" onClick={() => dispatch({ type: 'step', step: prevStep(state.step, state.mode) })} disabled={state.step === 0 || state.loading}>Geri</button>{state.step < 4 && <button type="button" className="btn btn-primary" onClick={() => void next()} disabled={state.loading || !canAdvance}>{primaryLabel}</button>}</div>}
     </main>
-    <footer className="app-footer">Harita altlığı © OpenStreetMap contributors · İklim ve yükseklik verisi Open-Meteo (ERA5, Copernicus DEM), CC BY 4.0 · Sonuçlar karar desteğidir, uygulama projesi değildir.</footer>
   </div>;
 }
