@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import {
   AnalysisSchema, DesignParamsSchema, FieldMeasurementSchema, SiteGeometrySchema,
-  UserCorrectionsSchema, PhotoAnalysisSchema, computeMeasurements, filterPlants, buildScenarios,
+  UserCorrectionsSchema, PhotoAnalysisSchema, computeMeasurements, filterPlants, buildScenarios, type Analysis,
 } from '@urban2053/shared';
 import type { AnalysisStore } from '../store.js';
 import type { createClimateService } from '../services/openMeteo.js';
@@ -27,8 +27,46 @@ export interface AnalysisDependencies {
   photo: PhotoAnalyzer;
 }
 
+type ScenarioRun =
+  | { ok: true; analysis: Analysis; plant_candidates: Analysis['plant_candidates']; scenarios: Analysis['scenarios'] }
+  | { ok: false; status: number; code: string; message_tr: string; details?: unknown };
+
+// shared/scenarios.ts adds this when climate is missing; drop it once climate has arrived.
+const NO_CLIMATE_SCENARIO_WARNING = 'İklim verisi yok; bitki ve yağmur bahçesi önerileri koşullu.';
+
 export function createAnalysesRouter(store: AnalysisStore, deps: AnalysisDependencies, directory = demoDirectory) {
   const router = Router();
+
+  /** Runs measurements → plant filter → scenarios with the shared engines on the latest stored record. */
+  async function runScenarios(id: string, goal: Analysis['goal'], params: Analysis['params']): Promise<ScenarioRun> {
+    const catalog = await deps.catalog();
+    if (!catalog.ok) return { ok: false, status: 503, code: 'CATALOG_UNAVAILABLE', message_tr: 'Kaynaklı katalog henüz hazır değil.', details: catalog.errors };
+    const latest = store.get(id)!;
+    if (!latest.geometry) return { ok: false, status: 409, code: 'GEOMETRY_REQUIRED', message_tr: 'Önce alan geometrisini kaydedin.' };
+    const measurements = deps.measure(latest.geometry, latest.mode, params, store.getFieldMeasurements(latest.id));
+    if (!measurements.ok) {
+      const pending = measurements.errors.some(e => e.code === 'NOT_IMPLEMENTED');
+      return { ok: false, status: pending ? 503 : 422, code: pending ? 'NOT_IMPLEMENTED' : 'INVALID_GEOMETRY',
+        message_tr: measurements.errors[0]?.message_tr ?? 'Ölçüm hesaplanamadı.', details: measurements.errors };
+    }
+    const values = measurements.value.measurements;
+    const plant_candidates = deps.plants(catalog.value.plants, latest.climate, {
+      mode: latest.mode, candidate_strip_width_m: values.find(m => m.key === 'candidate_strip_width')?.value ?? null,
+      irrigation: params.irrigation, light: params.light,
+    });
+    const result = deps.scenarios({ mode: latest.mode, goal, params, measurements: values,
+      excluded_intervals: latest.geometry.excluded_intervals, climate: latest.climate,
+      plant_candidates, interventions: catalog.value.interventions });
+    if (!result.ok) {
+      const pending = result.errors.some(e => e.code === 'NOT_IMPLEMENTED');
+      return { ok: false, status: pending ? 503 : 422, code: pending ? 'NOT_IMPLEMENTED' : 'SCENARIO_FAILED',
+        message_tr: result.errors[0]?.message_tr ?? 'Senaryo oluşturulamadı.', details: result.errors };
+    }
+    const base = latest.climate ? latest.warnings.filter(w => w !== NO_CLIMATE_SCENARIO_WARNING) : latest.warnings;
+    const analysis = store.save({ ...latest, goal, params, measurements: values, plant_candidates, scenarios: result.value.scenarios,
+      warnings: [...new Set([...base, ...measurements.warnings, ...result.warnings])] });
+    return { ok: true, analysis, plant_candidates, scenarios: result.value.scenarios };
+  }
   router.post('/', (req, res) => {
     const input = CreateSchema.safeParse(req.body);
     if (!input.success) { apiError(res, 400, 'INVALID_REQUEST', 'Analiz bilgilerini kontrol edin.', input.error.issues); return; }
@@ -116,7 +154,17 @@ export function createAnalysesRouter(store: AnalysisStore, deps: AnalysisDepende
     const warning = 'İklim verisi alınamadı; iklim uygunluğu doğrulanamadı.';
     const warnings = latest.warnings.filter(w => w !== warning);
     if (!climate) warnings.push(warning);
-    store.save({ ...latest, climate, warnings, plant_candidates: [], scenarios: [] });
+    const hadScenarios = latest.scenarios.length > 0;
+    store.save({ ...latest, climate, warnings });
+    if (hadScenarios) {
+      // Climate arrived after scenarios: recompute them with the new climate instead of silently deleting them.
+      const rerun = await runScenarios(latest.id, latest.goal, latest.params).catch(() => null);
+      if (!rerun?.ok) {
+        const current = store.get(latest.id)!;
+        const stale = 'İklim verisi senaryolardan sonra geldi; senaryolar yeniden hesaplanamadı, gösterilen senaryolar önceki iklim bilgisiyle üretildi.';
+        store.save({ ...current, warnings: [...new Set([...current.warnings, stale])] });
+      }
+    }
     res.json(climate);
   });
   router.post('/:id/scenarios', async (req, res) => {
@@ -126,32 +174,9 @@ export function createAnalysesRouter(store: AnalysisStore, deps: AnalysisDepende
     const input = ScenarioRequest.safeParse(req.body);
     if (!input.success) { apiError(res, 400, 'INVALID_REQUEST', 'Senaryo tercihlerini kontrol edin.', input.error.issues); return; }
     const { goal, params } = input.data;
-    const catalog = await deps.catalog();
-    if (!catalog.ok) { apiError(res, 503, 'CATALOG_UNAVAILABLE', 'Kaynaklı katalog henüz hazır değil.', catalog.errors); return; }
-    const latest = store.get(analysis.id)!;
-    if (!latest.geometry) { apiError(res, 409, 'GEOMETRY_REQUIRED', 'Önce alan geometrisini kaydedin.'); return; }
-    const measurements = deps.measure(latest.geometry, latest.mode, params, store.getFieldMeasurements(latest.id));
-    if (!measurements.ok) {
-      const pending = measurements.errors.some(e => e.code === 'NOT_IMPLEMENTED');
-      apiError(res, pending ? 503 : 422, pending ? 'NOT_IMPLEMENTED' : 'INVALID_GEOMETRY',
-        measurements.errors[0]?.message_tr ?? 'Ölçüm hesaplanamadı.', measurements.errors); return;
-    }
-    const values = measurements.value.measurements;
-    const plant_candidates = deps.plants(catalog.value.plants, latest.climate, {
-      mode: latest.mode, candidate_strip_width_m: values.find(m => m.key === 'candidate_strip_width')?.value ?? null,
-      irrigation: params.irrigation, light: params.light,
-    });
-    const result = deps.scenarios({ mode: latest.mode, goal, params, measurements: values,
-      excluded_intervals: latest.geometry.excluded_intervals, climate: latest.climate,
-      plant_candidates, interventions: catalog.value.interventions });
-    if (!result.ok) {
-      const pending = result.errors.some(e => e.code === 'NOT_IMPLEMENTED');
-      apiError(res, pending ? 503 : 422, pending ? 'NOT_IMPLEMENTED' : 'SCENARIO_FAILED',
-        result.errors[0]?.message_tr ?? 'Senaryo oluşturulamadı.', result.errors); return;
-    }
-    store.save({ ...latest, goal, params, measurements: values, plant_candidates, scenarios: result.value.scenarios,
-      warnings: [...new Set([...latest.warnings, ...measurements.warnings, ...result.warnings])] });
-    res.json({ plant_candidates, scenarios: result.value.scenarios });
+    const run = await runScenarios(analysis.id, goal, params);
+    if (!run.ok) { apiError(res, run.status, run.code, run.message_tr, run.details); return; }
+    res.json({ plant_candidates: run.plant_candidates, scenarios: run.scenarios });
   });
   // Explicit local operator action; never save a partial or invalid design as a finished demo.
   router.post('/:id/demo/:name', async (req, res) => {

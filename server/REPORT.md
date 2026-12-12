@@ -21,6 +21,14 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 17:30 · C10 ek · İklim yarışı düzeltmesi
+- **Yapan:** Claude Code (Bekir'in onayıyla, entegrasyon)
+- **PR / branch:** — / p2/fix-iklim-yarisi
+- **Ne yapıldı:** `POST /api/analyses/:id/climate` iklim yanıtı senaryolardan sonra gelince senaryoları silmiyor; kayıtlı hedef ve parametrelerle yeni iklimle yeniden hesaplıyor (senaryo hesabı `runScenarios` yardımcısına alındı, `/scenarios` aynısını kullanıyor). Yeniden hesaplama olmazsa önceki senaryolar kalır ve Türkçe uyarı eklenir. İklim geldiğinde "İklim verisi yok" senaryo uyarısı temizlenir. `docs/api.md` ve `docs/contracts.md` güncellendi (demo kayıt endpointi, `gemini-2.5-flash`).
+- **Değişen dosyalar:** `server/src/routes/analyses.ts`, `server/src/__tests__/climateRace.test.ts` (yeni), `docs/api.md`, `docs/contracts.md`, `docs/plan.md`, bu rapor.
+- **Testler:** 2 yeni test (eski kodda ikisi de kalıyor); server 45/45, repo yeşil.
+- **Sözleşme etkisi:** S3 belgesi güncellendi; yanıt biçimleri değişmedi.
+
 ### 12 Ara · C10 · Yerel doğrulama ve dış servis kontrolleri
 - **Yapan:** P2 (Windows PowerShell, tarayıcı) + ChatGPT (rapor)
 - **PR / branch:** p2/c10-demo; doğrulanan kod 43a23ce.
