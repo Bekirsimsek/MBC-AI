@@ -24,7 +24,8 @@ export type WizardAction =
   | { type: 'place'; label: string | null }
   | { type: 'streetGuess'; use: StreetUse | null; evidence: string | null; label?: string | null }
   | { type: 'streetUse'; use: StreetUse; roadWidth: number | null }
-  | { type: 'draftSite'; site: Polygon | null };
+  | { type: 'draftSite'; site: Polygon | null }
+  | { type: 'demo'; analysis: Analysis } | { type: 'reset' };
 
 export const STEP_LABELS = ['Konum', 'Çizim', 'Fotoğraf', 'Tercihler', 'Sonuç'] as const;
 
@@ -71,6 +72,14 @@ export const initialWizardState: WizardState = {
 export function wizardReducer(state: WizardState, action: WizardAction): WizardState {
   switch (action.type) {
     case 'draftSite': return { ...state, draftSite: action.site };
+    // A saved demo opens straight on the result; nothing is requested, so climate is only what the file holds.
+    case 'demo': return {
+      ...initialWizardState, step: 4, mode: action.analysis.mode, goal: action.analysis.goal,
+      params: { ...initialWizardState.params, ...action.analysis.params }, analysis: action.analysis,
+      location: { lat: action.analysis.location.lat, lng: action.analysis.location.lon },
+      climate: action.analysis.climate ? 'ready' : 'failed', placeLabel: action.analysis.location.label,
+    };
+    case 'reset': return initialWizardState;
     case 'location': return { ...state, location: action.location, placeLabel: null, streetLabel: null, error: null, draftSite: null, ...(state.streetUseSource === 'guess' ? { streetUseSource: null, streetUseEvidence: null } : {}) };
     case 'streetGuess': {
       state = { ...state, streetLabel: action.label ?? null };

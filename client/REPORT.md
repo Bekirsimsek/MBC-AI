@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 02:35 · C10 (P1 tarafı) · Kayıtlı demolar ekranı
+- **Yapan:** Bekir (+ Claude Code)
+- **PR/branch:** claude/project-thread-b2gl6u
+- **Ne yapıldı:** İlk ekrana dördüncü seçenek olarak "Kayıtlı demolar" eklendi. Listeden açılan demo `GET /api/demo/:name` ile yerel sunucudan okunur ve doğrudan sonuç ekranında açılır; iklim, ters adres, harita, AI ve uydu istekleri yapılmaz (uydu kontrol kartı ve sokak yorumu demoda gizli). Üstte ve sonuç başlığında "Kayıtlı demo" rozeti, sonuçta canlı olmadığını söyleyen not; örnek arazi için "Örnek veri (fixture), gerçek saha analizi değildir" ibaresi. "Demodan çık" düğmesi sihirbazı sıfırlar.
+- **Değişen dosyalar:** client/src/demos.ts (yeni), client/src/DemoPicker.tsx (yeni), client/src/App.tsx, client/src/ResultsStep.tsx, client/src/api.ts, client/src/wizardState.ts, client/src/styles.css, client/src/__tests__/demo.test.tsx (yeni)
+- **Testler:** demo.test.tsx (+9); client 113/113, shared 232/232, server 146/146; typecheck ve build başarılı
+- **Elle doğrulama:** Playwright, masaüstü ve 390 px mobil: ilk ekran yüklendikten sonra localhost dışındaki tüm istekler kesildi; demo açılırken yalnız `GET /api/demo/ornek-arazi` istendi, dış istek 0. Sonuç kartları ve şemalar açıldı, "Demodan çık" çalıştı.
+- **Sözleşme etkisi:** yok (mevcut S3 uçları kullanıldı)
+- **Varsayımlar / bilinmeyenler:** Sunucuda demo listesi ucu yok; demo adları `client/src/demos.ts` içinde elle tutulur ve test, her adın `server/data/demo/` altında dosyası olduğunu kontrol eder.
+- **Açık işler / riskler:** Gerçek saha demoları kaydedilince `DEMOS` listesine eklenmeli (`fixture: false`). İlk ekrandaki konum haritası ağ yokken boş karo gösterir; demo yolu haritaya hiç girmez.
+
 ### 13 Ara 02:40 · Arayüz modernleştirme
 - **Yapan:** Bekir (+ Claude Code)
 - **PR/branch:** claude/project-thread-jiy1cm
