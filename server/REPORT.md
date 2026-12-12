@@ -21,6 +21,16 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 01:46 · Ek iş · Yol genişliği için canlı Overpass doğrulaması
+- **Yapan** P2 (Codex), `p2/fix-overpass-road-width`, başlangıç `78f7529`.
+- **Teşhis** Bu çalışma ortamında `server/.env` yoktu ve süreçte `OVERPASS_URL` tanımlı değildi. Node 24.22.3 varsayılan fetch ile ortamın HTTPS proxy'sini kullanmadı. İki bağlantı HTTP yanıtı almadan ECONNREFUSED verdi (5018 ve 5077 ms). Uygulama 10160 ms'de 503 MAP_DATA_UNAVAILABLE döndürdü.
+- **Sağlayıcılar** İlk doğrudan HTTP denemelerinde aynı küçük İstanbul sorgusu private.coffee'den 200 HTML (1460 ms, OSM veritabanı soket hatası), overpass-api.de'den 502 (913 ms, kapasite dolu), ovp.dresel.systems'ten 200 JSON (1943 ms) aldı. OSM /api/0.6/map.json da 200 döndü (1649 ms). Bu son kaynaktan doğrulama çizgileri seçildi. Eski uygulamada Node proxy desteği açılınca private.coffee 200 HTML (693 ms), overpass-api.de 200 JSON (35908 ms), uygulama 200 (36944 ms) verdi. Kullanıcının kendi ağı ve yerel ayarları bu ortamdan doğrulanamadı.
+- **Değişiklikler** Türkiye çevresinde ilk sorgu [Dresel Avrupa](https://ovp.dresel.systems/) sunucusuna gider. Bölge dışında private.coffee, her iki durumda yedek olarak overpass-api.de kullanılır. Bölgesel boş yanıt küresel sunucudan kontrol edilir. Özel adreslere otomatik yedek eklenmedi. Önbellek anahtarı sağlayıcıları ve sorguyu ayırır. HTTP durumu ve süre kaydedilir, HTML hata sayfası reddedilir. Proxy desteği yalnız varsayılan yol sorgularına uygulandı. 45 sn ağ bütçesi ve saniyede en çok bir sorgu korunur.
+- **Dosyalar** `server/src/app.ts`, `server/src/services/{overpass,overpassTransport}.ts`, `server/src/__tests__/{map,overpassTransport}.test.ts`, `.env.example`, `server/{README,REPORT,TASKS}.md`. S1–S4 değişmedi.
+- **Testler** Yedi yeni ağsız test ile `npm test` 478/478 (shared 232, server 143, client 103). `npm run typecheck` ve `npm run build` başarılı. Vite 500 kB üzeri paket uyarısı verdi.
+- **Canlı doğrulama** `npm run start -w server` ile `POST /api/map/road-width` çağrıldı. Önceden 503 veren aynı çizgi 792 ms'de 200 döndü (Dresel 200, 788 ms, 76 bina, 5 yol). İstanbul Meşrutiyet Caddesi'nde [OSM way 977626581](https://www.openstreetmap.org/way/977626581) ilk altı düğümle 1911 ms'de 200 (Dresel 200, 1880 ms, 84 bina, 8 yol), tekrarı dış çağrı olmadan 4 ms'de 200 döndü. Bina izlerinden 11,48 m tahmin edildi (5/6 kesit, orta güven). Taşıt yolu ve kaldırım değerleri null kaldı.
+- **Riskler** Kamu sunucuları kesintiye uğrayabilir. Bölgesel veri güncel değişiklikleri gecikmeli yansıtabilir. Proxy gerektiren ağlarda Node 22.21+ veya 24.5+ gerekir. Bina arası tahmin saha ölçümü değildir. Yaya sokağındaki ilk çizgide shared motoru yakındaki taşıt yolunun adını seçti. P3 eşleştirmesi değiştirilmedi.
+
 ### 13 Ara · Ek iş · Yol genişliği Overpass dayanıklılığı
 - **Yapan:** P2 (+ ChatGPT)
 - **Branch:** p2/fix-overpass-road-width

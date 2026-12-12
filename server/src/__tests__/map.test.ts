@@ -99,17 +99,52 @@ describe('Overpass street map data', () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
-  it('uses the canonical public endpoint first, then the original public endpoint on timeout', async () => {
+  it('retains global providers outside the Turkey region and falls back on timeout', async () => {
+    const outside = { type: 'LineString' as const, coordinates: [[-74, 41], [-73.999, 41]] as Position[] };
     const fetcher = vi.fn<typeof fetch>()
       .mockRejectedValueOnce(new DOMException('timed out', 'TimeoutError'))
       .mockResolvedValueOnce(Response.json(overpassAnswer));
     const logs: string[] = [];
     const source = createBuildingSource('contact', DEFAULT_OVERPASS_URL, fetcher, await mkdtemp(join(tmpdir(), 'overpass-')), 45_000, { log: m => logs.push(m) });
-    expect((await source(street))?.buildings).toHaveLength(8);
+    expect((await source(outside))?.buildings).toHaveLength(8);
     expect(fetcher.mock.calls.map(c => c[0])).toEqual(['https://overpass.private.coffee/api/interpreter', DEFAULT_OVERPASS_URL]);
     expect(new URLSearchParams(String(fetcher.mock.calls[0]![1]?.body)).get('data')).toContain('[timeout:20]');
     expect(logs.some(m => m.includes('TimeoutError'))).toBe(true);
     expect(logs.some(m => m.includes('OK') && m.includes('8 buildings'))).toBe(true);
+  });
+
+  it('uses the Europe extract first for Turkey and isolates custom provider caches', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'overpass-'));
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json(overpassAnswer))
+      .mockResolvedValueOnce(Response.json({ elements: [] }));
+    const source = createBuildingSource('contact', DEFAULT_OVERPASS_URL, fetcher, dir);
+    expect((await source(street))?.buildings).toHaveLength(8);
+    expect((await source(street))?.highways).toHaveLength(1);
+    const custom = createBuildingSource('contact', 'https://custom.test/api', fetcher, dir);
+    expect(await custom(street)).toEqual({ buildings: [], highways: [] });
+    expect(fetcher.mock.calls.map(c => c[0])).toEqual(['https://ovp.dresel.systems/api/interpreter', 'https://custom.test/api']);
+  });
+
+  it('checks an empty regional extract against the global provider before caching', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json({ elements: [] }))
+      .mockResolvedValueOnce(Response.json(overpassAnswer));
+    const source = createBuildingSource('contact', DEFAULT_OVERPASS_URL, fetcher, await mkdtemp(join(tmpdir(), 'overpass-')));
+    expect((await source(street))?.buildings).toHaveLength(8);
+    expect((await source(street))?.highways).toHaveLength(1);
+    expect(fetcher.mock.calls.map(c => c[0])).toEqual(['https://ovp.dresel.systems/api/interpreter', DEFAULT_OVERPASS_URL]);
+  });
+
+  it('reports HTTP 200 HTML errors, status and elapsed time without leaking URLs or bodies', async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response('<html>private error</html>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } }))
+      .mockResolvedValueOnce(new Response('busy', { status: 502 }));
+    const logs: string[] = [];
+    const source = createBuildingSource('contact', 'https://custom.test/api?key=secret', fetcher,
+      await mkdtemp(join(tmpdir(), 'overpass-')), 45_000, { fallbackUrls: [DEFAULT_OVERPASS_URL], log: m => logs.push(m) });
+    expect(await source(street)).toBeNull();
+    expect(logs.join(' ')).toMatch(/HTTP 200 unexpected HTML \(\d+ ms\)/);
+    expect(logs.join(' ')).toMatch(/HTTP 502 request failed \(\d+ ms\)/);
+    expect(logs.join(' ')).not.toMatch(/secret|private error|custom\.test|41\.000000/);
   });
 
   it('does not retry an invalid query on another provider', async () => {

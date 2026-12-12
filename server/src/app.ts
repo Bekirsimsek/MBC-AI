@@ -8,6 +8,7 @@ import { createDemoRouter } from './routes/demo.js';
 import { createMapRouter } from './routes/map.js';
 import { createSatelliteRouter } from './routes/satellite.js';
 import { createSatelliteReader, createSatelliteService, eoxImageFetcher, type SatelliteService } from './services/satellite.js';
+import { publicOverpassPost } from './services/overpassTransport.js';
 import { createBuildingSource, DEFAULT_OVERPASS_URL, type BuildingSource } from './services/overpass.js';
 import { createClimateService } from './services/openMeteo.js';
 import { createGeocoder, type Geocoder } from './services/nominatim.js';
@@ -58,10 +59,13 @@ export function createApp(options: AppOptions = {}) {
   app.use('/api/catalog', createCatalogRouter(deps.catalog));
   app.use('/api/geocode', createGeocodeRouter(options.geocode ?? createGeocoder(env.APP_CONTACT?.trim() || DEFAULT_APP_CONTACT)));
   app.use('/api/satellite', createSatelliteRouter(options.satellite ?? createSatelliteService(eoxImageFetcher(), createSatelliteReader(env))));
-  app.use('/api/map', createMapRouter(options.buildings ?? createBuildingSource(env.APP_CONTACT?.trim() || DEFAULT_APP_CONTACT, env.OVERPASS_URL?.trim() || DEFAULT_OVERPASS_URL)));
   const contact = env.APP_CONTACT?.trim() || DEFAULT_APP_CONTACT;
+  const overpassUrl = env.OVERPASS_URL?.trim() || DEFAULT_OVERPASS_URL;
+  app.use('/api/map', createMapRouter(options.buildings ?? createBuildingSource(
+    contact, overpassUrl, overpassUrl === DEFAULT_OVERPASS_URL ? publicOverpassPost(env) : fetch,
+  )));
   app.use('/api/land-scan', createLandScanRouter({
-    map: createScanMapSource(contact, env.OVERPASS_URL?.trim() || DEFAULT_OVERPASS_URL),
+    map: createScanMapSource(contact, overpassUrl),
     elevation: createElevationSource(), climate: deps.climate, ...options.landScan,
   }));
   app.use('/api/demo', createDemoRouter(options.demoDirectory));

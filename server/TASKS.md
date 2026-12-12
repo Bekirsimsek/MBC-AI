@@ -54,4 +54,4 @@ Her görev tek bir branch ve tek bir PR'dır. Bitince kutuyu işaretle ve `REPOR
 
 Geliştirme sırasında ortaya çıkan işler buraya eklenir (`- [ ] açıklama — neden`).
 
-- [ ] Yol genişliği Overpass dayanıklılığı — `p2/fix-overpass-road-width`; kod ve ağsız testler hazır, yerel ve canlı doğrulama bekleniyor.
+- [x] Yol genişliği Overpass dayanıklılığı — `p2/fix-overpass-road-width` dalında 478/478 test, tip kontrolü ve derleme başarılı. İstanbul’da iki önbelleksiz canlı istek HTTP 200 döndü (13 Ara, REPORT.md).
