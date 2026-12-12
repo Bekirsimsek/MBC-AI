@@ -1,10 +1,22 @@
 import type { LineString, Position } from '@urban2053/shared';
 import { expandBBox, ROAD_WIDTH_SEARCH_M } from '@urban2053/shared';
+import type { OverpassPost } from './overpassTransport.js';
 import { cacheDirectory, cacheKey, readCache, writeCache } from './cache.js';
 
 export const DEFAULT_OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
 // Canonical endpoint published by the operator (https://overpass.private.coffee/).
 const ROAD_OVERPASS_MIRROR = 'https://overpass.private.coffee/api/interpreter';
+// https://ovp.dresel.systems/ serves the Geofabrik Europe extract, including Turkey.
+const EUROPE_OVERPASS_URL = 'https://ovp.dresel.systems/api/interpreter';
+
+function roadProviders(street: LineString, url: string, fallbackUrls?: readonly string[]): string[] {
+  if (fallbackUrls) return [...new Set([url, ...fallbackUrls])].slice(0, 2);
+  if (url !== DEFAULT_OVERPASS_URL) return [url];
+  // A routing hint, not a country boundary. Retain global providers elsewhere.
+  const nearTurkey = street.coordinates.every(([lon, lat]) => lon >= 25.5 && lon <= 45 && lat >= 35.7 && lat <= 42.2);
+  return [nearTurkey ? EUROPE_OVERPASS_URL : ROAD_OVERPASS_MIRROR, DEFAULT_OVERPASS_URL];
+}
+
 export interface StreetMapData { buildings: Position[][]; highways: { tags: Record<string, string>; coordinates: Position[] }[] }
 export type BuildingSource = (street: LineString) => Promise<StreetMapData | null>;
 
@@ -53,14 +65,13 @@ interface BuildingSourceOptions {
  * The default public endpoint has one public mirror; explicit custom endpoints never fall back
  * unless configured by the caller. No partial or malformed answers are cached.
  */
-export function createBuildingSource(contact: string, url = DEFAULT_OVERPASS_URL, fetcher: typeof fetch = fetch, directory = cacheDirectory, timeoutMs = 45_000, options: BuildingSourceOptions = {}): BuildingSource {
+export function createBuildingSource(contact: string, url = DEFAULT_OVERPASS_URL, fetcher: OverpassPost = fetch, directory = cacheDirectory, timeoutMs = 45_000, options: BuildingSourceOptions = {}): BuildingSource {
   const log = options.log ?? ((message: string) => console.warn(message));
-  const defaultUrls = url === DEFAULT_OVERPASS_URL ? [ROAD_OVERPASS_MIRROR, url] : [url];
-  const urls = [...new Set(options.fallbackUrls === undefined ? defaultUrls : [url, ...options.fallbackUrls])].slice(0, 2);
   let queue: Promise<unknown> = Promise.resolve();
   let lastStarted = 0;
   return async (street) => {
-    const key = 'street-map-v3-' + cacheKey(street.coordinates.map(([lon, lat]) => `${lon.toFixed(5)},${lat.toFixed(5)}`).join(';'));
+    const urls = roadProviders(street, url, options.fallbackUrls);
+    const key = 'street-map-v4-' + cacheKey(JSON.stringify([urls, buildingQuery(street)]));
     const task = queue.then(async () => {
       const cached = (await readCache(directory, key)) as StreetMapData | null;
       if (cached && Array.isArray(cached.buildings) && Array.isArray(cached.highways)) return cached;
@@ -74,8 +85,11 @@ export function createBuildingSource(contact: string, url = DEFAULT_OVERPASS_URL
         const attemptMs = Math.min(remaining, urls.length > 1 && index === 0 ? Math.max(1, Math.floor(timeoutMs / 2)) : remaining);
         const querySeconds = Math.max(1, Math.min(20, Math.floor(attemptMs / 1000) - 2));
         lastStarted = Date.now();
-        const label = `[road-width] Overpass attempt ${index + 1}/${urls.length}`;
-        const started = Date.now();
+        const provider = [EUROPE_OVERPASS_URL, ROAD_OVERPASS_MIRROR, DEFAULT_OVERPASS_URL].includes(target)
+          ? new URL(target).hostname : 'custom';
+        const label = `[road-width] Overpass ${provider} attempt ${index + 1}/${urls.length}`;
+        let status: number | undefined;
+        const report = (result: string) => log(`${label}: ${status ? 'HTTP ' + status : 'no HTTP response'} ${result} (${Date.now() - lastStarted} ms)`);
         log(`${label}: starting (${attemptMs} ms budget)`);
         try {
           const response = await fetcher(target, {
@@ -84,29 +98,41 @@ export function createBuildingSource(contact: string, url = DEFAULT_OVERPASS_URL
             body: new URLSearchParams({ data: buildingQuery(street, querySeconds) }).toString(),
             signal: AbortSignal.timeout(attemptMs),
           });
+          status = response.status;
           if (!response.ok) {
-            log(`${label}: HTTP ${response.status}`);
+            report('request failed');
             await response.body?.cancel();
             // Do not retry a malformed query or explicit authorization denial.
             if ([400, 401, 403].includes(response.status)) return null;
             continue;
           }
+          if (response.headers.get('content-type')?.toLowerCase().startsWith('text/html')) {
+            report('unexpected HTML');
+            await response.body?.cancel();
+            continue;
+          }
           const body = await response.json() as { elements?: unknown; remark?: unknown } | null;
           if (!Array.isArray(body?.elements) || (typeof body?.remark === 'string' && body.remark.trim())) {
-            log(`${label}: invalid or incomplete Overpass response`);
+            report('invalid or incomplete Overpass response');
+            continue;
+          }
+          // The regional extract may end inside our routing box. Only a global
+          // response can confirm there is no data there.
+          if (target === EUROPE_OVERPASS_URL && !body.elements.length && urls[index + 1]) {
+            report('empty regional extract');
             continue;
           }
           const data = parseStreetMapData(body);
           await writeCache(directory, key, data);
-          log(`${label}: OK (${Date.now() - started} ms; ${data.buildings.length} buildings, ${data.highways.length} highways)`);
+          report(`OK (${data.buildings.length} buildings, ${data.highways.length} highways)`);
           return data;
         } catch (error) {
           // Log only the error category and safe DNS/socket code, not URLs, request bodies or coordinates.
-          const cause = error instanceof Error ? error.cause : null;
+          const cause = error instanceof Error ? error.cause ?? error : null;
           const code = typeof cause === 'object' && cause !== null && 'code' in cause ? cause.code : null;
           const safeCode = typeof code === 'string' && /^[A-Z0-9_]{1,40}$/.test(code) ? ` (${code})` : '';
           const category = error instanceof Error && ['TimeoutError', 'AbortError', 'TypeError', 'SyntaxError'].includes(error.name) ? error.name : 'request error';
-          log(`${label}: ${category}${safeCode}`);
+          report(`${category}${safeCode}`);
         }
       }
       log('[road-width] Harita verisi alınamadı; genişlik bilinmiyor.');
