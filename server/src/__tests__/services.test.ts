@@ -91,6 +91,14 @@ describe('C5 external services (no external network)', () => {
     expect(await geocode.reverse(39.95, 32.75, 'street')).toBe('917. Cadde, Yeşilevler Mahallesi, Yenimahalle, Ankara');
     expect(new URL(String(fetcher.mock.calls[0]?.[0])).searchParams.get('zoom')).toBe('17');
   });
+  it('guesses the street use from the clicked building in the same single request', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => Response.json({ category: 'amenity', type: 'school', address: { road: '917. Cadde', suburb: 'Yeşilevler Mahallesi', town: 'Yenimahalle', province: 'Ankara' } }));
+    const geocode = createGeocoder('demo@example.invalid', fetcher, directory + '-info');
+    expect(await geocode.streetInfo(39.95, 32.75)).toEqual({ label: '917. Cadde, Yeşilevler Mahallesi, Yenimahalle, Ankara', street_use: 'public_services', street_use_evidence: 'Tıkladığınız yerde okul var.' });
+    expect(await geocode.streetInfo(39.95001, 32.75001)).toMatchObject({ street_use: 'public_services' });
+    expect(fetcher).toHaveBeenCalledOnce();
+    expect(new URL(String(fetcher.mock.calls[0]?.[0])).searchParams.get('zoom')).toBe('18');
+  });
   it('builds a place name without street details and without repeats', () => {
     expect(placeLabel({ city: 'Karabük', province: 'Karabük', road: 'X' })).toBe('Karabük');
     expect(placeLabel(undefined)).toBeNull();

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Analysis, AreaType, PhotoAnalysis } from '@urban2053/shared';
 import { getAnalysis, getHealth, updateObservations, uploadPhoto } from './api';
 import { resizeImageForUpload } from './lib/imageResize';
+import { photoCommentary } from './lib/photoCommentary';
 
 type Props = { analysis: Analysis; onAnalysisChange: (analysis: Analysis) => void };
 const areaLabels: Record<AreaType, string> = { street: 'Sokak', avenue: 'Cadde', vacant_lot: 'Boş arazi', other: 'Diğer', unknown: 'Bilinmiyor' };
@@ -81,5 +82,17 @@ function PhotoResult({ photo, onAreaTypeChange, onObstacleChange }: { photo: Ext
         Çıkar: {obstacle.description}
       </label>)}
     </fieldset>
+    <PhotoComment photo={photo} />
+  </div>;
+}
+
+function PhotoComment({ photo }: { photo: Extract<PhotoAnalysis, { status: 'ok' }> }) {
+  if (photo.model === 'mock') return <div className="photo-comment"><h4>Yapay zekânın yorumu</h4><p><span className="badge">Deneme verisi</span> Sunucu deneme modunda olduğu için fotoğraf yorumlanmadı. Gerçek yorum için sunucuda yapay zekâ anahtarı tanımlayın.</p></div>;
+  const comment = photoCommentary(photo);
+  return <div className="photo-comment" aria-labelledby="photo-comment-heading">
+    <h4 id="photo-comment-heading">{comment.title}</h4>
+    {comment.paragraphs.map((line) => <p key={line}>{line}</p>)}
+    {comment.unknowns.length > 0 && <p className="note">Fotoğraftan anlaşılamayanlar: {comment.unknowns.join(' ')}</p>}
+    <p className="note">Bu yorum yapay zekânın fotoğraftan gördükleridir; ölçü değildir. Yanlış tespit edilen engeli yukarıdan çıkarabilirsiniz.</p>
   </div>;
 }

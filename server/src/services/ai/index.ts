@@ -40,7 +40,7 @@ export function validatedAnalyzer(name: Provider, model: string, generate: Gener
       signal.aborted ? 'Görsel analiz zaman aşımına uğradı.' : 'Görsel analiz yapılamadı; harita ve iklim ile devam edebilirsiniz.');
   } };
 }
-async function postJson(fetcher: typeof fetch, url: string, headers: Record<string, string>, body: unknown, signal: AbortSignal) {
+export async function postJson(fetcher: typeof fetch, url: string, headers: Record<string, string>, body: unknown, signal: AbortSignal) {
   const response = await fetcher(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers },
     body: JSON.stringify(body), signal });
   if (!response.ok) { await response.body?.cancel(); throw new Error('Provider HTTP error'); }

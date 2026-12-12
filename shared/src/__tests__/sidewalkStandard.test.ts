@@ -65,3 +65,20 @@ describe('road width measurement', async () => {
     expect(road?.value).toBeCloseTo(10.01, 1);
   });
 });
+
+describe('street use from the map', async () => {
+  const { guessStreetUse } = await import('../index.js');
+  it('reads schools, shops, industry and homes from OSM tags', () => {
+    expect(guessStreetUse('amenity', 'school', {})).toEqual({ use: 'public_services', evidence: 'Tıkladığınız yerde okul var.' });
+    expect(guessStreetUse('shop', 'bakery', {}).use).toBe('mixed_commercial');
+    expect(guessStreetUse('amenity', 'cafe', {}).use).toBe('mixed_commercial');
+    expect(guessStreetUse('building', 'apartments', { road: 'X' }).use).toBe('residential');
+    expect(guessStreetUse('highway', 'residential', {}).use).toBe('residential');
+    expect(guessStreetUse('building', 'yes', { industrial: 'OSTİM' }).use).toBe('industrial');
+    expect(guessStreetUse('place', 'house', { retail: 'Çarşı' }).use).toBe('mixed_commercial');
+  });
+  it('returns nothing when the tags do not say, so the user is asked', () => {
+    expect(guessStreetUse('highway', 'primary', { road: 'Atatürk Bulvarı' })).toEqual({ use: null, evidence: null });
+    expect(guessStreetUse(undefined, undefined, undefined).use).toBeNull();
+  });
+});

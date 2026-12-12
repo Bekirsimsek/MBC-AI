@@ -60,11 +60,13 @@ describe('C9 sonuç ekranı', () => {
     expect(html).toContain('Önce: kaldırım 2,6 m. Sonra: bina önü payı 0,2 m, yürüme alanı 1,8 m, yeşil şerit 0,6 m.');
   });
 
-  it('writes "bilinmiyor" instead of drawing a 0 m sidewalk', () => {
+  it('writes "bilinmiyor" instead of drawing a 0 m sidewalk, and says what the sidewalk should be', () => {
     const analysis = street();
     analysis.measurements = analysis.measurements.map((item) => (item.key === 'sidewalk_width_min' ? { ...item, value: null } : item));
     const html = render(analysis);
-    expect(html).toContain('En dar kaldırım genişliği bilinmiyor; kesit çizilemedi');
+    expect(html).toContain('<dd>Bilinmiyor</dd>');
+    expect(html).toContain('Bu sokakta kaldırım en az 2,25 m olmalı');
+    expect(html).not.toContain('Kaldırım kesiti');
     expect(html).not.toContain('0 m.');
   });
 
@@ -269,5 +271,18 @@ describe('sokak sonucu: yönetmelik, erişim ve bitkilendirme', () => {
     const html = render(withSidewalk(3.5));
     expect(html).toContain('Bu sokağa uygun ağaç ve bitkiler');
     expect(html).toContain('100 × 100 cm');
+  });
+});
+
+describe('sokak sonucu: kaldırım ölçülmediyse olması gerekeni söyler', () => {
+  it('states the required sidewalk for the street use and proposes a tree design', () => {
+    const analysis = street();
+    analysis.params = { ...analysis.params, street_use: 'mixed_commercial' };
+    analysis.measurements = analysis.measurements.map((item) => (item.key === 'sidewalk_width_min' || item.key === 'sidewalk_width_max' || item.key === 'candidate_strip_width' || item.key === 'candidate_area' ? { ...item, value: null } : item));
+    const html = render(analysis);
+    expect(html).toContain('Bu sokakta kaldırım en az 3 m olmalı; ağaçlı bir kaldırım için en az 3,5 m.');
+    expect(html).toContain('Yenilenen kaldırım için önerilen ağaç ve bitkiler');
+    expect(html).toContain('henüz karşılaştırılmadı');
+    expect(html).not.toContain('Seçeneklerin karşılaştırması');
   });
 });

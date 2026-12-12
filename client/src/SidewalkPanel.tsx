@@ -1,4 +1,4 @@
-import { SIDEWALK_REGULATION_SOURCE, STREET_USE_TR, type SidewalkAssessment } from '@urban2053/shared';
+import { SIDEWALK_REGULATION_SOURCE, STREET_USE_TR, VERIFIED_STREET_USES, type SidewalkAssessment } from '@urban2053/shared';
 
 const fmt = (v: number): string => String(Math.round(v * 100) / 100).replace('.', ',');
 const MARK = { yes: '✓', no: '✗', unknown: '?' } as const;
@@ -25,14 +25,14 @@ export function SidewalkPanel({ assessment, compact = false }: { assessment: Sid
     </dl>
     <ul className="check-rows">{rows.map((row) => <li key={row.title} className={`check-${row.state}`}><span aria-hidden="true">{MARK[row.state]}</span><div><strong>{row.title}</strong><p>{row.text}</p></div></li>)}</ul>
     {assessment.road_notes.length > 0 && <div className="road-notes"><strong>Yol genişliğine göre</strong>{assessment.road_notes.map((line) => <p key={line}>{line}</p>)}</div>}
-    {!compact && <p className="source-attribution">Bölge: {STREET_USE_TR[assessment.use]}. Yönetmelikte üst sınır yoktur; daha geniş kaldırım serbesttir. Kaynak: {SIDEWALK_REGULATION_SOURCE}, md. 5, 8, 10 ve Ek-2 Tablo-1. Yönetmelik imar planı olan yerlerde yeni yapılan veya yenilenen kaldırımlar için geçerlidir.</p>}
+    {!compact && <p className="source-attribution">Bölge: {STREET_USE_TR[assessment.use]}. Yönetmelikte üst sınır yoktur; daha geniş kaldırım serbesttir. Kaynak: {SIDEWALK_REGULATION_SOURCE}, md. 5, 8 ve 10; bölgeye göre genişlikler TS 12576'ya göre düzenlenmiş tablodan. {VERIFIED_STREET_USES.includes(assessment.use) ? 'Konut bölgesi değerleri yönetmeliğin yayımlanan en az değerleriyle aynıdır.' : 'Bu bölgenin değerleri yönetmeliğin resmî ekiyle henüz karşılaştırılmadı.'} Yönetmelik imar planı olan yerlerde yeni yapılan veya yenilenen kaldırımlar için geçerlidir.</p>}
   </section>;
 }
 
 /** Sourced design and accessibility rules for the street, shown with the result. */
 export function StreetDesignGuide({ assessment }: { assessment: SidewalkAssessment }) {
   const planting = assessment.planting;
-  const design: string[] = planting === 'trees'
+  const design: string[] = planting === 'trees' || planting === null
     ? [
       'Ağaçları yol tarafındaki şeride, her biri en az 100 × 100 cm toprak yüzeyli çukurlara dikin; dipleri ızgara veya renkli çakılla örtülebilir.',
       'Ağaç dalları yürüme alanının üstünde en az 220 cm yükseklikten başlamalı.',
@@ -58,6 +58,7 @@ export function StreetDesignGuide({ assessment }: { assessment: SidewalkAssessme
   ];
   return <section className="result-card" aria-labelledby="design-heading">
     <h3 id="design-heading">{planting === 'none' ? 'Bu kaldırım için öneriler' : 'Peyzaj tasarım önerisi'}</h3>
+    {planting === null && <p>Kaldırım yönetmeliğe göre ağaçlı olarak ({String(assessment.with_trees_m).replace('.', ',')} m) yenilenirse:</p>}
     <ul className="advice-list">{design.map((line) => <li key={line}>{line}</li>)}</ul>
     <h4>Engelli erişimi için yapılması gerekenler</h4>
     <ul className="advice-list">{access.map((line) => <li key={line}>{line}</li>)}</ul>

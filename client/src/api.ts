@@ -6,7 +6,7 @@ export type HealthResponse = {
   satellite_attribution?: string;
 };
 
-import type { Analysis, DesignParams, PlantRecord, FieldMeasurement, Goal, Location, Measurement, PhotoAnalysis, SiteGeometry, UserCorrections } from '@urban2053/shared';
+import type { Advice, AdviceRequest, Analysis, DesignParams, PlantRecord, StreetUse, FieldMeasurement, Goal, Location, Measurement, PhotoAnalysis, SiteGeometry, UserCorrections } from '@urban2053/shared';
 
 export type GeocodeResult = Pick<Location, 'label' | 'lat' | 'lon'>;
 
@@ -77,6 +77,21 @@ export async function reverseGeocode(lat: number, lon: number, detail: 'place' |
 /** Sourced plant catalog, used on the lot flow to check the site before the options are asked. */
 export function getPlantCatalog(): Promise<PlantRecord[]> {
   return getJson<PlantRecord[]>('/api/catalog/plants');
+}
+
+export type StreetInfo = { label: string | null; street_use: StreetUse | null; street_use_evidence: string | null };
+
+/** Street name and a guess of the street's use for one clicked point; null when the server cannot tell. Never throws. */
+export async function streetInfo(lat: number, lon: number): Promise<StreetInfo | null> {
+  try {
+    return await getJson<StreetInfo>(`/api/geocode/reverse?lat=${lat}&lon=${lon}&detail=street`);
+  } catch { return null; }
+}
+
+/** Street commentary for the results screen; the server falls back to labelled rules, so only a network error is null. */
+export async function getAdvice(id: string, request: AdviceRequest): Promise<Advice | null> {
+  try { return await sendJson<Advice>(`/api/analyses/${encodeURIComponent(id)}/advice`, 'POST', request); }
+  catch { return null; }
 }
 
 export function createAnalysis(input: Pick<Analysis, 'location' | 'mode' | 'goal'>): Promise<Analysis> {

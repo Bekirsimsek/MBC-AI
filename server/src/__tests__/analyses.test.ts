@@ -27,7 +27,7 @@ describe('C5 analysis HTTP core', () => {
   beforeAll(async () => {
     server = createApp({ env: {}, dependencies: { measure, scenarios,
       climate: async () => null, catalog: async () => ({ ok: true, value: { plants: [], interventions: [] }, warnings: [] }),
-    }, geocode: Object.assign(async (q: string) => q === 'Karabük' ? [location] : null, { reverse: async (lat: number) => lat > 0 ? 'Merkez, Karabük' : null }) }).listen(0, '127.0.0.1');
+    }, geocode: Object.assign(async (q: string) => q === 'Karabük' ? [location] : null, { reverse: async (lat: number) => lat > 0 ? 'Merkez, Karabük' : null, streetInfo: async (lat: number) => lat > 0 ? { label: 'Kale Sokak, Merkez, Karabük', street_use: 'residential' as const, street_use_evidence: 'Tıkladığınız yer haritada apartman olarak işaretli.' } : null }) }).listen(0, '127.0.0.1');
     await new Promise<void>((resolve) => server.once('listening', () => resolve()));
     baseUrl = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
   });
@@ -111,6 +111,8 @@ describe('C5 analysis HTTP core', () => {
     expect(await (await fetch(baseUrl + '/api/geocode/reverse?lat=41.2&lon=32.6')).json()).toEqual({ label: 'Merkez, Karabük' });
     await errorCode(await fetch(baseUrl + '/api/geocode/reverse?lat=abc&lon=1'), 400, 'INVALID_POINT');
     await errorCode(await fetch(baseUrl + '/api/geocode/reverse?lat=-1&lon=1'), 503, 'REVERSE_GEOCODE_UNAVAILABLE');
+    expect(await (await fetch(baseUrl + '/api/geocode/reverse?lat=41.2&lon=32.6&detail=street')).json()).toMatchObject({ label: 'Kale Sokak, Merkez, Karabük', street_use: 'residential' });
+    await errorCode(await fetch(baseUrl + '/api/geocode/reverse?lat=-1&lon=1&detail=street'), 503, 'REVERSE_GEOCODE_UNAVAILABLE');
   });
   it('rejects obstacle corrections without a successful photo analysis', async () => {
     const a = await create();

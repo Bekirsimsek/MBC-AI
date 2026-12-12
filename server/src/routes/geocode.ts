@@ -18,8 +18,13 @@ export function createGeocodeRouter(geocode: Geocoder) {
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
       apiError(res, 400, 'INVALID_POINT', 'Geçerli bir enlem ve boylam gönderin.'); return;
     }
-    const detail = req.query.detail === 'street' ? 'street' : 'place';
-    const label = typeof geocode.reverse === 'function' ? await geocode.reverse(lat, lon, detail).catch(() => null) : null;
+    if (req.query.detail === 'street') {
+      const info = typeof geocode.streetInfo === 'function' ? await geocode.streetInfo(lat, lon).catch(() => null) : null;
+      if (!info || (!info.label && !info.street_use)) { apiError(res, 503, 'REVERSE_GEOCODE_UNAVAILABLE', 'Yer adı bulunamadı.'); return; }
+      res.json(info);
+      return;
+    }
+    const label = typeof geocode.reverse === 'function' ? await geocode.reverse(lat, lon, 'place').catch(() => null) : null;
     if (!label) { apiError(res, 503, 'REVERSE_GEOCODE_UNAVAILABLE', 'Yer adı bulunamadı.'); return; }
     res.json({ label });
   });

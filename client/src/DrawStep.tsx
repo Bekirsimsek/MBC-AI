@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { DESIGN_PARAM_DEFAULTS, assessSidewalk, regulationParams, type FieldMeasurement, type GeometryMode, type Measurement, type SiteGeometry } from '@urban2053/shared';
+import { DESIGN_PARAM_DEFAULTS, assessSidewalk, regulationParams, type FieldMeasurement, type GeometryMode, type StreetUse, type Measurement, type SiteGeometry } from '@urban2053/shared';
 import type { LatLngLiteral } from 'leaflet';
 import { saveGeometry } from './api';
 import { formatMeasurement, MEASUREMENT_LABEL_TR, HOW_FOUND_TR } from './measurementFormat';
@@ -18,13 +18,15 @@ type DrawStepProps = {
   savedGeometry?: SiteGeometry | null;
   /** Measurements saved on the server; field (tape) values among them are put back into the inputs. */
   savedMeasurements?: Measurement[];
+  /** Street flow: the street's zoning use (guessed from the map or chosen), for the regulation panel. */
+  streetUse?: StreetUse;
 };
 
 /** Empty input is NaN (unknown), never 0. */
 const parseNumberInput = (value: string): number => (value.trim() === '' ? Number.NaN : Number(value));
 const numberInputValue = (value: number): string | number => (Number.isFinite(value) ? value : '');
 
-export function DrawStep({ analysisId = null, initialMode = 'polygon', center = null, onSaved, onModeChange, lockedMode = false, savedGeometry = null, savedMeasurements = [] }: DrawStepProps) {
+export function DrawStep({ analysisId = null, initialMode = 'polygon', center = null, onSaved, onModeChange, lockedMode = false, savedGeometry = null, savedMeasurements = [], streetUse = 'residential' }: DrawStepProps) {
   const [mode, setMode] = useState<GeometryMode>(initialMode);
   const [layers, setLayers] = useState<DrawnGeometry[]>(() => layersFromGeometry(initialMode, savedGeometry));
   const [obstacles, setObstacles] = useState<ObstacleDraft[]>(() => obstaclesFromGeometry(savedGeometry));
@@ -38,12 +40,11 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
     () => geometryForMode(mode, layers, validObstacles(obstacles), hasFieldWidth),
     [mode, layers, obstacles, hasFieldWidth],
   );
-  // The street's zoning use is asked later; until then the regulation's residential row (the most common) is used.
   const params = useMemo(() => {
     const first = previewMeasurements(mode, geometryResult.geometry, DESIGN_PARAM_DEFAULTS, fieldMeasurements);
     const road = first?.ok ? first.value.measurements.find((m) => m.key === 'road_width')?.value ?? null : null;
-    return { ...DESIGN_PARAM_DEFAULTS, ...regulationParams('residential', road) };
-  }, [mode, geometryResult.geometry, fieldMeasurements]);
+    return { ...DESIGN_PARAM_DEFAULTS, street_use: streetUse, ...regulationParams(streetUse, road) };
+  }, [mode, geometryResult.geometry, fieldMeasurements, streetUse]);
   const preview = useMemo(
     () => previewMeasurements(mode, geometryResult.geometry, params, fieldMeasurements),
     [mode, geometryResult.geometry, params, fieldMeasurements],
@@ -113,7 +114,7 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
       </div>}
       {mode === 'polygon'
         ? <ol className="howto"><li>"Alanın sınırını çiz" düğmesine basın, alanın köşelerine sırayla tıklayın ve ilk noktaya tıklayarak kapatın.</li><li>Ağaç, yapı gibi dokunulmayacak bir yer varsa onu da çizin.</li><li>"Çizimi kaydet" düğmesine basın.</li></ol>
-        : <ol className="howto"><li>"Sokak boyunca çizgi çiz" ile kaldırımın başından sonuna bir çizgi çizin.</li><li>"Kaldırımı enine çiz" ile kaldırımı bina tarafından yol tarafına en az iki yerde çizin.</li><li>"Yolu enine çiz" ile yolu bir binadan karşıdaki binaya çizin (isteğe bağlı); uygulama bu genişliğe göre olması gereken kaldırımı hesaplar.</li><li>"Çizimi kaydet" düğmesine basın.</li></ol>}
+        : <ol className="howto"><li>"Sokak boyunca çizgi çiz" ile kaldırımın başından sonuna bir çizgi çizin.</li><li>"Yolu enine çiz" ile yolu bir binadan karşıdaki binaya çizin (isteğe bağlı); uygulama bu genişliğe göre olması gereken kaldırımı hesaplar.</li><li>Bugünkü kaldırımı da kontrol etmek isterseniz "Kaldırımı enine çiz" ile bina tarafından yol tarafına çizin (isteğe bağlı).</li><li>"Çizimi kaydet" düğmesine basın.</li></ol>}
       {savedGeometry && <p role="note">Kaydedilmiş çizim haritada gösteriliyor. Değiştirirseniz yeniden kaydedin.</p>}
       <DrawingMap mode={mode} layers={layers} onLayersChange={setLayers} center={center} />
 
@@ -145,7 +146,7 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
         {measurements.length === 0 ? <p>{pendingError ?? 'Geçerli bir çizim tamamlandığında ölçümler burada görünür.'}</p> : measurements.map((measurement) => <p key={measurement.key}>{MEASUREMENT_LABEL_TR[measurement.key]}: {formatMeasurement(measurement)} <span className="note">({HOW_FOUND_TR[measurement.method]})</span></p>)}
       </div>
       {sidewalk && <SidewalkPanel assessment={sidewalk} compact />}
-      {sidewalk && <p className="note">Şimdilik konut bölgesi değerleri kullanıldı; sokağın bölgesini Tercihler adımında seçebilirsiniz.</p>}
+      {sidewalk && <p className="note">Sokağın bölgesini Tercihler adımında değiştirebilirsiniz.</p>}
       {(saved ? savedWarnings : previewWarnings).length > 0 && <div role="status" className="measurement-warnings"><h3>Ölçüm uyarıları</h3><ul>{(saved ? savedWarnings : previewWarnings).map((warning) => <li key={warning}>{warning}</li>)}</ul></div>}
       {error && <p role="alert">{error}</p>}
       {saved && <p role="status">Çizim kaydedildi. Devam etmek için İleri'ye basın.</p>}

@@ -21,6 +21,18 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 20:56 · Kaldırım · Sokak türü tahmini, tablo kaynağı ve sokak yorumu
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** #8 / claude/project-thread-80djbf
+- **Ne yapıldı:** Bölge tablosunun kaynağı dürüstçe yazıldı (konut satırı yönetmeliğin yayımlanan en az değerleriyle aynı; diğer satırlar TS 12576'ya göre düzenlenmiş tablodan, `TODO(kaynak)`). `guessStreetUse` haritadaki OSM etiketinden sokak bölgesini tahmin eder, bulamazsa null döner. `advice.ts`: sokak yorumu için olgular, rakamsız AI şeması ve etiketli kural özeti.
+- **Değişen dosyalar:** shared/src/sidewalkStandard.ts, shared/src/advice.ts, shared/src/index.ts, testler, docs/api.md
+- **Testler:** advice.test.ts (5), sidewalkStandard.test.ts (+2); shared 164/164
+- **Elle doğrulama:** Playwright ile tahminli ve tahminsiz sokak akışı
+- **Sözleşme etkisi:** S1'e ek: yeni `AiAdviceSchema` (yalnız metin), mevcut şemalar değişmedi
+- **Varsayımlar / bilinmeyenler:** Resmî Gazete eki bu ortamdan indirilemedi; konut dışı satırlar resmî ekle karşılaştırılmadı.
+- **Açık işler / riskler:** Ek-2 tablosu elle kontrol edilip `VERIFIED_STREET_USES` genişletilmeli.
+
+
 ### 12 Ara · Ek · Kaldırım yönetmeliği kontrolü
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** #7 / claude/project-thread-80djbf

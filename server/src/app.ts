@@ -12,6 +12,7 @@ import { createGeocoder, type Geocoder } from './services/nominatim.js';
 export const DEFAULT_APP_CONTACT = 'https://github.com/Bekirsimsek/MBC-AI';
 import { loadCatalog } from './services/catalog.js';
 import { createPhotoAnalyzer } from './services/ai/index.js';
+import { createAdviceWriter } from './services/ai/advice.js';
 import { apiError, errorHandler } from './errors.js';
 
 export interface AppOptions {
@@ -26,7 +27,8 @@ export function createApp(options: AppOptions = {}) {
   const env = options.env ?? process.env;
   const deps: AnalysisDependencies = {
     measure: computeMeasurements, plants: filterPlants, scenarios: buildScenarios,
-    climate: createClimateService(), catalog: loadCatalog, photo: createPhotoAnalyzer(env), ...options.dependencies,
+    climate: createClimateService(), catalog: loadCatalog, photo: createPhotoAnalyzer(env),
+    advice: createAdviceWriter(env), ...options.dependencies,
   };
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));

@@ -110,6 +110,9 @@ button[aria-pressed="true"] { background: var(--green-100); border-color: var(--
 .obstacle-row { display: flex; flex-wrap: wrap; align-items: end; }
 .photo-result { display: grid; gap: 0.5rem; margin-top: 1rem; }
 .photo-result fieldset { display: grid; gap: 0.4rem; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.photo-comment { padding: 0.8rem 1rem; border-radius: var(--radius-sm); background: var(--green-50); border: 1px solid var(--line); }
+.photo-comment h4 { margin: 0 0 0.4rem; }
+.photo-comment p { margin: 0.3rem 0; }
 
 /* ---------- Badges ---------- */
 .badge { display: inline-block; padding: 0.15rem 0.55rem; border: 1px solid #c79a2a; border-radius: 999px; background: var(--amber-100); color: var(--amber-800); font-weight: 700; font-size: 0.78rem; }

@@ -21,6 +21,18 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 20:56 · Kaldırım · Genişlik sormadan olması gerekeni söyle, AI yorumları
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** #8 / claude/project-thread-80djbf
+- **Ne yapıldı:** Bugünkü kaldırımı çizmek isteğe bağlı; sokak bölgesi konumdan tahmin edilip "Konumdan tahmin edildi" ile ön seçilir, bulunamazsa sorulur. Sonuç olması gereken kaldırımı ve ağaçlı tasarımı anlatır. Fotoğraf adımında AI'nin gördüklerinin sade Türkçe yorumu, sonuçta yorum ve öneriler bölümü eklendi.
+- **Değişen dosyalar:** App, LocationStep, PreferencesStep, DrawStep, ResultsStep, PhotoStep, SidewalkPanel, wizardState, api, lib/photoCommentary.ts, results/StreetAdvice.tsx, map/*, styles.css, testler
+- **Testler:** streetComment.test.tsx (4), wizard (+2), results ve drawTools güncellendi; client 77/77
+- **Elle doğrulama:** Playwright: tahminli (ticari) ve tahminsiz sokak, deneme ve anahtarsız mod
+- **Sözleşme etkisi:** yok
+- **Varsayımlar / bilinmeyenler:** OSM karoları bu ortamda yüklenmiyor; haritasız denendi.
+- **Açık işler / riskler:** yok
+
+
 ### 12 Ara · Ek · Peyzaj akışı: yönetmelik, engelli erişimi, adres doldurma
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** #7 / claude/project-thread-80djbf

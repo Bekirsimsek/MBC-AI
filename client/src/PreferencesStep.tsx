@@ -13,6 +13,10 @@ type Props = {
   suitability?: Suitability;
   /** Street flow only: saved measurements, for the regulation check of the sidewalk. */
   measurements?: Measurement[];
+  /** Street flow: whether the zoning use was guessed from the map, chosen by the user, or is still unknown. */
+  streetUseSource?: 'guess' | 'user' | null;
+  streetUseEvidence?: string | null;
+  onStreetUseChange?: (use: StreetUse) => void;
 };
 type WidthKey = 'pedestrian_clear_m' | 'buffer_m';
 
@@ -104,14 +108,16 @@ const STREET_USE_OPTIONS: { value: StreetUse; title: string; text: string }[] = 
   { value: 'industrial', title: STREET_USE_TR.industrial, text: 'Sanayi sitesi, depo bölgesi.' },
 ];
 
-function CorridorPreferences({ goal, params, onGoalChange, onParamsChange, onValidityChange, measurements = [] }: Props) {
+function CorridorPreferences({ goal, params, onGoalChange, onParamsChange, onValidityChange, measurements = [], streetUseSource = 'user', streetUseEvidence = null, onStreetUseChange }: Props) {
   const road = measurements.find((m) => m.key === 'road_width')?.value ?? null;
   const assessment = assessSidewalk(measurements, params);
+  const known = streetUseSource !== null;
   const chooseUse = (street_use: StreetUse) => {
     const regulation = regulationParams(street_use, road);
     setDrafts({ pedestrian_clear_m: String(regulation.pedestrian_clear_m), buffer_m: String(regulation.buffer_m) });
     onValidityChange?.(true);
-    onParamsChange({ ...params, street_use, ...regulation });
+    if (onStreetUseChange) onStreetUseChange(street_use);
+    else onParamsChange({ ...params, street_use, ...regulation });
   };
   const [drafts, setDrafts] = useState<Record<WidthKey, string>>({
     pedestrian_clear_m: String(params.pedestrian_clear_m),
@@ -128,11 +134,15 @@ function CorridorPreferences({ goal, params, onGoalChange, onParamsChange, onVal
   };
   return <section aria-labelledby="preferences-heading" className="wizard-step">
     <h2 id="preferences-heading">Sokak için tercihleriniz</h2>
-    <ChoiceCards name="street-use" legend="Sokak hangi bölgede?" options={STREET_USE_OPTIONS} value={params.street_use} onChange={chooseUse} />
-    <SidewalkPanel assessment={assessment} compact />
-    {assessment.planting === 'none'
+    {streetUseSource === 'guess' && <p className="guess-note" role="status"><span className="badge">Konumdan tahmin edildi</span> {streetUseEvidence} Bu yüzden "{STREET_USE_TR[params.street_use]}" seçildi; yanlışsa aşağıdan değiştirin.</p>}
+    {streetUseSource === null && <p className="guess-note ask" role="status">Haritadaki konumdan sokağın türü anlaşılamadı. Kaldırımın olması gereken genişliği söyleyebilmemiz için lütfen seçin.</p>}
+    <ChoiceCards name="street-use" legend="Sokak hangi bölgede?" options={STREET_USE_OPTIONS} value={known ? params.street_use : null} onChange={chooseUse} />
+    {known && <SidewalkPanel assessment={assessment} compact />}
+    {!known ? null : assessment.planting === 'none'
       ? <p className="prototype-note">Bu kaldırıma bitki önerilmeyecek; sonuçta yönetmeliğe göre neyin eksik olduğu ve kaldırım için yapılabilecekler gösterilecek.</p>
-      : <ChoiceCards name="goal" legend="Önceliğiniz ne?" options={GOAL_OPTIONS} value={goal} onChange={onGoalChange} />}
+      : assessment.planting === null
+        ? <p className="prototype-note">Bugünkü kaldırım ölçülmedi; sonuçta bu sokakta olması gereken kaldırım ve ona göre peyzaj önerisi gösterilecek.</p>
+        : <ChoiceCards name="goal" legend="Önceliğiniz ne?" options={GOAL_OPTIONS} value={goal} onChange={onGoalChange} />}
     <details className="field-details"><summary>Yönetmelik genişliklerini değiştir (uzmanlar için)</summary>
     <p className="prototype-note">Değerler seçtiğiniz bölgeye göre yönetmelikten gelir. Değiştirirseniz sonuç yönetmeliğe göre değil sizin değerlerinize göre hesaplanır.</p>
     <label>Engelsiz yürüme alanı (m)<input type="number" min="0.1" step="0.1" value={drafts.pedestrian_clear_m} aria-invalid={Boolean(errors.pedestrian_clear_m)} onChange={(event) => setWidth('pedestrian_clear_m', event.target.value)} /></label>
@@ -140,7 +150,7 @@ function CorridorPreferences({ goal, params, onGoalChange, onParamsChange, onVal
     <label>Bina önü payı (m)<input type="number" min="0" step="0.1" value={drafts.buffer_m} aria-invalid={Boolean(errors.buffer_m)} onChange={(event) => setWidth('buffer_m', event.target.value)} /></label>
     {errors.buffer_m && <p role="alert">{errors.buffer_m}</p>}
     </details>
-    {assessment.planting !== 'none' && <>
+    {known && assessment.planting !== 'none' && <>
     <label htmlFor="irrigation">Yakında su (sulama) imkânı var mı?</label><select id="irrigation" value={params.irrigation} onChange={(event) => set('irrigation', event.target.value as DesignParams['irrigation'])}><option value="unknown">Bilinmiyor</option><option value="yes">Var</option><option value="no">Yok</option></select>
     <label htmlFor="light">Sokak ne kadar güneş alıyor?</label><select id="light" value={params.light} onChange={(event) => set('light', event.target.value as DesignParams['light'])}><option value="unknown">Bilinmiyor</option><option value="sun">Gün boyu güneş</option><option value="part">Yarım gün güneş</option><option value="shade">Çoğunlukla gölge</option></select>
     </>}

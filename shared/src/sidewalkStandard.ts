@@ -20,9 +20,12 @@ export interface SidewalkBands {
 }
 
 /**
- * Ek-2 Tablo-1 minimum band widths (m) by zoning use and plan road width (≤ 30 m / > 30 m).
- * TODO(kaynak): values taken from the table as reproduced in ICCAUA Proceedings (journal.iccaua.com, makale 655);
- * check against the official annex PDF (resmigazete.gov.tr/eskiler/2023/11/20231107-1-1.pdf).
+ * Minimum band widths (m) by zoning use and plan road width (≤ 30 m / > 30 m).
+ * Source: "Şehir İçi Caddelerde Kullanım Amacına Göre Asgari Kaldırım Genişlikleri (TS 12576'ya göre düzenlenmiştir)",
+ * Tablo 1 in Aladağ & Durgun Şahin, ICCAUA Proceedings 8 (2025) 749–763. The regulation sets the widths with Ek-2 Tablo-1
+ * (md. 5(2)–(3)). The residential row (0,25 + 1,5 + 0,5 = 2,25 m) matches the regulation's published minimums
+ * (net walking area ≥ 1,5 m, total ≥ 2,25 m, safety strip ≥ 0,5 m).
+ * TODO(kaynak): other rows not yet compared with the official annex (resmigazete.gov.tr/eskiler/2023/11/20231107-1-1.pdf).
  */
 export const SIDEWALK_MINIMUMS: Record<StreetUse, { narrow: SidewalkBands; wide: SidewalkBands }> = {
   residential: { narrow: b(0.25, 1.5, 0.5), wide: b(0.25, 1.5, 0.5) },
@@ -46,6 +49,9 @@ export const PLANTED_SAFETY_STRIP_MIN_M = 0.5;
 export const WHEELCHAIR_CLEAR_MIN_M = 1.5;
 /** Plan road width above which the table's wider row applies (Ek-2 Tablo-1). */
 export const WIDE_ROAD_M = 30;
+
+/** Uses whose table row is confirmed by the regulation's published minimums; the rest come from the TS 12576 table above. */
+export const VERIFIED_STREET_USES: readonly StreetUse[] = ['residential'];
 
 export const STREET_USE_TR: Record<StreetUse, string> = {
   residential: 'Konut bölgesi',
@@ -110,7 +116,7 @@ export function assessSidewalk(measurements: Measurement[], params: Pick<DesignP
   }
 
   if (narrow === null) {
-    notes.push('Kaldırım genişliği ölçülmedi; yönetmeliğe uygunluk ve bitkilendirme kontrol edilemedi. Kaldırımı enine çizin veya ölçüp yazın.');
+    notes.push(`Bu sokakta kaldırım en az ${fmt(required.total_m)} m olmalı: binaya bitişik ${fmt(required.property_m)} m giriş payı, ${fmt(required.net_walk_m)} m engelsiz yürüme alanı ve yol tarafında ${fmt(required.safety_m)} m ağaç, bitki ve donatı şeridi. Ağaçlı bir kaldırım için en az ${fmt(withTrees)} m gerekir. Bugünkü kaldırımı karşılaştırmak isterseniz çizimde enine çizebilirsiniz.`);
     return { use, road_width_m: road, sidewalk_min_m: null, required, with_trees_m: withTrees, meets_minimum: 'unknown', accessible: 'unknown', planting_strip_m: null, planting: null, notes, road_notes: roadNotes };
   }
 
@@ -137,4 +143,49 @@ export function assessSidewalk(measurements: Measurement[], params: Pick<DesignP
 export function regulationParams(use: StreetUse, roadWidth: number | null): Pick<DesignParams, 'pedestrian_clear_m' | 'buffer_m'> {
   const r = sidewalkRequirement(use, roadWidth);
   return { pedestrian_clear_m: r.net_walk_m, buffer_m: r.property_m };
+}
+
+/** What a map point tells about the street's zoning use, from OpenStreetMap tags (Nominatim reverse result). */
+export interface StreetUseGuess {
+  use: StreetUse | null;
+  /** Plain Turkish evidence, e.g. "Tıkladığınız yerin yakınında okul var." Null when nothing was found. */
+  evidence: string | null;
+}
+
+const PUBLIC_TR: Record<string, string> = {
+  school: 'okul', kindergarten: 'anaokulu', college: 'yüksekokul', university: 'üniversite', hospital: 'hastane',
+  clinic: 'sağlık merkezi', doctors: 'sağlık merkezi', townhall: 'belediye binası', courthouse: 'adliye',
+  police: 'karakol', library: 'kütüphane', community_centre: 'kültür merkezi', social_facility: 'sosyal hizmet binası',
+};
+const COMMERCIAL_AMENITY_TR: Record<string, string> = {
+  restaurant: 'restoran', cafe: 'kafe', bank: 'banka', pharmacy: 'eczane', fast_food: 'büfe', marketplace: 'pazar yeri', bar: 'bar',
+};
+const RESIDENTIAL_TR: Record<string, string> = {
+  residential: 'konut', apartments: 'apartman', house: 'ev', detached: 'müstakil ev', living_street: 'yaşam sokağı',
+};
+
+/**
+ * Deterministic guess of the street's use from one Nominatim reverse result (category, type, address keys).
+ * Never guesses "central_business": the map alone cannot tell a city centre from a busy commercial street.
+ */
+export function guessStreetUse(category: string | null | undefined, type: string | null | undefined, address: Record<string, unknown> | null | undefined): StreetUseGuess {
+  const cat = category ?? '';
+  const t = type ?? '';
+  const has = (key: string) => typeof address?.[key] === 'string' && (address[key] as string).trim() !== '';
+  if (cat === 'landuse' && t === 'industrial' || has('industrial') || (cat === 'building' && (t === 'industrial' || t === 'warehouse'))) {
+    return { use: 'industrial', evidence: 'Tıkladığınız yer haritada sanayi alanı olarak işaretli.' };
+  }
+  if (cat === 'amenity' && PUBLIC_TR[t]) return { use: 'public_services', evidence: `Tıkladığınız yerde ${PUBLIC_TR[t]} var.` };
+  if (cat === 'building' && PUBLIC_TR[t]) return { use: 'public_services', evidence: `Tıkladığınız yerde ${PUBLIC_TR[t]} binası var.` };
+  if (cat === 'shop') return { use: 'mixed_commercial', evidence: 'Tıkladığınız yerde dükkân var.' };
+  if (cat === 'amenity' && COMMERCIAL_AMENITY_TR[t]) return { use: 'mixed_commercial', evidence: `Tıkladığınız yerde ${COMMERCIAL_AMENITY_TR[t]} var.` };
+  if (cat === 'tourism' && (t === 'hotel' || t === 'hostel' || t === 'guest_house')) return { use: 'mixed_commercial', evidence: 'Tıkladığınız yerde otel var.' };
+  if (has('commercial') || has('retail') || (cat === 'landuse' && (t === 'commercial' || t === 'retail'))) {
+    return { use: 'mixed_commercial', evidence: 'Tıkladığınız yer haritada ticaret alanı olarak işaretli.' };
+  }
+  if ((cat === 'building' || cat === 'highway' || cat === 'landuse') && RESIDENTIAL_TR[t]) {
+    return { use: 'residential', evidence: `Tıkladığınız yer haritada ${RESIDENTIAL_TR[t]} olarak işaretli.` };
+  }
+  if (has('residential')) return { use: 'residential', evidence: 'Tıkladığınız yer haritada konut alanında.' };
+  return { use: null, evidence: null };
 }
