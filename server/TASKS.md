@@ -19,6 +19,8 @@ Her görev tek bir branch ve tek bir PR'dır. Bitince kutuyu işaretle ve `REPOR
 
 ### [ ] C6 · AI fotoğraf servisi
 
+- **Durum:** Kod main'e alındı (62455b8); 155/155 test, typecheck/build, T18 ve gerçek HTTP create/photo/get başarılı (gemini-2.5-flash). SDK/Multer tercihi ve ekip inceleme kaydı teyidi bekleniyor.
+
 - **Faz / hedef:** F1 · 15:30–19:30 — kontrol: G0 (duman testi), G1
 - **Bağımlılık:** C1, C5
 - **Ne / nasıl:** `PROMPTS.md` içindeki C6 promptu. Özet:
@@ -29,6 +31,8 @@ Her görev tek bir branch ve tek bir PR'dır. Bitince kutuyu işaretle ve `REPOR
 - **Bitti sayılması için:** testler yeşil, diff okundu, `REPORT.md` kaydı var, PR başka parçadan biri tarafından incelendi.
 
 ### [ ] C10 · Dayanıklılık ve demo modu
+
+- **Durum:** İlk uygulama p2/c10-demo üzerinde; yerel test ve gerçek E2E-3 bekliyor.
 
 - **Faz / hedef:** F3–F4 · 23:30–10:00 — kontrol: G2, G3
 - **Bağımlılık:** C5, C6, C7
@@ -41,7 +45,7 @@ Her görev tek bir branch ve tek bir PR'dır. Bitince kutuyu işaretle ve `REPOR
 
 ## Elle yapılacak işler
 
-- [ ] Gemini API anahtarını Google AI Studio'dan al, `server/.env` içine koy (F0, 15:30'dan önce).
+- [x] Gemini API anahtarını Google AI Studio'dan al, `server/.env` içine koy (T18 ve HTTP doğrulandı).
 - [ ] Gerekirse Groq anahtarını yedek olarak al.
 - [ ] Uydu için ArcGIS Location Platform ücretsiz hesabını dene; olmazsa uydu olmadan devam kararı (G0).
 - [ ] Demo laptopta temiz kurulum ve ağsız çalıştırma testi (F4).

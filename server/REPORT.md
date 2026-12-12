@@ -21,6 +21,16 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara · C10 · Demo ve dayanıklılık ilk uygulaması (test bekliyor)
+- **Yapan:** P2 + ChatGPT
+- **PR / branch:** p2/c10-demo, b967215 tabanlı.
+- **Ne yapıldı:** Tamamlanmış analizden etiketli, üzerine yazılmayan demo snapshot; yerel kayıtları gitignore; P3 fixture tabanlı açıkça örnek demo; seçili demo iklim önbelleği ısıtma ve çevrimdışı doğrulama; AI hata/uyarı yönetimi, cache cleanup ve zaman aşımı testleri; server README. Gemini varsayılanı gerçek testte çalışan 2.5 Flash.
+- **Testler:** 6 yeni C10 testi, gerçek shared motorları + ağ hatası mock'u; henüz çalıştırılmadı.
+- **Elle doğrulama:** C6 önceki committe gerçek HTTP create/photo/get başarılı (Gemini 2.5 Flash, street, 7 gözlem, 2 unknowns, kayıt source:ai). Katalog o testte main'de yoktu; yeni tabanda var.
+- **Sözleşme etkisi:** S1/S2 değişmedi; S3'e önerilen gövdesiz POST /api/analyses/:id/demo/:name eklendi, yanıt 201 Analysis; P1/P3 inceleme ve API belgesi güncellemesi gerekli.
+- **Varsayımlar / bilinmeyenler:** Demo için geometri, ölçüm ve en az bir geçerli senaryo şartı; iklim/AI başarısız olsa da uyarılarla kayıt mümkün. Gerçek saha koordinatı ve ölçümü uydurulmadı; örnek kayıt gerçek demo değildir. Yerel prototip, auth yok.
+- **Açık işler:** Yerel test/typecheck/build; kataloglu canlı analiz, gerçek saha demoları ve iklim önbelleği, Wi-Fi kapalı P1 E2E-3, ekip incelemesi. C10 kutusu açık.
+
 ### 12 Ara · C6 · Fotoğraf AI ilk uygulaması (yerel doğrulama bekliyor)
 - **Yapan:** P2 + ChatGPT
 - **PR / branch:** p2/c6-ai, main 5c1b060 tabanlı.

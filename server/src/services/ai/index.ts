@@ -81,7 +81,7 @@ export const mockOutput = {
 export function createPhotoAnalyzer(env: NodeJS.ProcessEnv = process.env): PhotoAnalyzer {
   switch (env.AI_PROVIDER) {
     case 'mock': return validatedAnalyzer('mock', 'mock', async () => mockOutput);
-    case 'gemini': return geminiAnalyzer(env.GEMINI_API_KEY?.trim() ?? '', env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash');
+    case 'gemini': return geminiAnalyzer(env.GEMINI_API_KEY?.trim() ?? '', env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash');
     case 'groq': return groqAnalyzer(env.GROQ_API_KEY?.trim() ?? '', env.GROQ_MODEL?.trim() || 'qwen/qwen3.8-27b');
     default: return unavailableAnalyzer();
   }

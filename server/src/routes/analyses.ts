@@ -1,13 +1,14 @@
 import { Router } from 'express';
 import {
   AnalysisSchema, DesignParamsSchema, FieldMeasurementSchema, SiteGeometrySchema,
-  UserCorrectionsSchema, computeMeasurements, filterPlants, buildScenarios,
+  UserCorrectionsSchema, PhotoAnalysisSchema, computeMeasurements, filterPlants, buildScenarios,
 } from '@urban2053/shared';
 import type { AnalysisStore } from '../store.js';
 import type { createClimateService } from '../services/openMeteo.js';
 import type { loadCatalog } from '../services/catalog.js';
 import type { PhotoAnalyzer } from '../services/ai/index.js';
 import { photoBody, readPhoto, PhotoInputError } from '../services/ai/upload.js';
+import { demoDirectory, saveDemo, validDemoName } from '../services/demo.js';
 import { apiError } from '../errors.js';
 
 const CreateSchema = AnalysisSchema.pick({ location: true, mode: true, goal: true }).strict();
@@ -26,7 +27,7 @@ export interface AnalysisDependencies {
   photo: PhotoAnalyzer;
 }
 
-export function createAnalysesRouter(store: AnalysisStore, deps: AnalysisDependencies) {
+export function createAnalysesRouter(store: AnalysisStore, deps: AnalysisDependencies, directory = demoDirectory) {
   const router = Router();
   router.post('/', (req, res) => {
     const input = CreateSchema.safeParse(req.body);
@@ -72,11 +73,20 @@ export function createAnalysesRouter(store: AnalysisStore, deps: AnalysisDepende
     // The raw bytes are never persisted or logged.
     const catalog = await deps.catalog().catch(() => null);
     const catalogIds = catalog?.ok ? catalog.value.interventions.map(item => item.id) : [];
-    const photo = await deps.photo.analyze(image, catalogIds);
+    const result = await deps.photo.analyze(image, catalogIds).catch(() => null);
+    const parsed = PhotoAnalysisSchema.safeParse(result);
+    const photo = parsed.success ? parsed.data : PhotoAnalysisSchema.parse({
+      status: 'failed', model: deps.photo.name, error: { code: 'AI_ANALYSIS_FAILED',
+        message_tr: 'Görsel analiz yapılamadı; harita ve iklim ile devam edebilirsiniz.' },
+    });
     const latest = store.get(req.params.id)!;
     const area_type = photo.status === 'ok' && photo.model !== 'mock' && !latest.area_type.confirmed
       ? { value: photo.area_type.value, source: 'ai' as const, confirmed: false } : latest.area_type;
-    const warnings = [...new Set([...latest.warnings,
+    const catalogWarning = 'Müdahale kataloğu alınamadı; görsel öneriler sınırlandı.';
+    const warnings = [...new Set([...latest.warnings.filter(w => w !== catalogWarning &&
+      !(latest.photo?.status === 'failed' && w === latest.photo.error.message_tr) &&
+      w !== 'Deneme verisi: gerçek görsel analiz yapılmadı.'),
+      ...(!catalog?.ok ? [catalogWarning] : []),
       ...(photo.status === 'failed' ? [photo.error.message_tr] : photo.model === 'mock' ? ['Deneme verisi: gerçek görsel analiz yapılmadı.'] : [])])];
     store.save({ ...latest, photo, area_type, warnings, scenarios: [] });
     res.json(photo);
@@ -142,6 +152,24 @@ export function createAnalysesRouter(store: AnalysisStore, deps: AnalysisDepende
     store.save({ ...latest, goal, params, measurements: values, plant_candidates, scenarios: result.value.scenarios,
       warnings: [...new Set([...latest.warnings, ...measurements.warnings, ...result.warnings])] });
     res.json({ plant_candidates, scenarios: result.value.scenarios });
+  });
+  // Explicit local operator action; never save a partial or invalid design as a finished demo.
+  router.post('/:id/demo/:name', async (req, res) => {
+    const analysis = store.get(req.params.id);
+    if (!analysis) { apiError(res, 404, 'ANALYSIS_NOT_FOUND', 'Analiz bulunamadı.'); return; }
+    const name = req.params.name;
+    if (!validDemoName(name)) { apiError(res, 400, 'INVALID_DEMO_NAME', 'Demo adı geçersiz.'); return; }
+    if (!analysis.geometry || !analysis.measurements.length || !analysis.scenarios.some(s => s.valid)) {
+      apiError(res, 409, 'DEMO_INCOMPLETE', 'Demo kaydetmek için geometri, ölçüm ve geçerli senaryo gereklidir.'); return;
+    }
+    try {
+      res.status(201).json(await saveDemo(name, analysis, directory));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+        apiError(res, 409, 'DEMO_EXISTS', 'Bu isimde demo zaten kayıtlı. Başka isim seçin.'); return;
+      }
+      apiError(res, 500, 'DEMO_SAVE_FAILED', 'Demo dosyası kaydedilemedi.');
+    }
   });
   return router;
 }
