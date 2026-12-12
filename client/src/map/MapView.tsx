@@ -27,7 +27,21 @@ type MapViewProps = {
 };
 
 function ClickHandler({ onPositionSelect }: Pick<MapViewProps, 'onPositionSelect'>) {
-  useMapEvents({ click: (event) => onPositionSelect({ lat: event.latlng.lat, lng: event.latlng.lng }) });
+  const map = useMapEvents({
+    click: ({ latlng }) => onPositionSelect({ lat: latlng.lat, lng: latlng.lng }),
+    contextmenu: ({ latlng, originalEvent }) => {
+      originalEvent.preventDefault();
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'Adresi göster';
+      button.onclick = () => {
+        map.closePopup();
+        onPositionSelect({ lat: latlng.lat, lng: latlng.lng });
+      };
+      L.popup({ autoPan: true }).setLatLng(latlng).setContent(button).openOn(map);
+      button.focus({ preventScroll: true });
+    },
+  });
   return null;
 }
 

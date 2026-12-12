@@ -6,6 +6,7 @@ export type ClimateStatus = 'idle' | 'loading' | 'ready' | 'failed';
 export type WizardState = {
   step: Step; location: LatLngLiteral | null; mode: GeometryMode; goal: Goal; params: DesignParams;
   analysis: Analysis | null; climate: ClimateStatus; prefsValid: boolean; loading: boolean; error: string | null;
+  fullAddress?: string | undefined;
   placeLabel: string | null | undefined; // undefined while resolving the selected point
 };
 export type WizardAction =
@@ -14,7 +15,7 @@ export type WizardAction =
   | { type: 'goal'; goal: Goal } | { type: 'params'; params: DesignParams } | { type: 'prefsValid'; valid: boolean }
   | { type: 'climate'; id: string; status: ClimateStatus; analysis?: Analysis }
   | { type: 'loading'; loading: boolean } | { type: 'error'; error: string | null }
-  | { type: 'place'; label: string | null };
+  | { type: 'place'; address?: string | undefined; label: string | null };
 
 export const STEP_LABELS = ['Konum', 'Çizim', 'Fotoğraf', 'Tercihler', 'Sonuç'] as const;
 
@@ -59,8 +60,8 @@ export const initialWizardState: WizardState = {
 
 export function wizardReducer(state: WizardState, action: WizardAction): WizardState {
   switch (action.type) {
-    case 'location': return { ...state, location: action.location, placeLabel: undefined, error: null };
-    case 'place': return { ...state, placeLabel: action.label };
+    case 'location': return { ...state, location: action.location, placeLabel: undefined, fullAddress: undefined, error: null };
+    case 'place': return { ...state, placeLabel: action.label, fullAddress: action.address };
     case 'mode': return { ...state, mode: action.mode };
     case 'analysis': {
       // A new analysis id means a fresh start: its climate lookup has not begun yet.

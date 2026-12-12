@@ -66,11 +66,12 @@ export function geocode(query: string): Promise<GeocodeResult[]> {
   return getJson<GeocodeResult[]>(`/api/geocode?q=${encodeURIComponent(query)}`);
 }
 
-/** Short place name for a picked point, or null when the server cannot name it. */
-export async function reverseGeocode(lat: number, lon: number): Promise<string | null> {
+/** Full address and short name for a picked point, or null when the server cannot name it. */
+export async function reverseGeocode(lat: number, lon: number) {
   try {
-    const result = await getJson<{ label: string }>(`/api/geocode/reverse?lat=${lat}&lon=${lon}`);
-    return typeof result.label === 'string' ? result.label : null;
+    const result = await getJson<{ label: string; address?: string }>(`/api/geocode/reverse?lat=${lat}&lon=${lon}`);
+    if (typeof result.label !== 'string') return null;
+    return { label: result.label, address: result.address?.trim() };
   } catch { return null; }
 }
 

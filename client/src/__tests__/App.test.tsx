@@ -66,3 +66,12 @@ describe('haritadan seçilen konum', () => {
     expect(html).not.toContain('41.196457');
   });
 });
+
+it('preserves the complete OpenStreetMap address in the input and selection', async () => {
+  const { LocationStep } = await import('../LocationStep');
+  const full = 'Hacımutahir Mahallesi, Ereğli, Konya, İç Anadolu Bölgesi, 42320, Türkiye';
+  const html = renderToString(<LocationStep selectedPosition={{ lat: 37.509888, lng: 34.051926 }}
+    placeLabel="Ereğli, Konya" fullAddress={full} onPositionSelect={() => {}} />);
+  expect(html).toContain(`value="${full}"`);
+  expect(html).toContain(`Seçilen konum: ${full}`);
+});

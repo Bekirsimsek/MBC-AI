@@ -20,6 +20,10 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 ```
 
 ## Kayıtlar
+### 12 Ara · C3 · Adresi göster (Codex, p1/c3-tam-adres)
+- MapView.tsx sağ tık menüsü, LocationStep.tsx tam adres ve yeniden deneme, api.ts, App.tsx ve wizardState.ts adres aktarımı.
+- App.test.tsx tam adres testi eklendi. 322 test geçti, derleme başarılı. Chromium ile sağ tık, normal seçim ve 503 sonrası yeniden deneme doğrulandı.
+- S3 yanıtında address varsa kullanılır. Eksik cadde adı tahmin edilmez.
 
 ### 12 Ara · C3 · İl / ilçe / mahalle gösterimi
 - **Yapan:** Codex (p1/c3-konum-cubugu)

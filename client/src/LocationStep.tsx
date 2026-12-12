@@ -4,15 +4,16 @@ import { geocode, type GeocodeResult } from './api';
 import { MapView } from './map/MapView';
 
 type LocationStepProps = {
+  fullAddress?: string | undefined;
   placeLabel: string | null | undefined;
   selectedPosition: LatLngLiteral | null;
   onPositionSelect: (position: LatLngLiteral) => void;
 };
 
-export function LocationStep({ placeLabel, selectedPosition, onPositionSelect }: LocationStepProps) {
+export function LocationStep({ fullAddress, placeLabel, selectedPosition, onPositionSelect }: LocationStepProps) {
   const [draft, setDraft] = useState<string | null>(null);
-  // The API returns neighbourhood, district, province in that order.
-  const address = placeLabel?.split(',').map(part => part.trim()).filter(Boolean).reverse().join(' / ');
+  // Older servers only provide a short label.
+  const address = fullAddress || placeLabel?.split(',').map(part => part.trim()).filter(Boolean).reverse().join(' / ');
   const resolving = selectedPosition && placeLabel === undefined;
   const query = draft ?? address ?? '';
   const searchId = useRef(0);
@@ -60,7 +61,7 @@ export function LocationStep({ placeLabel, selectedPosition, onPositionSelect }:
   return (
     <section aria-labelledby="location-heading" className="location-step">
       <h2 id="location-heading">Yer neresi?</h2>
-      <p>Adres veya semt yazıp "Ara"ya basın ya da haritada yerin üstüne tıklayın.</p>
+      <p>Adres veya semt yazıp "Ara"ya basın ya da haritaya tıklayın. Sağ tıklayıp “Adresi göster” seçeneğini de kullanabilirsiniz.</p>
       <div className="location-search">
         <label htmlFor="location-query">Konum ara</label>
         <div className="location-search-controls">
@@ -96,6 +97,17 @@ export function LocationStep({ placeLabel, selectedPosition, onPositionSelect }:
           : address ? `Seçilen konum: ${address}`
           : 'Konum seçildi. Adres bilgisi alınamadı.'}
       </p>
+      {selectedPosition && !resolving && !address && (
+        <div className="location-search-controls">
+          <button type="button" onClick={() => selectPosition({ ...selectedPosition })}>Tekrar dene</button>
+          <button type="button" onClick={() => window.open(
+            `https://www.openstreetmap.org/search?query=${selectedPosition.lat}%2C${selectedPosition.lng}`,
+            '_blank', 'noopener,noreferrer'
+          )}>
+            OpenStreetMap’te aç
+          </button>
+        </div>
+      )}
     </section>
   );
 }
