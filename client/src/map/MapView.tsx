@@ -79,7 +79,6 @@ export function MapView({ selectedPosition, onPositionSelect }: MapViewProps) {
           </Marker>
         )}
       </MapContainer>
-      <p className="map-note">Sınır kadastro parseli değildir.</p>
     </div>
   );
 }

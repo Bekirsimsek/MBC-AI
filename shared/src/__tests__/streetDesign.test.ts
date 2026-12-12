@@ -5,7 +5,7 @@ import plantsJson from '../../../server/data/catalog/plants.json' with { type: '
 import interventionsJson from '../../../server/data/catalog/interventions.json' with { type: 'json' };
 import {
   AnalysisSchema, ScenarioSchema, buildScenarios, compareAlternatives, filterPlants, freeSegments, photoFacts, plantingCount, plantingPositions,
-  streetDesign, streetPlan, validateCatalog, type Analysis,
+  streetDesign, streetPlan, validateCatalog, wideningOption, filterPlantsImpl, recommendedScenario, designDecisions, type Analysis,
 } from '../index.js';
 import { climate } from './catalogFactories.js';
 
@@ -140,16 +140,31 @@ describe('schematic street plan', () => {
 });
 
 describe('a sidewalk too narrow to plant', () => {
-  it('offers no planting numbers in the table and draws today\'s sidewalk without a strip', () => {
+  it('offers no numbers for today\'s sidewalk, and proposes a widening with its tree count and plan', () => {
     const a = street({ photo: true });
-    const narrow: Analysis = { ...a, measurements: a.measurements.map((m) => (m.key.startsWith('sidewalk_width') ? { ...m, value: 1.6 } : m)) };
+    const narrow: Analysis = { ...a, measurements: [...a.measurements.map((m) => (m.key.startsWith('sidewalk_width') ? { ...m, value: 1.6 } : m)),
+      { key: 'road_width', value: 12, unit: 'm', method: 'map', source: 'test', uncertainty: null, conflict_with: [] }] };
     const d = streetDesign(narrow)!;
     expect(d.scenario).toBeNull();
     expect(d.rows.find((r) => r.current.startsWith('Sağ tarafta çıplak toprak'))!.change).toContain('Kaldırım genişletildiğinde');
-    expect(d.rows.some((r) => r.change.startsWith('Kaldırımı en az'))).toBe(true);
+    // residential: 0,25 + 1,5 + 1 m tree strip = 2,75 m; 20 m street, erguvan every 7,62 m → 3 trees; 12 − 2 × 2,75 = 6,5 m
+    const w = wideningOption(narrow)!;
+    expect(w).toMatchObject({ target_m: 2.75, extra_m: 1.15, carriageway_after_m: 6.5, trees: 3 });
+    expect(d.rows.find((r) => r.current.startsWith('En dar kaldırım 1,6 m'))!.change)
+      .toBe("Kaldırımı 2,75 m'ye genişletme (1,15 m); 3 ağaç sığar, küçük taçlı çiçekli ağaç (erguvan); iki kaldırım da genişlerse taşıt yoluna 6,5 m kalır");
     const plan = streetPlan(narrow)!;
-    expect(plan.fill).toBe('none');
-    expect(plan.trees_m).toEqual([]);
+    expect(plan.basis).toContain("1,6 m kaldırım 2,75 m'ye genişletilirse");
+    expect(plan.trees_m).toHaveLength(3);
+  });
+
+  it('still finds the tree when today\'s candidates were excluded for today\'s narrow strip', () => {
+    const a = street({ photo: true });
+    const narrow: Analysis = { ...a,
+      measurements: [...a.measurements.map((m) => (m.key.startsWith('sidewalk_width') ? { ...m, value: 1.6 } : m)),
+        { key: 'road_width', value: 12, unit: 'm', method: 'map', source: 'test', uncertainty: null, conflict_with: [] }],
+      plant_candidates: filterPlantsImpl(a.plant_candidates, a.climate, { mode: 'corridor', candidate_strip_width_m: 0.2, irrigation: a.params.irrigation, light: a.params.light }) };
+    expect(narrow.plant_candidates.find((p) => p.min_strip_width_m === 1)!.fit).toBe('excluded');
+    expect(wideningOption(narrow)).toMatchObject({ trees: 3, tree: { name_tr: expect.stringContaining('erguvan') } });
   });
 });
 
@@ -158,5 +173,19 @@ describe('sidewalk not measured', () => {
     const a = street();
     const unknown: Analysis = { ...a, scenarios: [], measurements: a.measurements.map((m) => (m.key.startsWith('sidewalk_width') || m.key === 'candidate_strip_width' ? { ...m, value: null } : m)) };
     expect(streetDesign(unknown)!.rows.find((r) => r.basis === 'climate')!.change).toMatch(/^Kaldırım yönetmeliğe göre yenilenirse \d+ gölge ağacı, /);
+  });
+});
+
+describe('one set of numbers across the result', () => {
+  it('design decisions, table, comparison and plan speak about the same recommended alternative', () => {
+    const a = street({ photo: true });
+    const rec = recommendedScenario(a)!;
+    expect(rec.id).toBe(compareAlternatives(a)!.recommended);
+    expect(streetDesign(a)!.scenario!.id).toBe(rec.id);
+    const green = designDecisions(a)!.find((d) => d.id === 'green_area')!;
+    expect(green.answer).toContain(`${String(rec.metrics.planted_m2).replace('.', ',')} m²`);
+    const trees = rec.allocations.find((x) => x.intervention_id === 'tree_planting')!.count!;
+    expect(designDecisions(a)!.find((d) => d.id === 'trees')!.answer).toMatch(new RegExp(`^${trees} ağaç`));
+    expect(streetPlan(a)!.trees_m).toHaveLength(trees);
   });
 });

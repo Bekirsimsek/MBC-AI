@@ -144,3 +144,13 @@ export function compareAlternatives(analysis: Analysis): AlternativeComparison |
   ].filter(Boolean);
   return { criteria: CRITERIA, alternatives, recommended: chosen.id, recommendation: parts.join(' '), missing };
 }
+
+/**
+ * The one scenario every result section speaks about: the most balanced valid alternative when there are several,
+ * else the chosen goal if valid, else the first valid one, else the first one.
+ */
+export function recommendedScenario(analysis: Analysis): Scenario | null {
+  const list = analysis.scenarios;
+  const id = compareAlternatives(analysis)?.recommended ?? null;
+  return list.find((s) => s.id === id && s.valid) ?? list.find((s) => s.valid && s.goal === analysis.goal) ?? list.find((s) => s.valid) ?? list[0] ?? null;
+}

@@ -24,6 +24,7 @@ export function StreetPlanSvg({ analysis }: { analysis: Analysis }) {
   return <section className="result-card street-plan" aria-labelledby="plan-heading">
     <h3 id="plan-heading">Kuş bakışı şematik sokak planı</h3>
     <p className="note">{plan.basis}. Şematik plandır, ölçekli çizim değildir: genişlikler okunsun diye uzunluktan farklı ölçekte büyütüldü. Yalnız bir kaldırım gösterilir.</p>
+    <div className="plan-scroll" tabIndex={0} role="region" aria-label="Şematik plan (dar ekranda yana kaydırın)">
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Şematik plan: ${plan.bands.map((b) => b.label).join(', ')}${plan.trees_m.length ? `, ${plan.trees_m.length} ağaç` : ''}`} className="plan-svg">
       <defs>
         <clipPath id="plan-clip"><rect x={LEFT} y={0} width={W - 2 * LEFT} height={H} /></clipPath>
@@ -48,6 +49,8 @@ export function StreetPlanSvg({ analysis }: { analysis: Analysis }) {
       <text x={LEFT} y={H - 3} className="plan-label small">0 m</text>
       <text x={W - LEFT} y={H - 3} textAnchor="end" className="plan-label small">{String(Math.round(plan.length_m)).replace('.', ',')} m</text>
     </svg>
+    </div>
+    <p className="note plan-hint">Dar ekranda planı yana kaydırarak inceleyin.</p>
     <ul className="plan-legend">
       {plan.trees_m.length > 0 && <li><span className="swatch tree" />{plan.trees_m.length} ağaç{plan.plant_name ? `: ${plan.plant_name}` : ''}</li>}
       {plan.fill === 'pits_paving' && <li><span className="swatch pit" />Ağaç çukuru (en az 1 × 1 m) ve arada su geçiren kaplama</li>}

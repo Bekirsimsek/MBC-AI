@@ -1,5 +1,5 @@
 import { plainReasons } from './plain';
-import { GOAL_TR, landUsePlants, type Analysis, type Measurement, type Scenario } from '@urban2053/shared';
+import { GOAL_TR, landUsePlants, recommendedScenario, type Analysis, type Measurement, type Scenario } from '@urban2053/shared';
 import { displayValue, interventionLabel } from './format';
 import { HOW_FOUND_TR } from '../measurementFormat';
 
@@ -13,7 +13,7 @@ function measurement(analysis: Analysis, key: Measurement['key']): Measurement |
 function fact(analysis: Analysis, key: Measurement['key'], label: string): Fact | null {
   const item = measurement(analysis, key);
   if (!item) return null;
-  return { label, value: displayValue(item.value, item.unit === 'm2' ? 'm²' : 'm'), note: HOW_FOUND_TR[item.method] };
+  return { label, value: displayValue(item.value, item.unit === 'm2' ? 'm²' : 'm'), note: item.value === null ? 'ölçülmedi' : HOW_FOUND_TR[item.method] };
 }
 
 export function firstValid(analysis: Analysis): Scenario | null {
@@ -24,7 +24,7 @@ export function firstValid(analysis: Analysis): Scenario | null {
 export function keyFacts(analysis: Analysis): Fact[] {
   const keys: [Measurement['key'], string][] = analysis.mode === 'polygon'
     ? [['site_area', 'Çizilen alan'], ['protected_area', 'Dokunulmayacak alan'], ['candidate_area', 'Kullanılabilir alan']]
-    : [['corridor_length', 'Sokak uzunluğu'], ['sidewalk_width_min', 'En dar kaldırım'], ['candidate_strip_width', 'Yeşile ayrılabilecek şerit']];
+    : [['corridor_length', 'Sokak uzunluğu'], ['sidewalk_width_min', 'En dar kaldırım'], ['candidate_strip_width', 'Yeşile ayrılabilecek şerit (en fazla)']];
   return keys
     .map(([key, label]) => fact(analysis, key, label))
     .filter((item): item is Fact => item !== null)
@@ -64,6 +64,16 @@ export function explainResult(analysis: Analysis): string[] {
       `Çizdiğiniz alanın ${area} kadarı ağaçlandırmaya ayrılabilir.`,
       chosen.length > 0 ? `Dikilebilecek gölge ve süs ağaçları ve ihtiyaçları aşağıda. ${check}`.trim() : 'Bu koşullarda katalogdaki gölge ve süs ağaçlarının hiçbiri uygun çıkmadı.',
     ];
+  }
+  const corridorPick = analysis.mode === 'corridor' ? recommendedScenario(analysis) : null;
+  if (corridorPick?.valid) {
+    const what = [...new Set(corridorPick.allocations.filter((a) => (a.area_m2 ?? 0) > 0 || (a.count ?? 0) > 0 || a.area_m2 === null).map((a) => interventionLabel(a.intervention_id).toLocaleLowerCase('tr-TR')))];
+    const several = analysis.scenarios.filter((s) => s.valid).length > 1;
+    const trees = corridorPick.allocations.find((a) => a.intervention_id === 'tree_planting')?.count;
+    const lines = [`${several ? 'Önerilen (en dengeli) seçenek' : 'Uygulanabilen seçenek'}: ${GOAL_TR[corridorPick.goal]}. Bu seçenekte ${what.length > 0 ? what.join(', ') : 'müdahale'} yer alıyor.`];
+    if (typeof trees === 'number' && trees > 0) lines.push(`Engeller dışında kalan bölümlere yaklaşık ${trees} ağaç sığıyor.`);
+    lines.push('Engelsiz yürüme alanı ve bina önü payı yönetmeliğe göre korunarak hesaplandı. Seçeneklerin farkı aşağıdaki karşılaştırmada.');
+    return lines;
   }
   if (!scenario) {
     const reasons = plainReasons(analysis.scenarios.flatMap((s) => s.invalid_reasons)).slice(0, 2);

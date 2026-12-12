@@ -13,6 +13,10 @@ const render = (analysis: Analysis) => renderToString(<ResultsStep analysis={ana
 const records = (Array.isArray(plantsCatalog) ? plantsCatalog : (plantsCatalog as { plants: PlantRecord[] }).plants) as PlantRecord[];
 
 describe('C9 sonuç ekranı', () => {
+  it('never claims the user chose an alternative', () => {
+    expect(render(street())).not.toContain('Seçtiğiniz seçenek');
+  });
+
   it('renders the corridor fixture with measurements, climate and cross-section', () => {
     const html = render(street());
     expect(html).toContain('Ölçümler');
@@ -136,6 +140,17 @@ describe('sade alan sonucu (ağaç / tarım)', () => {
     ];
     return analysis;
   };
+
+  it('counts the trees that fit the drawn lot, draws the lot plan and lists the trees that do not fit', () => {
+    const analysis = lotWith('trees', 'non_fruit');
+    const big = records.find((r) => r.type === 'tree' && r.edible !== 'yes' && (r.spacing_m ?? 0) > 13)!;
+    analysis.plant_candidates = [{ ...records[0]!, fit: 'suitable', reasons: [], count: null }, { ...big, fit: 'suitable', reasons: [], count: null }];
+    const html = render(analysis);
+    expect(html).toMatch(/Bu alana yaklaşık \d+ ağaç sığar/);
+    expect(html).toContain('Kuş bakışı şematik alan planı');
+    expect(html).toContain('Bu alana özel tasarım');
+    expect(html).toContain('kare düzen prototip varsayımıdır');
+  });
 
   it('explains a tree lot in plain words and lists only trees', () => {
     const html = render(lotWith('trees', 'non_fruit', ['Ağaçlandırma: belediye/mülk sahibi onayı doğrulanmalı.']));

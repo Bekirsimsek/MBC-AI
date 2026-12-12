@@ -11,11 +11,11 @@ export function AlternativeCompare({ analysis }: { analysis: Analysis }) {
     <h3 id="alt-heading">Tasarım alternatiflerinin karşılaştırması</h3>
     <p className={c.recommended ? 'recommendation' : 'note'}>{c.recommendation}</p>
     <div className="table-scroll" tabIndex={0} role="region" aria-label="Alternatif karşılaştırma tablosu">
-      <table className="compare-table criteria-table">
+      <table className="compare-table criteria-table stack-table">
         <thead><tr><th scope="col">Ölçüt</th>{c.alternatives.map((a) => <th scope="col" key={a.scenario_id} className={a.scenario_id === c.recommended ? 'recommended-col' : undefined}>{a.label}{a.scenario_id === c.recommended && <span className="pill">En dengeli</span>}{!a.valid && <span className="status-badge bad">Uygulanamıyor</span>}</th>)}</tr></thead>
         <tbody>{c.criteria.map((cr) => <tr key={cr.id}>
           <th scope="row">{cr.label}<small>{cr.how}</small></th>
-          {c.alternatives.map((a) => { const cell = a.cells[cr.id]; return <td key={a.scenario_id} className={`rank-${cell.rank}`}>{cell.display}<small>{RANK_TR[cell.rank]}</small></td>; })}
+          {c.alternatives.map((a) => { const cell = a.cells[cr.id]; return <td key={a.scenario_id} data-label={a.label + (a.scenario_id === c.recommended ? ' (en dengeli)' : '')} className={`rank-${cell.rank}`}>{cell.display}<small>{RANK_TR[cell.rank]}</small></td>; })}
         </tr>)}</tbody>
       </table>
     </div>

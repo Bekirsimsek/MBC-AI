@@ -154,7 +154,7 @@ export function DrawingMap({ mode, layers, onLayersChange, center = null, advanc
           {estimatedSection && <Polyline positions={estimatedSection.coordinates.map(([lon, lat]) => [lat, lon] as [number, number])} pathOptions={{ color: '#c2410c', dashArray: '3 6', weight: 3, interactive: false, pmIgnore: true } as L.PathOptions} />}
           <GeomanController layers={layers} onLayersChange={onLayersChange} pendingRole={pendingRole} onMapReady={setMap} />
         </MapContainer>
-        <p className="map-note">Sınır kadastro parseli değildir.</p>
+        {mode === 'polygon' && <p className="map-note">Sınır kadastro parseli değildir.</p>}
       </div>
     </div>
   );

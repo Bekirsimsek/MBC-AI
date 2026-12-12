@@ -447,7 +447,9 @@ function landUseScenario(landUse: 'trees' | 'agriculture', input: ScenarioInput)
   const assumptions = [
     `${LAND_USE_TR[landUse]}${landUse === 'trees' && input.params.tree_kind ? ` (${TREE_KIND_TR[input.params.tree_kind]})` : ''}${landUse === 'agriculture' && input.params.farming ? ` (${FARMING_TR[input.params.farming]})` : ''}: korunan alan dışındaki aday alanın tamamı bu kullanıma ayrıldı.`,
     'Giriş, bakım yolu ve sulama hattı için ayrıca yer gerekebilir; bu saha kararıdır ve alandan düşülmedi.',
-    'Ağaç veya bitki adedi hesaplanmadı: alan içi dikim aralığı için katalogda kaynaklı değer yok. TODO(kaynak)',
+    landUse === 'trees'
+      ? 'Ağaç adedi her ağaç için ayrı hesaplandı: katalogdaki dikim aralığıyla kare düzen (aralık kaynaklı, kare düzen prototip varsayımı).'
+      : 'Bitki adedi hesaplanmadı: tarla ekim aralığı için katalogda kaynaklı değer yok. TODO(kaynak)',
   ];
   if (catalogMin === null) {
     assumptions.push(`Katalogda kaynaklı en az alan yok; prototip parametresi olarak ${fmt(PROTOTYPE_MIN_AREA_M2)} m² kullanıldı (mevzuat veya kaynaklı değer değildir).`);

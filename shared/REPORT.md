@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 22:39 · Son kullanıcı testi düzeltmeleri (hesap çekirdeği)
+- **Yapan:** Bekir (+ Claude Code)
+- **PR/branch:** claude/project-thread-80djbf
+- **Ne yapıldı:** Yeni `lotPlan.ts`: çizilen alana kare düzende kaç ağacın sığdığı (katalog dikim aralığı, kenardan ve dokunulmayacak yerlerden yarım aralık) ve şematik yerleşim. `lotDesign` ile boş araziye özel tasarım satırları (fotoğraf gözlemleri dahil). `recommendedScenario`: kararlar, tablo, karşılaştırma ve plan aynı önerilen seçeneği kullanır. `wideningOption`: dar kaldırım için genişletme önerisi (hedef genişlik, sığan ağaç, taşıt yolunda kalan genişlik); adaylar 1 m şerit için yeniden değerlendirilir. Tekrarlanan karar ayrıntıları azaltıldı.
+- **Değişen dosyalar:** shared/src/lotPlan.ts (yeni), streetDesign.ts, streetPlan.ts, designDecisions.ts, alternatives.ts, scenarios.ts, index.ts, testler
+- **Testler:** lotPlan.test.ts (4), streetDesign.test.ts (genişletme, tek sayı seti, dar şeritte elenmiş aday); shared 205/205
+- **Elle doğrulama:** 175 m² ve 7.781 m² arazi, dar kaldırımlı sokak; masaüstü ve iPhone 13 ekran görüntüleri
+- **Sözleşme etkisi:** yok (şema değişmedi)
+- **Varsayımlar:** Kare dikim düzeni prototip varsayımıdır; dikim aralığı katalog kaynağındandır.
+- **Açık işler:** Tarla ekimi için aralık kaynağı yok (TODO(kaynak)).
+
 ### 12 Ara 22:05 · Sonuç · Sokağa özel tasarım, alternatif karşılaştırması, şematik plan
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** #12 / claude/project-thread-80djbf

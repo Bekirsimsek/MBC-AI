@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 22:39 · Son kullanıcı testi düzeltmeleri (arayüz)
+- **Yapan:** Bekir (+ Claude Code)
+- **PR/branch:** claude/project-thread-80djbf
+- **Ne yapıldı:** Boş araziye fotoğraf adımı, yapay zekâ yorumu, "Bu alana özel tasarım" tablosu ve kuş bakışı şematik alan planı (`LotPlanSvg`, ağaç seçilebilir). Ağaç kartlarında alana sığan adet, sığmayan ağaçlar ayrı notta. "Seçtiğiniz seçenek" yerine önerilen seçenek. Mobilde tablolar kart görünümüne geçer, plan yana kayar, giriş metni küçüldü. Karar ayrıntıları katlandı, çizim adımındaki tekrar eden yönetmelik paneli kaldırıldı. Ölçülmeyen şerit "ölçülmedi" yazar. Kadastro notu yalnız alan çiziminde. Küçük alan için yakınlaştırma ipucu.
+- **Değişen dosyalar:** client/src/results/LotPlanSvg.tsx (yeni), LandUsePlan.tsx, StreetDesignTable.tsx, AlternativeCompare.tsx, StreetPlanSvg.tsx, DesignDecisions.tsx, explain.ts, ResultsStep.tsx, PhotoStep.tsx, DrawStep.tsx, wizardState.ts, map/MapView.tsx, map/DrawingMap.tsx, styles.css, testler
+- **Testler:** results.test.tsx (+2), wizard.test.ts güncellendi; client 89/89
+- **Elle doğrulama:** Playwright ile masaüstü ve mobil, sokak ve arazi akışları (iklim ve harita karoları test ortamında taklit edildi)
+- **Sözleşme etkisi:** yok
+- **Varsayımlar:** Deneme modunda fotoğraf yorumu "Deneme verisi" etiketlidir.
+- **Açık işler:** Gerçek yapay zekâ anahtarıyla fotoğraf yorumunun demo öncesi denenmesi.
+
 ### 12 Ara 22:05 · Sonuç · Sokağa özel tasarım tablosu, alternatifler, şematik plan, ürün tanımı
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** #12 / claude/project-thread-80djbf
