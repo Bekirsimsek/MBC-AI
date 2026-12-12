@@ -290,3 +290,36 @@ thead th { font-size: 0.82rem; color: var(--ink-soft); text-transform: uppercase
 .tree-facts dt { color: var(--ink-soft); }
 .tree-facts dd { margin: 0; }
 .tree-facts small, .tree-facts .muted { color: var(--ink-soft); }
+
+/* Street-specific design, alternatives and schematic plan */
+.design-table td:nth-child(2) { font-weight: 600; }
+.design-table small, .criteria-table small { display: block; font-size: 0.78rem; color: var(--ink-soft); font-weight: 400; white-space: normal; }
+.basis-pill { display: inline-block; padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; margin-bottom: 0.15rem; }
+.basis-photo { background: #e5ecfb; color: #1f3f86; }
+.basis-climate { background: var(--amber-100); color: var(--amber-800); }
+.basis-map { background: var(--green-100); color: var(--green-900); }
+.basis-regulation { background: #efe6f7; color: #4d2a6e; }
+.evidence-links { margin-top: 0.9rem; padding: 0.7rem 0.9rem; border-radius: var(--radius-sm); background: var(--green-50); }
+.evidence-links h4 { margin: 0 0 0.4rem; font-size: 0.95rem; }
+.evidence-links ul { margin: 0; padding-left: 1.1rem; }
+.recommendation { padding: 0.6rem 0.8rem; border-left: 4px solid var(--green-700); background: var(--green-50); border-radius: var(--radius-sm); }
+.criteria-table th[scope="row"] { min-width: 12rem; }
+.criteria-table .pill { margin-left: 0.4rem; font-size: 0.72rem; text-transform: none; letter-spacing: 0; }
+.criteria-table .recommended-col { background: var(--green-50); }
+.criteria-table td.rank-best { background: #e3f2e8; }
+.criteria-table td.rank-worst { background: #fbeeea; }
+.criteria-table td.rank-unknown { color: var(--ink-soft); }
+.note-list { font-size: 0.85rem; color: var(--ink-soft); padding-left: 1.1rem; }
+.plan-svg { display: block; width: 100%; height: auto; }
+.plan-label { font-size: 13px; fill: var(--ink); font-weight: 600; }
+.plan-label.light { fill: #fff; }
+.plan-label.small { font-size: 11px; font-weight: 400; }
+.plan-legend { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; font-size: 0.88rem; }
+.plan-legend .swatch { display: inline-block; width: 0.9rem; height: 0.9rem; border-radius: 3px; margin-right: 0.35rem; vertical-align: -2px; }
+.swatch.tree { background: #3f8f3a; border-radius: 50%; }
+.swatch.pit { background: #8b6b4a; }
+.swatch.green { background: #cfe8c4; }
+.swatch.paving { background: #e6efe1; border: 1px dotted #8aa37d; }
+.swatch.obstacle { background: repeating-linear-gradient(45deg, #f3d9d3 0 3px, #b5523c 3px 5px); }
+.product-intro { font-size: 1.02rem; margin: 0 0 1rem; padding: 0.8rem 1rem; background: var(--green-50); border-radius: var(--radius-sm); border-left: 4px solid var(--green-700); }
+.plan-label.halo { paint-order: stroke; stroke: rgb(255 255 255 / 85%); stroke-width: 3px; }

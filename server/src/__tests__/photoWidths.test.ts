@@ -13,7 +13,8 @@ describe('photo width estimates', () => {
   let base: string;
   beforeAll(async () => {
     server = createApp({ env: {}, dependencies: { climate: async () => null,
-      photo: validatedAnalyzer('gemini', 'g', async () => ({ ...mockOutput, width_estimates: widths })) } }).listen(0, '127.0.0.1');
+      photo: validatedAnalyzer('gemini', 'g', async () => ({ ...mockOutput, width_estimates: widths,
+        obstacles: [...mockOutput.obstacles, { type: 'araç', description: 'Kaldırıma park etmiş araç', blocks_pedestrians: 'yes' as const }] })) } }).listen(0, '127.0.0.1');
     await new Promise<void>((resolve) => server.once('listening', () => resolve()));
     base = 'http://127.0.0.1:' + (server.address() as AddressInfo).port + '/api/analyses';
   });
@@ -43,5 +44,15 @@ describe('photo width estimates', () => {
     const typed = await streetWithPhoto([{ key: 'sidewalk_width_min', value: 1.5, unit: 'm', note: null }], { sidewalk_m: 9, road_m: 30 });
     expect(typed.measurements.find((m) => m.key === 'sidewalk_width_min')).toMatchObject({ value: 1.5, method: 'field' });
     expect(typed.measurements.find((m) => m.key === 'road_width')).toBeUndefined();
+  });
+
+  it('feeds the live photo observations into the scenario engine', async () => {
+    widths = { sidewalk_m: null, road_m: null, basis: 'Görünmüyor.' };
+    const saved = await streetWithPhoto([{ key: 'sidewalk_width_min', value: 3.5, unit: 'm', note: null }]);
+    const res = await fetch(base + '/' + saved.id + '/scenarios', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ goal: 'balanced', params: {} }) });
+    expect(res.status).toBe(200);
+    const { scenarios } = (await res.json()) as { scenarios: { conditions: string[]; evidence_links?: { observation: string }[] }[] };
+    expect(scenarios[0]!.conditions.some((c) => c.includes('Kaldırıma park etmiş araç'))).toBe(true);
+    expect(scenarios[0]!.evidence_links?.some((l) => l.observation === 'Yaya engeli: Kaldırıma park etmiş araç')).toBe(true);
   });
 });

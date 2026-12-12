@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 22:05 · Sonuç · Sokağa özel tasarım, alternatif karşılaştırması, şematik plan
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** #12 / claude/project-thread-80djbf
+- **Ne yapıldı:** Fotoğraf gözlemleri (`photoFacts`, yalnız canlı analiz) senaryo motoruna bağlandı: geçirimsiz zemin dengeli seçenekte şeridi ağaç çukurları (yönetmelik md. 10, en az 1 m) ve aralarında su geçiren kaplamaya böler; yaya engelleri ve işaretlenmemiş mevcut ağaçlar koşul olur; kurak iklimde (kuraklık indeksi < 0,5) şeride sığanlardan su ihtiyacı düşük bitki seçilir. Her etki senaryoda `evidence_links` olarak kayıtlı. `streetDesign` "Mevcut durum → Önerilen dönüşüm → Amaç" tablosunu, `compareAlternatives` altı ölçütlü karşılaştırmayı (en az ölçütte sonda kalan = en dengeli, optimum iddiası yok), `streetPlan` kuş bakışı plan yerleşimini (`plantingPositions`) üretir.
+- **Değişen dosyalar:** shared/src/photoFacts.ts, streetDesign.ts, alternatives.ts, streetPlan.ts, scenarios.ts, geometry.ts, schemas.ts, sidewalkStandard.ts, designDecisions.ts, index.ts, testler
+- **Testler:** streetDesign.test.ts (12), scenarios.test.ts (+5); iki eski beklentiye yeni `plant_id` alanı eklendi; shared 199/199
+- **Elle doğrulama:** Playwright: haritadan genişlik, yazılan 4,5 m kaldırım, ölçüsüz sokak
+- **Sözleşme etkisi:** S2'ye geriye uyumlu, isteğe bağlı alanlar: `ScenarioInput.photo_facts`, `Scenario.evidence_links`, `Allocation.plant_id`
+- **Varsayımlar / bilinmeyenler:** Su tüketimi ölçütü katalog su ihtiyacı (düşük/orta/yüksek) × bitkili alan göreli endeksidir, litre değildir. Bakım ihtiyacı için kaynaklı veri yok (`TODO(kaynak)`); uygulanabilirlik yalnız saha koşulu sayısıyla karşılaştırılır. Deneme (mock) fotoğrafı hesaba katılmaz.
+- **Açık işler / riskler:** Gerçek Gemini yanıtıyla uçtan uca deneme bu ortamda yapılamadı (dış servis kapalı); yol birim testleriyle doğrulandı.
+
 ### 12 Ara 21:44 · Katalog · Ağaç dikim bilgileri
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** #11 / claude/project-thread-80djbf

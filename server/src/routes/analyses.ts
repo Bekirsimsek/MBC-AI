@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import {
   AnalysisSchema, DesignParamsSchema, FieldMeasurementSchema, SiteGeometrySchema,
-  UserCorrectionsSchema, PhotoAnalysisSchema, AdviceRequestSchema, adviceFacts, plausiblePhotoWidths, computeMeasurements, filterPlants, buildScenarios, type Analysis,
+  UserCorrectionsSchema, PhotoAnalysisSchema, AdviceRequestSchema, adviceFacts, plausiblePhotoWidths, computeMeasurements, filterPlants, buildScenarios, photoFacts, type Analysis,
 } from '@urban2053/shared';
 import type { AnalysisStore } from '../store.js';
 import type { createClimateService } from '../services/openMeteo.js';
@@ -84,7 +84,7 @@ export function createAnalysesRouter(store: AnalysisStore, deps: AnalysisDepende
     });
     const result = deps.scenarios({ mode: latest.mode, goal, params, measurements: values,
       excluded_intervals: latest.geometry.excluded_intervals, climate: latest.climate,
-      plant_candidates, interventions: catalog.value.interventions });
+      plant_candidates, interventions: catalog.value.interventions, photo_facts: photoFacts(latest.photo) });
     if (!result.ok) {
       const pending = result.errors.some(e => e.code === 'NOT_IMPLEMENTED');
       return { ok: false, status: pending ? 503 : 422, code: pending ? 'NOT_IMPLEMENTED' : 'SCENARIO_FAILED',

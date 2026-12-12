@@ -100,7 +100,7 @@ function greenAreaDecision(analysis: Analysis, s: SidewalkAssessment): DesignDec
     sources: [widthSource(analysis), REG + ', md. 5', 'haritadaki sokak uzunluğu'], status: 'answered', unlock: null };
 }
 
-function biggestTreeFitting(plants: PlantCandidate[], strip: number): PlantCandidate | null {
+export function biggestTreeFitting(plants: PlantCandidate[], strip: number): PlantCandidate | null {
   return plants
     .filter((p) => p.type === 'tree' && p.fit !== 'excluded' && p.edible !== 'yes' && p.min_strip_width_m !== null && p.min_strip_width_m <= strip + 1e-9 && p.spacing_m !== null)
     .sort((a, b) => b.min_strip_width_m! - a.min_strip_width_m! || a.spacing_m! - b.spacing_m!)[0] ?? null;

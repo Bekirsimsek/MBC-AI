@@ -237,6 +237,34 @@ export function freeSegments(lengthM: number, intervals: readonly Interval[]): n
   return segments;
 }
 
+/** The free stretches themselves (start and end along the line), in order. */
+export function freeIntervals(lengthM: number, intervals: readonly Interval[]): Interval[] {
+  const out: Interval[] = [];
+  let cursor = 0;
+  for (const i of clipAndMerge(lengthM, intervals)) {
+    if (i.start_m > cursor) out.push({ start_m: cursor, end_m: i.start_m });
+    cursor = Math.max(cursor, i.end_m);
+  }
+  if (lengthM > cursor) out.push({ start_m: cursor, end_m: lengthM });
+  return out;
+}
+
+/**
+ * Planting positions along the line: in each free stretch the first plant stands at the end clearance and the rest
+ * follow every `spacingM`. The count always equals plantingCount for the same stretches.
+ */
+export function plantingPositions(lengthM: number, intervals: readonly Interval[], endClearanceM: number, spacingM: number | null): number[] | null {
+  if (spacingM === null || !(spacingM > 0)) return null;
+  const out: number[] = [];
+  for (const seg of freeIntervals(lengthM, intervals)) {
+    const usable = seg.end_m - seg.start_m - 2 * endClearanceM;
+    if (usable < 0) continue;
+    const n = Math.floor(usable / spacingM + 1e-9) + 1;
+    for (let k = 0; k < n; k++) out.push(Math.round((seg.start_m + endClearanceM + k * spacingM) * 100) / 100);
+  }
+  return out;
+}
+
 export interface CorridorCandidate {
   /** Conservative candidate strip width: max(0, min width − pedestrian clear width − buffer). Used by scenarios. */
   width_m: number;

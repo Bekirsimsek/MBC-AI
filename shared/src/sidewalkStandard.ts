@@ -43,6 +43,8 @@ export const NARROW_ROAD_LIMIT_M = 8;
 export const NARROW_ROAD_OTHER_SIDE: SidewalkBands = { property_m: 0, net_walk_m: 1.0, safety_m: 0.25, total_m: 1.25 };
 /** md. 8(2) and 10(2): trees need a soil strip at least 100 cm wide (tree pit at least 100 × 100 cm). */
 export const TREE_STRIP_MIN_M = 1.0;
+/** Regulation art. 10: a tree pit is at least 100 × 100 cm of open soil. */
+export const TREE_PIT_MIN_M = 1.0;
 /** md. 4(14): a safety strip wider than 50 cm is planted on at least half its width. */
 export const PLANTED_SAFETY_STRIP_MIN_M = 0.5;
 /** md. 5 (and the Ministry's announcement): even on the narrowest street the net walking area is at least 1.5 m. Used as the wheelchair threshold. */
