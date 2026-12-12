@@ -16,6 +16,8 @@ export function plant(overrides: Partial<PlantRecord> = {}): PlantRecord {
     maintenance: null,
     native_tr: 'unknown',
     invasive_risk: 'no',
+    edible: 'unknown',
+    greenhouse: 'unknown',
     allergen_note: null,
     sources: [],
     ...overrides,

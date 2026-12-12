@@ -63,12 +63,15 @@ export const DESIGN_PARAM_DEFAULTS = {
   light: 'unknown',
   land_use: null,
   tree_kind: null,
+  farming: null,
 } as const;
 
 /** Polygon (vacant lot) only: what the user wants the lot used for. null = not asked (corridor, old analyses). */
 export const LandUseSchema = z.enum(['trees', 'agriculture']);
 /** Only with land_use "trees": fruit-bearing or non-fruit (shade/ornamental) trees. */
 export const TreeKindSchema = z.enum(['fruit', 'non_fruit']);
+/** Only with land_use "agriculture": greenhouse or open-field farming. */
+export const FarmingSchema = z.enum(['greenhouse', 'open_field']);
 
 export const DesignParamsSchema = z.object({
   pedestrian_clear_m: z.number().positive().default(DESIGN_PARAM_DEFAULTS.pedestrian_clear_m),
@@ -79,6 +82,7 @@ export const DesignParamsSchema = z.object({
   light: LightSchema.default(DESIGN_PARAM_DEFAULTS.light),
   land_use: LandUseSchema.nullable().default(DESIGN_PARAM_DEFAULTS.land_use),
   tree_kind: TreeKindSchema.nullable().default(DESIGN_PARAM_DEFAULTS.tree_kind),
+  farming: FarmingSchema.nullable().default(DESIGN_PARAM_DEFAULTS.farming),
 });
 
 // ---------- Measurements ----------
@@ -145,7 +149,7 @@ export const OpenMeteoDailySchema = z.object({
 
 export const CatalogSourceSchema = z.object({ field: z.string().min(1), url: z.url() });
 
-export const PlantTypeSchema = z.enum(['tree', 'shrub', 'groundcover', 'grass', 'perennial']);
+export const PlantTypeSchema = z.enum(['tree', 'shrub', 'groundcover', 'grass', 'perennial', 'vegetable']);
 
 export const PlantRecordSchema = z.object({
   id: z.string().min(1),
@@ -161,7 +165,9 @@ export const PlantRecordSchema = z.object({
   maintenance: LowMediumHighSchema.nullable(),
   native_tr: YesNoUnknownSchema,
   invasive_risk: YesNoUnknownSchema,
-  allergen_note: z.string().nullable(),
+  edible: YesNoUnknownSchema.default('unknown'), // gives an edible crop (fruit, nut, vegetable); "yes" needs a source
+  greenhouse: YesNoUnknownSchema.default('unknown'), // named as a greenhouse crop by a source; "yes" needs a source
+  allergen_note: z.string().nullable(), // health note: allergy or toxicity, sourced
   sources: z.array(CatalogSourceSchema),
 });
 
@@ -309,6 +315,7 @@ export type SiteGeometry = z.infer<typeof SiteGeometrySchema>;
 export type DesignParams = z.infer<typeof DesignParamsSchema>;
 export type LandUse = z.infer<typeof LandUseSchema>;
 export type TreeKind = z.infer<typeof TreeKindSchema>;
+export type Farming = z.infer<typeof FarmingSchema>;
 export type DesignParamsInput = z.input<typeof DesignParamsSchema>;
 export type MeasurementKey = z.infer<typeof MeasurementKeySchema>;
 export type Measurement = z.infer<typeof MeasurementSchema>;

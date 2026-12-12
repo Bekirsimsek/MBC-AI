@@ -131,21 +131,24 @@ function conditionsFor(interventions: Intervention[], ids: string[], input: Scen
   }
   if (ids.includes('rain_garden')) {
     out.push('Yağmur bahçesi: drenaj ve zemin geçirgenliği saha kontrolüyle doğrulanmalı.');
-    if (!input.climate || input.climate.annual_precip_mm === null) out.push('Yağış verisi yok; yağmur bahçesi koşullu.');
+    if (!input.climate || input.climate.annual_precip_mm === null) out.push('Yağış verisi yok; yağmur bahçesinin işe yarayıp yaramayacağını sahada kontrol edin.');
   }
   for (const m of input.measurements.filter((x) => x.conflict_with.length > 0)) {
     out.push(`Ölçüm çelişkisi — ${conflictTextTr(m)}; öncelik kuralına göre ${METHOD_LABEL_TR[m.method]} kullanıldı. Senaryo bu değere dayanır; ölçüyü veya çizimi sahada kontrol edin.`);
   }
-  const plantable = input.plant_candidates.filter((p) => p.fit !== 'excluded');
-  // Fruit trees have no catalog records; landUseScenario writes that gap itself instead of a misleading plant note.
-  const fruitTrees = input.mode === 'polygon' && input.params.land_use === 'trees' && input.params.tree_kind === 'fruit';
-  if (!fruitTrees && ids.some((id) => id === 'planting' || id === 'tree_planting') && plantable.every((p) => p.fit !== 'suitable')) {
+  // A land-use lot is already scoped to the chosen plants; elsewhere crops never count as landscape plants.
+  const landUseLot = input.mode === 'polygon' && input.params.land_use !== null;
+  const pool = landUseLot ? input.plant_candidates : ornamental(input);
+  const plantable = pool.filter((p) => p.fit !== 'excluded');
+  // A land-use lot with no matching catalog record writes that gap itself instead of a misleading plant note.
+  const landUseGap = landUseLot && pool.length === 0;
+  if (!landUseGap && ids.some((id) => id === 'planting' || id === 'tree_planting' || id === 'urban_agriculture') && plantable.every((p) => p.fit !== 'suitable')) {
     out.push(
-      input.plant_candidates.length === 0
+      pool.length === 0
         ? 'Bitki kataloğu yüklenemedi; bitki seçimi doğrulanmadı.'
         : plantable.length === 0
           ? 'Bu alanın koşullarında katalogdaki tüm bitkiler elendi; gerekçeler bitki listesinde.'
-          : 'Bitki uygunluğu koşullu; gerekçeler bitki listesinde.',
+          : 'Bitkilerin bu yere uygunluğu tam doğrulanamadı; dikmeden önce sahada kontrol edin.',
     );
   }
   return [...new Set(out)];
@@ -157,12 +160,23 @@ function conditionsFor(interventions: Intervention[], ids: string[], input: Scen
  * rule is not applied (the conditions already say plant choice is unverified).
  */
 function rainGardenBlocked(input: ScenarioInput): boolean {
-  return input.plant_candidates.length > 0 && !input.plant_candidates.some((p) => p.fit !== 'excluded' && p.water_need === 'high');
+  const plants = ornamental(input);
+  return plants.length > 0 && !plants.some((p) => p.fit !== 'excluded' && p.water_need === 'high');
+}
+
+/** Landscape plants: crops (vegetables, fruit/nut trees) are only offered when the user chose them for a lot. */
+export function isOrnamental(p: Pick<PlantCandidate, 'type' | 'edible'>): boolean {
+  return p.type !== 'vegetable' && p.edible !== 'yes';
+}
+
+function ornamental(input: ScenarioInput): PlantCandidate[] {
+  return input.plant_candidates.filter(isOrnamental);
 }
 
 /** True when a catalog was given and every plant in it was excluded for this site. */
 function allPlantsExcluded(input: ScenarioInput): boolean {
-  return input.plant_candidates.length > 0 && input.plant_candidates.every((p) => p.fit === 'excluded');
+  const plants = ornamental(input);
+  return plants.length > 0 && plants.every((p) => p.fit === 'excluded');
 }
 
 function permissionBlocked(input: ScenarioInput, id: string): boolean {
@@ -366,12 +380,29 @@ export const LAND_USE_INTERVENTION: Record<'trees' | 'agriculture', string> = {
 };
 
 export const LAND_USE_TR: Record<'trees' | 'agriculture', string> = { trees: 'Ağaçlandırma', agriculture: 'Kent tarımı' };
+export const FARMING_TR: Record<'greenhouse' | 'open_field', string> = { greenhouse: 'Sera', open_field: 'Açık tarım' };
+export const GREENHOUSE_CONDITION_TR = 'Sera: taşıyıcı yapı, örtü, havalandırma ve gerekiyorsa ısıtma ile kurulum izni ayrıca planlanmalı.';
 export const TREE_KIND_TR: Record<'fruit' | 'non_fruit', string> = { fruit: 'Meyveli ağaç', non_fruit: 'Meyvesiz ağaç (gölge/süs)' };
 
 export const FRUIT_TREE_GAP_TR =
   'Katalogda kaynaklı meyve ağacı kaydı yok: tür, anaç, dikim aralığı ve bakım bir ziraat mühendisi veya fidanlıkla belirlenmeli. TODO(kaynak)';
 export const AGRICULTURE_GAP_TR =
   'Katalogda kaynaklı ürün (sebze, tahıl vb.) kaydı yok: ürün seçimi ve ekim planı bir ziraat mühendisiyle yapılmalı. TODO(kaynak)';
+
+/** Catalog plants that match a lot's land use: fruit/nut trees, non-fruit trees, or vegetables. */
+export function landUsePlants<T extends Pick<PlantCandidate, 'type' | 'edible' | 'greenhouse'>>(
+  landUse: 'trees' | 'agriculture',
+  treeKind: 'fruit' | 'non_fruit' | null,
+  plants: T[],
+  farming: 'greenhouse' | 'open_field' | null = null,
+): T[] {
+  if (landUse === 'agriculture') {
+    const vegetables = plants.filter((p) => p.type === 'vegetable');
+    return farming === 'greenhouse' ? vegetables.filter((p) => p.greenhouse === 'yes') : vegetables;
+  }
+  const trees = plants.filter((p) => p.type === 'tree');
+  return treeKind === 'fruit' ? trees.filter((p) => p.edible === 'yes') : trees.filter((p) => p.edible !== 'yes');
+}
 
 /**
  * One scenario for a lot whose use the user chose: the whole candidate area (protected area excluded) goes to tree
@@ -390,9 +421,15 @@ function landUseScenario(landUse: 'trees' | 'agriculture', input: ScenarioInput)
   const catalogMin = findIntervention(input.interventions, id)?.min_area_m2 ?? null;
   const min = catalogMin ?? PROTOTYPE_MIN_AREA_M2;
   const fruit = landUse === 'trees' && input.params.tree_kind === 'fruit';
-  const trees = input.plant_candidates.filter((p) => p.type === 'tree');
-  const noTreeFits = landUse === 'trees' && !fruit && trees.length > 0 && trees.every((p) => p.fit === 'excluded');
-  if (noTreeFits) reasons.push('Bu alanın koşullarında katalogdaki tüm ağaç grupları elendi; gerekçeler ağaç listesinde.');
+  const chosen = landUsePlants(landUse, input.params.tree_kind, input.plant_candidates, input.params.farming);
+  const noTreeFits = chosen.length > 0 && chosen.every((p) => p.fit === 'excluded');
+  if (noTreeFits) {
+    reasons.push(
+      landUse === 'trees'
+        ? 'Bu alanın koşullarında seçilen türdeki katalog ağaçlarının hepsi elendi; gerekçeler ağaç listesinde.'
+        : 'Bu alanın koşullarında katalogdaki ürün gruplarının hepsi elendi; gerekçeler ürün listesinde.',
+    );
+  }
 
   const area = areaM2 > 0 && !noTreeFits ? Math.floor(areaM2 + 1e-9) : 0;
   const usages: Usage[] = [
@@ -403,14 +440,17 @@ function landUseScenario(landUse: 'trees' | 'agriculture', input: ScenarioInput)
   ];
 
   const assumptions = [
-    `${LAND_USE_TR[landUse]}${landUse === 'trees' && input.params.tree_kind ? ` (${TREE_KIND_TR[input.params.tree_kind]})` : ''}: korunan alan dışındaki aday alanın tamamı bu kullanıma ayrıldı.`,
+    `${LAND_USE_TR[landUse]}${landUse === 'trees' && input.params.tree_kind ? ` (${TREE_KIND_TR[input.params.tree_kind]})` : ''}${landUse === 'agriculture' && input.params.farming ? ` (${FARMING_TR[input.params.farming]})` : ''}: korunan alan dışındaki aday alanın tamamı bu kullanıma ayrıldı.`,
     'Giriş, bakım yolu ve sulama hattı için ayrıca yer gerekebilir; bu saha kararıdır ve alandan düşülmedi.',
     'Ağaç veya bitki adedi hesaplanmadı: alan içi dikim aralığı için katalogda kaynaklı değer yok. TODO(kaynak)',
   ];
   if (catalogMin === null) {
     assumptions.push(`Katalogda kaynaklı en az alan yok; prototip parametresi olarak ${fmt(PROTOTYPE_MIN_AREA_M2)} m² kullanıldı (mevzuat veya kaynaklı değer değildir).`);
   }
-  const extraConditions = fruit ? [FRUIT_TREE_GAP_TR] : landUse === 'agriculture' ? [AGRICULTURE_GAP_TR] : [];
+  const extraConditions = [
+    ...(landUse === 'agriculture' && input.params.farming === 'greenhouse' ? [GREENHOUSE_CONDITION_TR] : []),
+    ...(chosen.length > 0 ? [] : fruit ? [FRUIT_TREE_GAP_TR] : landUse === 'agriculture' ? [AGRICULTURE_GAP_TR] : []),
+  ];
 
   const extraChecks: Check[] = [
     {
@@ -429,8 +469,8 @@ function landUseScenario(landUse: 'trees' | 'agriculture', input: ScenarioInput)
   ];
   if (areaM2 > 0 && !noTreeFits && area < min) reasons.push(`Aday alan ${fmt(areaM2)} m²; ${nameOf(input, id)} için en az ${fmt(min)} m² gerekir.`);
 
-  // Plant notes for a tree lot speak about trees only, not the shrubs and groundcovers of the catalog.
-  const scoped = landUse === 'trees' && !fruit ? { ...input, plant_candidates: trees } : input;
+  // Plant notes speak only about the chosen group (e.g. fruit trees), not the rest of the catalog.
+  const scoped = { ...input, plant_candidates: chosen };
   const scenario = finish(input.goal, 'polygon', scoped, areaM2, usages, 0, protectedKept, extraChecks, reasons, assumptions, extraConditions);
   return { ...scenario, id: `polygon-${landUse}` };
 }
@@ -441,7 +481,7 @@ const BY_TYPE_PRIORITY: readonly PlantCandidate['type'][] = ['tree', 'shrub', 'g
 
 /** Widest plant solution that fits the width: tree, then shrub, then groundcover/perennial/grass. */
 function bestPlant(input: ScenarioInput, widthM: number): PlantCandidate | null {
-  const usable = input.plant_candidates.filter(
+  const usable = ornamental(input).filter(
     (p) => p.fit !== 'excluded' && p.min_strip_width_m !== null && p.min_strip_width_m <= widthM + 1e-9,
   );
   for (const type of BY_TYPE_PRIORITY) {
@@ -464,7 +504,7 @@ const UNVERIFIED_TYPE_PRIORITY: readonly PlantCandidate['type'][] = ['groundcove
  * unknown. It is only ever a conditional candidate; the caller labels it as unverified.
  */
 function unverifiedWidthPlant(input: ScenarioInput): PlantCandidate | null {
-  const usable = input.plant_candidates.filter((p) => p.fit !== 'excluded' && p.type !== 'tree' && p.min_strip_width_m === null);
+  const usable = ornamental(input).filter((p) => p.fit !== 'excluded' && p.type !== 'tree' && p.min_strip_width_m === null);
   for (const type of UNVERIFIED_TYPE_PRIORITY) {
     const ofType = usable.filter((p) => p.type === type);
     if (ofType.length > 0) {
@@ -476,7 +516,7 @@ function unverifiedWidthPlant(input: ScenarioInput): PlantCandidate | null {
 }
 
 export const UNVERIFIED_WIDTH_NOTE =
-  'genişlik gereksinimi katalogda kaynaklı değil; koşullu aday, şeride sığdığı doğrulanmadı';
+  'ne kadar genişlik istediği kaynakta yok; şeride sığdığı sahada kontrol edilmeli';
 
 function corridorScenario(goal: Goal, input: ScenarioInput): Scenario {
   const w = measurementValue(input.measurements, 'candidate_strip_width');
@@ -538,7 +578,7 @@ function corridorScenario(goal: Goal, input: ScenarioInput): Scenario {
         categories: categoriesOf(input.interventions, 'planting', ['planted']),
       });
       const widthNote = verified
-        ? `en az ${fmt(plant.min_strip_width_m!)} m şerit, ${plant.fit === 'suitable' ? 'uygun' : 'koşullu'}`
+        ? `en az ${fmt(plant.min_strip_width_m!)} m şerit, ${plant.fit === 'suitable' ? 'uygun' : 'sahada kontrol edilmeli'}`
         : UNVERIFIED_WIDTH_NOTE;
       if (!verified) extraConditions.push(`${plant.name_tr}: ${UNVERIFIED_WIDTH_NOTE}; saha kontrolü gerekir.`);
       assumptions.push(
@@ -548,7 +588,7 @@ function corridorScenario(goal: Goal, input: ScenarioInput): Scenario {
     } else {
       addPermeable();
       if (usages.length > 0) {
-        assumptions.push('Kaynaklı genişlik bilgisiyle sığan bitki yok; düşük alanlı alternatif olarak geçirgen zemin önerildi (koşullu).');
+        assumptions.push('Kaynaklı genişlik bilgisiyle sığan bitki yok; alternatif olarak su geçiren zemin önerildi; sahada kontrol edin.');
       }
     }
   }
@@ -601,7 +641,7 @@ export function buildScenariosImpl(input: ScenarioInput): Result<{ scenarios: Sc
   if (validCount === 0) warnings.push('Geçerli senaryo yok. Nedenler her senaryonun altında yazıyor.');
   else if (validCount < 2 && !landUse) warnings.push(`Yalnız ${validCount} geçerli senaryo üretilebildi; karşılaştırma için en az iki geçerli senaryo yok.`);
   if (!input.climate) {
-    warnings.push(landUse ? 'İklim verisi yok; ağaç ve bitki uygunluğu doğrulanamadı.' : 'İklim verisi yok; bitki ve yağmur bahçesi önerileri koşullu.');
+    warnings.push(landUse ? 'İklim verisi yok; ağaç ve bitkilerin bu yere uygunluğunu sahada kontrol edin.' : 'İklim verisi yok; bitki ve yağmur bahçesi önerilerini sahada kontrol edin.');
   }
   return { ok: true, value: { scenarios }, warnings };
 }

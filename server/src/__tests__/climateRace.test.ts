@@ -57,7 +57,7 @@ describe('climate arriving after scenarios', () => {
     expect(after.scenarios.some(s => s.valid)).toBe(true);
     expect(after.plant_candidates.length).toBeGreaterThan(0);
     expect(after.plant_candidates.every(p => !p.reasons.some(r => r.startsWith('İklim verisi yok')))).toBe(true);
-    expect(after.warnings).not.toContain('İklim verisi yok; bitki ve yağmur bahçesi önerileri koşullu.');
+    expect(after.warnings).not.toContain('İklim verisi yok; bitki ve yağmur bahçesi önerilerini sahada kontrol edin.');
   });
 
   it('keeps the old scenarios with a warning when the recompute fails', async () => {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { DesignParams, GeometryMode, Goal, LandUse, TreeKind } from '@urban2053/shared';
+import type { DesignParams, Farming, GeometryMode, Goal, LandUse, TreeKind } from '@urban2053/shared';
 
 type Props = {
   mode?: GeometryMode;
@@ -20,12 +20,21 @@ export function widthError(key: WidthKey, raw: string): string | null {
   return null;
 }
 
+const GOAL_OPTIONS: { value: Goal; title: string; text: string }[] = [
+  { value: 'balanced', title: 'Dengeli', text: 'Yeşil alan ve yaya rahatlığı birlikte.' },
+  { value: 'ecological', title: 'Daha çok yeşil', text: 'Olabildiğince ağaç ve bitki.' },
+  { value: 'social', title: 'Daha çok yaya ve oturma', text: 'Geniş yürüme alanı, oturma yerleri.' },
+];
 const LAND_USE_OPTIONS: { value: LandUse; title: string; text: string }[] = [
   { value: 'trees', title: 'Ağaç', text: 'Alanı ağaçlandırarak gölge ve yeşil alan oluşturun.' },
-  { value: 'agriculture', title: 'Tarım', text: 'Alanı bostan veya sebze bahçesi olarak kullanın.' },
+  { value: 'agriculture', title: 'Tarım', text: 'Alanı bostan veya sebze bahçesi olarak kullanın (ör. domates, fasulye, marul).' },
+];
+const FARMING_OPTIONS: { value: Farming; title: string; text: string }[] = [
+  { value: 'greenhouse', title: 'Sera', text: 'Örtülü alanda, mevsimden daha az etkilenen üretim (ör. domates, salatalık, biber, marul).' },
+  { value: 'open_field', title: 'Açık tarım', text: 'Açık havada bostan; ekim zamanı mevsime göre seçilir (ör. domates, fasulye, marul).' },
 ];
 const TREE_KIND_OPTIONS: { value: TreeKind; title: string; text: string }[] = [
-  { value: 'fruit', title: 'Meyveli ağaç', text: 'Meyve veren ağaçlar (ör. dut, elma, ceviz).' },
+  { value: 'fruit', title: 'Meyveli ağaç', text: 'Meyve veren ağaçlar (ör. ceviz, kiraz).' },
   { value: 'non_fruit', title: 'Meyvesiz ağaç', text: 'Gölge ve süs ağaçları (ör. ıhlamur, akçaağaç).' },
 ];
 
@@ -39,9 +48,10 @@ function ChoiceCards<T extends string>({ name, legend, options, value, onChange 
 /** Lot (polygon) preferences: only the land use, and for trees the tree kind. */
 export function LandUseStep({ params, onParamsChange }: Pick<Props, 'params' | 'onParamsChange'>) {
   return <section aria-labelledby="preferences-heading" className="wizard-step">
-    <h2 id="preferences-heading">Alanı nasıl kullanmak istersiniz?</h2>
-    <ChoiceCards name="land-use" legend="Kullanım" options={LAND_USE_OPTIONS} value={params.land_use} onChange={(land_use) => onParamsChange({ ...params, land_use, tree_kind: land_use === 'trees' ? params.tree_kind : null })} />
+    <h2 id="preferences-heading">Alanı nasıl yeşillendirmek istersiniz?</h2>
+    <ChoiceCards name="land-use" legend="Kullanım" options={LAND_USE_OPTIONS} value={params.land_use} onChange={(land_use) => onParamsChange({ ...params, land_use, tree_kind: land_use === 'trees' ? params.tree_kind : null, farming: land_use === 'agriculture' ? params.farming : null })} />
     {params.land_use === 'trees' && <ChoiceCards name="tree-kind" legend="Ne tür ağaç?" options={TREE_KIND_OPTIONS} value={params.tree_kind} onChange={(tree_kind) => onParamsChange({ ...params, tree_kind })} />}
+    {params.land_use === 'agriculture' && <ChoiceCards name="farming" legend="Nasıl bir tarım?" options={FARMING_OPTIONS} value={params.farming} onChange={(farming) => onParamsChange({ ...params, farming })} />}
   </section>;
 }
 
@@ -65,17 +75,14 @@ function CorridorPreferences({ goal, params, onGoalChange, onParamsChange, onVal
     onValidityChange?.(!widthError('pedestrian_clear_m', next.pedestrian_clear_m) && !widthError('buffer_m', next.buffer_m));
   };
   return <section aria-labelledby="preferences-heading" className="wizard-step">
-    <h2 id="preferences-heading">Tercihler</h2>
-    <p className="prototype-note">Bu değerler prototip parametresidir, mevzuat değildir.</p>
-    <label htmlFor="goal">Tasarım hedefi</label>
-    <select id="goal" value={goal} onChange={(event) => onGoalChange(event.target.value as Goal)}><option value="balanced">Dengeli</option><option value="ecological">Ekolojik</option><option value="social">Sosyal</option></select>
-    <label>Yaya geçiş genişliği (m)<input type="number" min="0.1" step="0.1" value={drafts.pedestrian_clear_m} aria-invalid={Boolean(errors.pedestrian_clear_m)} onChange={(event) => setWidth('pedestrian_clear_m', event.target.value)} /></label>
+    <h2 id="preferences-heading">Sokak için tercihleriniz</h2>
+    <ChoiceCards name="goal" legend="Önceliğiniz ne?" options={GOAL_OPTIONS} value={goal} onChange={onGoalChange} />
+    <p className="prototype-note">Aşağıdaki genişlikler örnek değerlerdir, yönetmelik değeri değildir. Emin değilseniz olduğu gibi bırakın.</p>
+    <label>Yayaların rahat yürümesi için boş kalacak genişlik (m)<input type="number" min="0.1" step="0.1" value={drafts.pedestrian_clear_m} aria-invalid={Boolean(errors.pedestrian_clear_m)} onChange={(event) => setWidth('pedestrian_clear_m', event.target.value)} /></label>
     {errors.pedestrian_clear_m && <p role="alert">{errors.pedestrian_clear_m}</p>}
-    <label>Tampon (m)<input type="number" min="0" step="0.1" value={drafts.buffer_m} aria-invalid={Boolean(errors.buffer_m)} onChange={(event) => setWidth('buffer_m', event.target.value)} /></label>
+    <label>Yol kenarında bırakılacak güvenlik payı (m)<input type="number" min="0" step="0.1" value={drafts.buffer_m} aria-invalid={Boolean(errors.buffer_m)} onChange={(event) => setWidth('buffer_m', event.target.value)} /></label>
     {errors.buffer_m && <p role="alert">{errors.buffer_m}</p>}
-    <label htmlFor="irrigation">Sulama</label><select id="irrigation" value={params.irrigation} onChange={(event) => set('irrigation', event.target.value as DesignParams['irrigation'])}><option value="unknown">Bilinmiyor</option><option value="yes">Var</option><option value="no">Yok</option></select>
-    <label htmlFor="light">Işık</label><select id="light" value={params.light} onChange={(event) => set('light', event.target.value as DesignParams['light'])}><option value="unknown">Bilinmiyor</option><option value="sun">Güneş</option><option value="part">Yarı gölge</option><option value="shade">Gölge</option></select>
-    <label><input type="checkbox" checked={params.allow_vehicle_conversion} disabled aria-describedby="vehicle-note" onChange={(event) => set('allow_vehicle_conversion', event.target.checked)} /> Araç alanının dönüşümüne izin ver</label>
-    <p id="vehicle-note" className="prototype-note">Katalogda araç alanı dönüşümü gerektiren bir müdahale henüz yok; bu seçenek şu an sonucu değiştirmez.</p>
+    <label htmlFor="irrigation">Yakında su (sulama) imkânı var mı?</label><select id="irrigation" value={params.irrigation} onChange={(event) => set('irrigation', event.target.value as DesignParams['irrigation'])}><option value="unknown">Bilinmiyor</option><option value="yes">Var</option><option value="no">Yok</option></select>
+    <label htmlFor="light">Sokak ne kadar güneş alıyor?</label><select id="light" value={params.light} onChange={(event) => set('light', event.target.value as DesignParams['light'])}><option value="unknown">Bilinmiyor</option><option value="sun">Gün boyu güneş</option><option value="part">Yarım gün güneş</option><option value="shade">Çoğunlukla gölge</option></select>
   </section>;
 }

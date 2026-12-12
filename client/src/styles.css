@@ -193,3 +193,9 @@ thead th { font-size: 0.82rem; color: var(--ink-soft); text-transform: uppercase
   .step-label { display: none; }
   .wizard-progress li.current .step-label { display: inline; }
 }
+.plant-note { margin-top: 0.3rem; font-size: 0.82rem; }
+.mode-choice legend h2 { margin: 0 0 0.25rem; }
+.choice-card.big { padding-top: 1.2rem; padding-bottom: 1.2rem; }
+.choice-card.big .choice-title { font-size: 1.15rem; }
+.mode-banner { display: inline-block; margin: 0 0 0.75rem; padding: 0.3rem 0.8rem; border-radius: 999px; background: var(--green-100); color: var(--green-900); font-weight: 700; font-size: 0.9rem; }
+.howto { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.3rem; color: var(--ink-soft); }

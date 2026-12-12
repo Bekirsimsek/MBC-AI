@@ -27,6 +27,6 @@ export function interventionLabel(id: string): string {
 
 export const FIT_TR: Record<PlantCandidate['fit'], string> = {
   suitable: 'Uygun',
-  conditional: 'Koşullu',
+  conditional: 'Kontrol edin',
   excluded: 'Hariç',
 };

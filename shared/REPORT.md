@@ -29,7 +29,8 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 - **Testler:** 6 yeni senaryo testi + şema testi; shared 139/139
 - **Sözleşme etkisi:** S1 geriye uyumlu genişleme (CONTRACT_VERSION değişmedi)
 - **Varsayımlar / bilinmeyenler:** Alan içi ağaç aralığı kaynaksız olduğu için adet hesaplanmadı. TODO(kaynak)
-- **Açık işler / riskler:** Kaynaklı meyve ağacı kayıtları ve tarım ürünü kataloğu eklenmeli.
+- **Ek (aynı PR):** Kaynaklı meyve ağaçları (ceviz, kiraz) ve sebzeler (domates, fasulye, marul, salatalık, biber) eklendi; `edible`, `greenhouse` alanları ve `params.farming` (sera / açık tarım). Kaynaklar NCSU, POWO, NMSU. "Koşullu" ifadeleri sade Türkçeye çevrildi.
+- **Açık işler / riskler:** Türkiye'ye özgü kaynaklar (ör. Tarım ve Orman Bakanlığı) ile güçlendirilmeli.
 
 ### 12 Ara 18:15 · C7 düzeltme · Senaryo simülasyonu bulguları
 - **Yapan:** Bekir (+ Claude Code)

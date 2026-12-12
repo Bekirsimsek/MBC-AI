@@ -1,4 +1,4 @@
-import { GOAL_TR, METHOD_LABEL_TR, type Analysis, type Measurement, type Scenario } from '@urban2053/shared';
+import { GOAL_TR, METHOD_LABEL_TR, landUsePlants, type Analysis, type Measurement, type Scenario } from '@urban2053/shared';
 import { displayValue, interventionLabel } from './format';
 
 export type Fact = { label: string; value: string; note: string };
@@ -38,24 +38,32 @@ export function explainResult(analysis: Analysis): string[] {
   if (landUse) {
     if (!scenario) return ['Seçtiğiniz kullanım için bu alanda uygulanabilir bir plan çıkmadı. Nedenler aşağıda yazıyor; çizimi veya seçimi değiştirip yeniden deneyebilirsiniz.'];
     const area = displayValue(scenario.allocations[0]?.area_m2 ?? null, 'm²');
+    const chosen = landUsePlants(landUse, analysis.params.tree_kind, analysis.plant_candidates, analysis.params.farming).filter((p) => p.fit !== 'excluded');
+    const check = analysis.climate
+      ? '"Kontrol edin" yazanları dikmeden önce toprağı, suyu ve güneşi sahada kontrol edin.'
+      : 'İklim verisi alınamadığı için bu bölgeye uygunlukları doğrulanamadı; dikmeden önce sahada kontrol edin.';
     if (landUse === 'agriculture') {
       return [
-        `Çizdiğiniz alanın ${area} kadarı kent tarımına (bostan, sebze bahçesi) ayrılabilir.`,
-        'Uygulamanın kataloğunda henüz kaynaklı ürün bilgisi yok; hangi ürünün ekileceğine bir ziraat mühendisiyle karar verin.',
+        analysis.params.farming === 'greenhouse'
+          ? `Çizdiğiniz alanın ${area} kadarına sera kurulabilir.`
+          : `Çizdiğiniz alanın ${area} kadarı açık tarıma (bostan, sebze bahçesi) ayrılabilir.`,
+        chosen.length > 0
+          ? `${analysis.params.farming === 'greenhouse' ? 'Serada yetiştirilebilecek' : 'Ekilebilecek'} ürünler aşağıda. ${check}`
+          : 'Uygulamanın kataloğunda bu alana uygun ürün kaydı yok; hangi ürünün ekileceğine bir ziraat mühendisiyle karar verin.',
         'Başlamadan önce toprağın temiz olduğundan ve sulama suyu bulunduğundan emin olun.',
       ];
     }
     if (analysis.params.tree_kind === 'fruit') {
       return [
         `Çizdiğiniz alanın ${area} kadarı meyveli ağaç dikimine ayrılabilir.`,
-        'Uygulamanın kataloğunda henüz kaynaklı meyve ağacı türü yok; tür ve dikim aralığını bir ziraat mühendisi veya fidanlıkla belirleyin.',
+        chosen.length > 0
+          ? `Denenebilecek meyve ağaçları aşağıda. ${check}`
+          : 'Uygulamanın kataloğunda bu alana uygun meyve ağacı kaydı yok; tür ve dikim aralığını bir ziraat mühendisi veya fidanlıkla belirleyin.',
       ];
     }
     return [
       `Çizdiğiniz alanın ${area} kadarı ağaçlandırmaya ayrılabilir.`,
-      analysis.climate
-        ? 'Bu bölgenin iklimine göre denenebilecek gölge ve süs ağacı grupları aşağıda. "Koşullu" yazanlar sahada kontrol edilmeden dikilmemeli.'
-        : 'İklim verisi alınamadığı için ağaçların bu bölgeye uygunluğu doğrulanmadı; aşağıdakiler koşullu adaydır ve sahada kontrol edilmeden dikilmemeli.',
+      chosen.length > 0 ? `Denenebilecek gölge ve süs ağacı grupları aşağıda. ${check}` : 'Bu koşullarda katalogdaki gölge ve süs ağaçlarının hiçbiri uygun çıkmadı.',
     ];
   }
   if (!scenario) return ['Bu alanda kısıtları sağlayan bir senaryo çıkmadı. Nedenler aşağıdaki ayrıntılarda yazıyor.'];
@@ -63,6 +71,6 @@ export function explainResult(analysis: Analysis): string[] {
   const trees = scenario.allocations.find((a) => a.intervention_id === 'tree_planting')?.count;
   const lines = [`Önerilen seçenek: ${GOAL_TR[scenario.goal]}. Bu seçenekte ${what.length > 0 ? what.join(', ') : 'müdahale'} yer alıyor.`];
   if (typeof trees === 'number' && trees > 0) lines.push(`Engeller dışında kalan bölümlere yaklaşık ${trees} ağaç sığıyor.`);
-  if (analysis.mode === 'corridor') lines.push('Yaya geçişi ve tampon korunarak hesaplandı; diğer seçenekleri ayrıntılarda karşılaştırabilirsiniz.');
+  if (analysis.mode === 'corridor') lines.push('Yayaların yürüme alanı ve yol kenarı güvenlik payı korunarak hesaplandı. Diğer seçenekleri "Ayrıntılar" bölümünde karşılaştırabilirsiniz.');
   return lines;
 }

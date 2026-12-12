@@ -39,9 +39,9 @@ export function PhotoStep({ analysis, onAnalysisChange }: Props) {
   }
 
   return <section aria-labelledby="photo-heading" className="wizard-step">
-    <h2 id="photo-heading">Fotoğraf</h2>
-    <p>Yüz ve plaka gibi kişisel verileri içermeyen bir fotoğraf seçin. Görsel sunucuda saklanmaz.</p>
-    <label htmlFor="site-photo">Saha fotoğrafı</label>
+    <h2 id="photo-heading">Sokağın fotoğrafı (isteğe bağlı)</h2>
+    <p>Sokağın bir fotoğrafını yüklerseniz yapay zekâ kaldırımdaki ağaç, direk gibi engelleri ve zemini tanımaya çalışır. İnsan yüzü veya araç plakası görünmeyen bir fotoğraf seçin; fotoğraf saklanmaz. Bu adımı atlayabilirsiniz.</p>
+    <label htmlFor="site-photo">Fotoğraf seçin</label>
     <input id="site-photo" type="file" accept="image/jpeg,image/png" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
     <button type="button" onClick={() => void handleUpload()} disabled={loading}>{loading ? 'Analiz ediliyor…' : 'Fotoğrafı analiz et'}</button>
     {error && <p role="alert">{error}</p>}

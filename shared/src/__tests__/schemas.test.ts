@@ -94,6 +94,7 @@ describe('DesignParamsSchema', () => {
       light: 'unknown',
       land_use: null,
       tree_kind: null,
+      farming: null,
     });
   });
 

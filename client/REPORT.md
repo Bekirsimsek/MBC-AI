@@ -30,7 +30,8 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 - **Elle doğrulama:** Playwright ile mock AI'lı yerel sunucuda konum → arazi → çizim → ağaç/tarım → sonuç akışı
 - **Sözleşme etkisi:** S1'e geriye uyumlu iki alan (params.land_use, params.tree_kind)
 - **Varsayımlar / bilinmeyenler:** Koridor akışı ve tercihleri değişmedi.
-- **Açık işler / riskler:** Kaynaklı meyve ağacı ve tarım ürünü kataloğu yok (TODO(kaynak)).
+- **Ek (aynı PR):** İlk ekran iki ayrı bölüm (Boş arazi yeşillendirme / Sokak-cadde peyzaj tasarımı), sade Türkçe metinler, tarımda Sera / Açık tarım seçimi, "Koşullu" yerine "Kontrol edin", Latince ad, model adı ve "Adet: bilinmiyor" satırları sade görünümden kaldırıldı.
+- **Açık işler / riskler:** Alan içi dikim adedi hesaplanmıyor (kaynaklı aralık yok).
 
 ### 12 Ara 18:35 · C9 · Sonuç ekranı: main ile birleştirme ve düzeltmeler
 - **Yapan:** Claude Code (Bekir'in isteğiyle)

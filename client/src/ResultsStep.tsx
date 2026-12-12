@@ -1,5 +1,5 @@
 import type { Analysis } from '@urban2053/shared';
-import { LAND_USE_TR, TREE_KIND_TR } from '@urban2053/shared';
+import { FARMING_TR, LAND_USE_TR, TREE_KIND_TR, isOrnamental, landUsePlants } from '@urban2053/shared';
 import { resultSummary } from './wizardState';
 import { AllocationBar } from './results/AllocationBar';
 import { ClimateCard } from './results/ClimateCard';
@@ -15,7 +15,9 @@ import { displayValue } from './results/format';
 function choiceLabel(analysis: Analysis): string | null {
   const landUse = analysis.mode === 'polygon' ? analysis.params.land_use : null;
   if (!landUse) return null;
-  return landUse === 'trees' && analysis.params.tree_kind ? `${LAND_USE_TR[landUse]} · ${TREE_KIND_TR[analysis.params.tree_kind]}` : LAND_USE_TR[landUse];
+  if (landUse === 'trees' && analysis.params.tree_kind) return `${LAND_USE_TR[landUse]} · ${TREE_KIND_TR[analysis.params.tree_kind]}`;
+  if (landUse === 'agriculture' && analysis.params.farming) return `${LAND_USE_TR[landUse]} · ${FARMING_TR[analysis.params.farming]}`;
+  return LAND_USE_TR[landUse];
 }
 
 export function ResultsStep({ analysis }: { analysis: Analysis }) {
@@ -45,7 +47,7 @@ export function ResultsStep({ analysis }: { analysis: Analysis }) {
         <MeasurementTable measurements={analysis.measurements} />
         <ClimateCard climate={analysis.climate} />
         <ScenarioCompare scenarios={analysis.scenarios} />
-        <PlantList plants={landUse === 'trees' ? analysis.plant_candidates.filter((plant) => plant.type === 'tree') : landUse === 'agriculture' ? [] : analysis.plant_candidates} />
+        <PlantList plants={landUse ? landUsePlants(landUse, analysis.params.tree_kind, analysis.plant_candidates, analysis.params.farming) : analysis.plant_candidates.filter(isOrnamental)} />
         <SourcesPanel analysis={analysis} />
       </div>
     </details>

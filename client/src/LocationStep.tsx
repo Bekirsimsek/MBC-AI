@@ -41,8 +41,8 @@ export function LocationStep({ selectedPosition, onPositionSelect }: LocationSte
 
   return (
     <section aria-labelledby="location-heading" className="location-step">
-      <h2 id="location-heading">Konum</h2>
-      <p>Analiz edilecek alanı arayın veya haritaya tıklayarak seçin.</p>
+      <h2 id="location-heading">Yer neresi?</h2>
+      <p>Adres veya semt yazıp "Ara"ya basın ya da haritada yerin üstüne tıklayın.</p>
       <div className="location-search">
         <label htmlFor="location-query">Konum ara</label>
         <div className="location-search-controls">
@@ -74,7 +74,7 @@ export function LocationStep({ selectedPosition, onPositionSelect }: LocationSte
       <p aria-live="polite">
         {selectedPosition
           ? `Seçilen konum: ${selectedPosition.lat.toFixed(6)}, ${selectedPosition.lng.toFixed(6)}`
-          : 'Henüz konum seçilmedi.'}
+          : 'Henüz yer seçilmedi. Haritaya tıklayın.'}
       </p>
     </section>
   );

@@ -6,6 +6,7 @@ import {
   buildScenarios,
   computeMeasurements,
   filterPlants,
+  landUsePlants,
   type Measurement,
   type MeasurementKey,
   type Scenario,
@@ -206,7 +207,7 @@ describe('corridor scenarios', () => {
     const eco = byGoal(scenarios(corridorInput(0.6)), 'ecological');
     expect(eco.valid).toBe(true);
     expect(eco.allocations.map((a) => a.intervention_id)).toEqual(['permeable_paving']);
-    expect(eco.assumptions.join(' ')).toMatch(/geçirgen zemin önerildi/);
+    expect(eco.assumptions.join(' ')).toMatch(/su geçiren zemin önerildi/);
   });
 
   it('unknown strip width → every scenario invalid', () => {
@@ -328,9 +329,9 @@ describe('end-to-end review fixes', () => {
     expect(planting.area_m2).toBe(12);
     expect(eco.metrics.planted_m2).toBeGreaterThan(0);
     expect(eco.allocations.some((a) => a.intervention_id === 'tree_planting')).toBe(false);
-    expect(eco.assumptions.join(' ')).toMatch(/Test bitkisi \(genişlik gereksinimi katalogda kaynaklı değil/);
+    expect(eco.assumptions.join(' ')).toMatch(/Test bitkisi \(ne kadar genişlik istediği kaynakta yok/);
     expect(eco.conditions.join(' ')).toMatch(/doğrulanmadı/);
-    expect(eco.conditions.join(' ')).toMatch(/Bitki uygunluğu koşullu/);
+    expect(eco.conditions.join(' ')).toMatch(/uygunluğu tam doğrulanamadı/);
   });
 
   it('narrow corridor: a plant with a sourced width that fits is still preferred over an unverified one', () => {
@@ -459,7 +460,7 @@ describe('lot with a chosen land use (trees or agriculture)', () => {
   it('is invalid when every catalog tree is excluded, but ignores excluded shrubs', () => {
     const [bad] = scenarios(withUse('trees', 'non_fruit', { plant_candidates: [tree('excluded'), shrub] }));
     expect(bad!.valid).toBe(false);
-    expect(bad!.invalid_reasons.join(' ')).toContain('tüm ağaç grupları elendi');
+    expect(bad!.invalid_reasons.join(' ')).toContain('katalog ağaçlarının hepsi elendi');
     const [ok] = scenarios(withUse('trees', 'non_fruit', { plant_candidates: [tree('conditional'), { ...shrub, fit: 'excluded' }] }));
     expect(ok!.valid).toBe(true);
   });
@@ -478,6 +479,35 @@ describe('lot with a chosen land use (trees or agriculture)', () => {
   it('is invalid when the candidate area is below the minimum', () => {
     const [s] = scenarios(polygonInput(3, { params: { ...params, land_use: 'agriculture', tree_kind: null } }));
     expect(s!.valid).toBe(false);
+  });
+
+  it('uses only fruit trees for a fruit lot and only vegetables for agriculture', () => {
+    const fruitTree = { ...tree('suitable'), id: 'fruit', edible: 'yes' as const };
+    const veg = { ...plant({ id: 'veg', type: 'vegetable', edible: 'yes' }), fit: 'excluded' as const, reasons: [], count: null };
+    const [f] = scenarios(withUse('trees', 'fruit', { plant_candidates: [tree('excluded'), fruitTree, veg] }));
+    expect(f!.valid).toBe(true);
+    expect(f!.conditions.join(' ')).not.toContain('meyve ağacı kaydı yok');
+    const [a] = scenarios(withUse('agriculture', null, { plant_candidates: [tree('suitable'), veg] }));
+    expect(a!.valid).toBe(false);
+    expect(a!.invalid_reasons.join(' ')).toContain('ürün gruplarının hepsi elendi');
+  });
+
+  it('offers only greenhouse crops for a greenhouse and every vegetable for open fields', () => {
+    const glass = { ...plant({ id: 'glass', type: 'vegetable', edible: 'yes', greenhouse: 'yes' }), fit: 'suitable' as const, reasons: [], count: null };
+    const field = { ...plant({ id: 'field', type: 'vegetable', edible: 'yes' }), fit: 'suitable' as const, reasons: [], count: null };
+    expect(landUsePlants('agriculture', null, [glass, field], 'greenhouse').map((p) => p.id)).toEqual(['glass']);
+    expect(landUsePlants('agriculture', null, [glass, field], 'open_field').map((p) => p.id)).toEqual(['glass', 'field']);
+    const [s] = scenarios(polygonInput(500, { params: { ...params, land_use: 'agriculture', tree_kind: null, farming: 'greenhouse' }, plant_candidates: [glass, field] }));
+    expect(s!.valid).toBe(true);
+    expect(s!.conditions.join(' ')).toContain('Sera:');
+  });
+
+  it('never puts a fruit tree or a vegetable in a corridor', () => {
+    const fruitTree = { ...tree('suitable'), id: 'fruit', edible: 'yes' as const, min_strip_width_m: 0.5, spacing_m: 5 };
+    const veg = { ...plant({ id: 'veg', type: 'vegetable', edible: 'yes', min_strip_width_m: null }), fit: 'suitable' as const, reasons: [], count: null };
+    const list = scenarios(corridorInput(1, 20, { plant_candidates: [fruitTree, veg] }));
+    for (const s of list) expect(s.allocations.some((a) => a.intervention_id === 'tree_planting')).toBe(false);
+    for (const s of list) expect(s.assumptions.join(' ')).not.toContain('Test bitkisi');
   });
 
   it('ignores the land use in corridor mode', () => {

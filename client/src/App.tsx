@@ -6,11 +6,11 @@ import { DrawStep } from './DrawStep';
 import { PhotoStep } from './PhotoStep';
 import { PreferencesStep } from './PreferencesStep';
 import { ResultsStep } from './ResultsStep';
-import { CLIMATE_STATUS_TR, STEP_LABELS, canReuseAnalysis, initialWizardState, landUseReady, nextStep, paramsForMode, prevStep, stepsFor, wizardReducer } from './wizardState';
+import { CLIMATE_STATUS_TR, MODE_TITLE_TR, canReuseAnalysis, stepLabel, initialWizardState, landUseReady, nextStep, paramsForMode, prevStep, stepsFor, wizardReducer } from './wizardState';
 
 const MODE_OPTIONS: { value: GeometryMode; title: string; text: string }[] = [
-  { value: 'corridor', title: 'Sokak / cadde', text: 'Kaldırım boyunca ağaç, bitki ve yaya iyileştirmesi.' },
-  { value: 'polygon', title: 'Boş arazi / alan', text: 'Bir arsayı ağaçlandırma veya kent tarımı için değerlendirin.' },
+  { value: 'polygon', title: MODE_TITLE_TR.polygon, text: 'Boş bir arsayı ağaçlandırın ya da bostan yapın. Sadece alanı çizip ağaç mı tarım mı istediğinizi seçersiniz.' },
+  { value: 'corridor', title: MODE_TITLE_TR.corridor, text: 'Bir sokağın kaldırımına ağaç, bitki ve oturma yeri ekleyin. Kaldırım ölçüsü ve isteğe bağlı fotoğraf istenir.' },
 ];
 
 export function App() {
@@ -63,7 +63,7 @@ export function App() {
     dispatch({ type: 'step', step: nextStep(state.step, state.mode) });
   }
 
-  const primaryLabel = state.loading ? 'Bekleyin…' : state.step === 3 ? (state.mode === 'polygon' ? 'Planı oluştur' : 'Senaryoları oluştur') : 'İleri';
+  const primaryLabel = state.loading ? 'Bekleyin…' : state.step === 3 ? (state.mode === 'polygon' ? 'Planı oluştur' : 'Seçenekleri hazırla') : 'İleri';
   return <div className="app-shell">
     <header className="app-header">
       <div className="app-header-inner">
@@ -72,11 +72,13 @@ export function App() {
       </div>
     </header>
     <main className="app-main">
-      <nav aria-label="Analiz adımları" className="wizard-progress"><ol>{steps.map((step, index) => <li key={step} aria-current={state.step === step ? 'step' : undefined} className={state.step === step ? 'current' : steps.indexOf(state.step) > index ? 'done' : ''}><span className="step-dot" aria-hidden="true">{steps.indexOf(state.step) > index ? '✓' : index + 1}</span><span className="step-label">{STEP_LABELS[step]}</span></li>)}</ol></nav>
+      {state.step > 0 && <p className="mode-banner">{MODE_TITLE_TR[state.mode]}</p>}
+      <nav aria-label="Analiz adımları" className="wizard-progress"><ol>{steps.map((step, index) => <li key={step} aria-current={state.step === step ? 'step' : undefined} className={state.step === step ? 'current' : steps.indexOf(state.step) > index ? 'done' : ''}><span className="step-dot" aria-hidden="true">{steps.indexOf(state.step) > index ? '✓' : index + 1}</span><span className="step-label">{stepLabel(step, state.mode)}</span></li>)}</ol></nav>
       {state.analysis && state.step < 4 && <p className="climate-status" role="status"><span className={`climate-dot ${state.climate}`} aria-hidden="true" />{CLIMATE_STATUS_TR[state.climate]}</p>}
       <div className="step-card">
-        {state.step === 0 && <section className="wizard-step"><LocationStep selectedPosition={state.location} onPositionSelect={(position) => dispatch({ type: 'location', location: position })} />
-          <fieldset className="choice-group"><legend>Analiz türü</legend><div className="choice-grid">{MODE_OPTIONS.map((option) => <label key={option.value} className={`choice-card${state.mode === option.value ? ' selected' : ''}`}><input type="radio" name="analysis-mode" value={option.value} checked={state.mode === option.value} onChange={() => dispatch({ type: 'mode', mode: option.value })} /><span className="choice-title">{option.title}</span><span className="choice-text">{option.text}</span></label>)}</div></fieldset></section>}
+        {state.step === 0 && <section className="wizard-step">
+          <fieldset className="choice-group mode-choice"><legend><h2>Ne yapmak istiyorsunuz?</h2></legend><div className="choice-grid">{MODE_OPTIONS.map((option) => <label key={option.value} className={`choice-card big${state.mode === option.value ? ' selected' : ''}`}><input type="radio" name="analysis-mode" value={option.value} checked={state.mode === option.value} onChange={() => dispatch({ type: 'mode', mode: option.value })} /><span className="choice-title">{option.title}</span><span className="choice-text">{option.text}</span></label>)}</div></fieldset>
+          <LocationStep selectedPosition={state.location} onPositionSelect={(position) => dispatch({ type: 'location', location: position })} /></section>}
         {state.step === 1 && state.analysis && <DrawStep key={state.analysis.id} analysisId={state.analysis.id} initialMode={state.mode} lockedMode center={state.location} savedGeometry={state.analysis.geometry} savedMeasurements={state.analysis.measurements} onModeChange={(mode) => dispatch({ type: 'mode', mode })} onSaved={() => { void refresh(state.analysis!.id); }} />}
         {state.step === 2 && state.analysis && <PhotoStep analysis={state.analysis} onAnalysisChange={(analysis) => dispatch({ type: 'analysis', analysis })} />}
         {state.step === 3 && <PreferencesStep mode={state.mode} goal={state.goal} params={state.params} onGoalChange={(goal) => dispatch({ type: 'goal', goal })} onParamsChange={(params) => dispatch({ type: 'params', params })} onValidityChange={(valid) => dispatch({ type: 'prefsValid', valid })} />}

@@ -40,6 +40,8 @@ describe('sourced catalog files', () => {
       if (p.native_tr !== 'unknown') expect(fields.has('native_tr')).toBe(true);
       if (p.invasive_risk !== 'unknown') expect(fields.has('invasive_risk')).toBe(true);
       if (p.allergen_note !== null) expect(fields.has('allergen_note')).toBe(true);
+      if (p.edible === 'yes') expect(fields.has('edible')).toBe(true);
+      if (p.greenhouse === 'yes') expect(fields.has('greenhouse')).toBe(true);
     }
   });
 

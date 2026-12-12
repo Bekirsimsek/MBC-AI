@@ -16,6 +16,14 @@ export type WizardAction =
 
 export const STEP_LABELS = ['Konum', 'Çizim', 'Fotoğraf', 'Tercihler', 'Sonuç'] as const;
 
+/** Step names in each section's own words. */
+export function stepLabel(step: Step, mode: GeometryMode): string {
+  if (mode === 'polygon') return ['Konum', 'Alanı çiz', 'Fotoğraf', 'Kullanım', 'Sonuç'][step]!;
+  return ['Konum', 'Sokağı çiz', 'Fotoğraf', 'Tercihler', 'Sonuç'][step]!;
+}
+
+export const MODE_TITLE_TR: Record<GeometryMode, string> = { polygon: 'Boş arazi yeşillendirme', corridor: 'Sokak / cadde peyzaj tasarımı' };
+
 /** Steps shown for a mode: a lot (polygon) skips the photo step. */
 export function stepsFor(mode: GeometryMode): Step[] {
   return mode === 'polygon' ? [0, 1, 3, 4] : [0, 1, 2, 3, 4];
@@ -34,12 +42,12 @@ export function prevStep(step: Step, mode: GeometryMode): Step {
 /** A lot needs a land use, and a tree lot also needs the tree kind. Corridors have no such choice. */
 export function landUseReady(mode: GeometryMode, params: DesignParams): boolean {
   if (mode !== 'polygon') return true;
-  return params.land_use === 'agriculture' || (params.land_use === 'trees' && params.tree_kind !== null);
+  return (params.land_use === 'agriculture' && params.farming !== null) || (params.land_use === 'trees' && params.tree_kind !== null);
 }
 
 /** Params sent with the scenario request: the lot choice never leaks into a corridor analysis. */
 export function paramsForMode(mode: GeometryMode, params: DesignParams): DesignParams {
-  return mode === 'polygon' ? params : { ...params, land_use: null, tree_kind: null };
+  return mode === 'polygon' ? params : { ...params, land_use: null, tree_kind: null, farming: null };
 }
 
 export const initialWizardState: WizardState = {
@@ -74,7 +82,7 @@ export const CLIMATE_STATUS_TR: Record<ClimateStatus, string> = {
   idle: 'İklim verisi henüz istenmedi.',
   loading: 'İklim verisi arka planda alınıyor…',
   ready: 'İklim verisi alındı (Open-Meteo / ERA5).',
-  failed: 'İklim verisi alınamadı; bitki önerileri koşullu kalır.',
+  failed: 'İklim verisi alınamadı; bitki önerilerini sahada kontrol etmeniz gerekecek.',
 };
 
 /** What the result step must say honestly: valid scenario count and every warning from the server. */
@@ -95,10 +103,10 @@ export function resultSummary(analysis: Analysis | null) {
     total: scenarios.length,
     warnings: analysis?.warnings ?? [],
     headline: valid >= 2
-      ? `${valid} geçerli senaryo üretildi.`
+      ? `${valid} uygun seçenek hazırlandı.`
       : valid === 1
-        ? 'Yalnız 1 geçerli senaryo üretildi; karşılaştırma için en az iki gerekir.'
-        : 'Geçerli senaryo üretilemedi. Nedenler aşağıda.',
+        ? 'Yalnız 1 uygun seçenek çıktı; karşılaştırma için en az iki gerekirdi.'
+        : 'Uygun bir seçenek çıkmadı. Nedenler aşağıda.',
   };
 }
 

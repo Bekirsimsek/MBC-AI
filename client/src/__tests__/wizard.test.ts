@@ -45,9 +45,9 @@ describe('result summary', () => {
   it('never reports success without a valid scenario', () => {
     const none = resultSummary({ ...lot, scenarios: lot.scenarios.map((s) => ({ ...s, valid: false })) });
     expect(none.valid).toBe(0);
-    expect(none.headline).toMatch(/Geçerli senaryo üretilemedi/);
+    expect(none.headline).toMatch(/Uygun bir seçenek çıkmadı/);
     expect(resultSummary({ ...lot, scenarios: [lot.scenarios[0]!] }).headline).toMatch(/Yalnız 1/);
-    expect(resultSummary(null).headline).toMatch(/üretilemedi/);
+    expect(resultSummary(null).headline).toMatch(/çıkmadı/);
   });
 });
 
@@ -120,13 +120,14 @@ describe('alan (çokgen) akışı', () => {
     expect(landUseReady('polygon', base)).toBe(false);
     expect(landUseReady('polygon', { ...base, land_use: 'trees' })).toBe(false);
     expect(landUseReady('polygon', { ...base, land_use: 'trees', tree_kind: 'fruit' })).toBe(true);
-    expect(landUseReady('polygon', { ...base, land_use: 'agriculture' })).toBe(true);
+    expect(landUseReady('polygon', { ...base, land_use: 'agriculture' })).toBe(false);
+    expect(landUseReady('polygon', { ...base, land_use: 'agriculture', farming: 'greenhouse' })).toBe(true);
     expect(landUseReady('corridor', base)).toBe(true);
   });
 
   it('never sends the lot choice with a corridor analysis', () => {
     const params = { ...initialWizardState.params, land_use: 'trees' as const, tree_kind: 'fruit' as const };
-    expect(paramsForMode('corridor', params)).toMatchObject({ land_use: null, tree_kind: null });
+    expect(paramsForMode('corridor', params)).toMatchObject({ land_use: null, tree_kind: null, farming: null });
     expect(paramsForMode('polygon', params)).toMatchObject({ land_use: 'trees', tree_kind: 'fruit' });
   });
 });
