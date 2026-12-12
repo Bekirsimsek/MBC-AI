@@ -47,11 +47,11 @@ export function ResultsStep({ analysis, placeLabel = null }: { analysis: Analysi
     </section>
     {landUse ? <LandUsePlan analysis={analysis} /> : analysis.mode === 'corridor' ? <><ScenarioStories scenarios={analysis.scenarios} /><CrossSection measurements={analysis.measurements} params={analysis.params} /></> : <AllocationBar scenarios={analysis.scenarios} measurements={analysis.measurements} />}
     <details className="details-panel">
-      <summary>Ayrıntılar: tüm ölçüler, iklim tablosu, hesap kontrolleri ve kaynaklar</summary>
+      <summary>{landUse ? 'Ayrıntılar: tüm ölçüler, iklim tablosu ve kaynaklar' : 'Ayrıntılar: tüm ölçüler, iklim tablosu, seçeneklerin karşılaştırması ve kaynaklar'}</summary>
       <div className="details-body">
         <MeasurementTable measurements={analysis.measurements} />
         <ClimateCard climate={analysis.climate} />
-        <ScenarioCompare scenarios={analysis.scenarios} />
+        {!landUse && <ScenarioCompare scenarios={analysis.scenarios} />}
         <PlantList plants={landUse ? landUsePlants(landUse, analysis.params.tree_kind, analysis.plant_candidates, analysis.params.farming) : analysis.plant_candidates.filter(isOrnamental)} />
         <SourcesPanel analysis={analysis} />
       </div>

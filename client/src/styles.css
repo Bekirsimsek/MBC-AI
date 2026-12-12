@@ -226,3 +226,16 @@ thead th { font-size: 0.82rem; color: var(--ink-soft); text-transform: uppercase
   .brand h1 { font-size: 1.15rem; }
   .tagline { font-size: 0.8rem; }
 }
+
+/* Lot suitability gate */
+.suitability { border-radius: 12px; padding: 0.9rem 1.1rem; margin: 0 0 1.2rem; border: 1px solid; }
+.suitability h3 { margin: 0 0 0.4rem; font-size: 1.05rem; }
+.suitability ul { margin: 0.2rem 0 0.4rem; padding-left: 1.2rem; }
+.suitability p { margin: 0.3rem 0 0; }
+.suitability.ok { background: #eef8f0; border-color: #9fd3ac; color: #1f4d2b; }
+.suitability.bad { background: #fdf0ee; border-color: #e7a99d; color: #6b2216; }
+.suitability.pending { background: #f4f5f4; border-color: #d6dad6; color: #444; }
+.choice-card.disabled { opacity: 0.55; cursor: not-allowed; }
+.choice-card.disabled .choice-text { color: #8a2c1d; }
+/* Plain scenario summary */
+.plain-scenario { margin: 0.4rem 0 0; }

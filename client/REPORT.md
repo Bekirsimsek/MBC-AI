@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara · Ek · Uygunluk kapısı ve sade seçenek karşılaştırması
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** #5 / claude/project-thread-80djbf
+- **Ne yapıldı:** Boş arazide 3. adım önce alanın yeşillendirmeye uygun olup olmadığını söylüyor; uygunsa seçenekler soruluyor, değilse seçenekler gizlenip nedeni açıklanıyor ve "Planı oluştur" kapanıyor. İklimin dışladığı seçenek kartta gerekçesiyle devre dışı. Senaryo karşılaştırmasındaki teknik kontrol listesi, skor ve formül kaldırıldı; yerine sade "uygulanabilir / uygulanamıyor, çünkü…" açıklaması geldi. Boş arazide üç seçenek karşılaştırması gösterilmiyor.
+- **Değişen dosyalar:** client/src/App.tsx, PreferencesStep.tsx, lotSuitability.ts (yeni), api.ts (getPlantCatalog), ResultsStep.tsx, results/ScenarioCompare.tsx, results/plain.ts (plainReasons), styles.css
+- **Testler:** suitability.test.tsx (yeni, 5), results/App testleri güncellendi; client 67/67
+- **Elle doğrulama:** Playwright ile boş arazi akışı; uygunluk paneli ve seçenekler görüldü.
+- **Sözleşme etkisi:** yok
+- **Varsayımlar / bilinmeyenler:** Toprak, mülkiyet ve altyapı uygunluğu veride yok; panel bunların yerinde kontrolünü hatırlatıyor.
+- **Açık işler / riskler:** Çok küçük alan senaryosu yalnız birim testle denendi (haritada çizilemedi).
+
 ### 12 Ara 20:00 · Açıklayıcı sonuç ekranı ve gözden geçirme düzeltmeleri
 - **Yapan:** Claude Code (Bekir'in isteğiyle)
 - **PR / branch:** claude/project-thread-80djbf

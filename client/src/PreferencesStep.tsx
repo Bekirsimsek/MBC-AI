@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { DesignParams, Farming, GeometryMode, Goal, LandUse, TreeKind } from '@urban2053/shared';
+import type { DesignParams, Farming, GeometryMode, Goal, LandOption, LandUse, Suitability, TreeKind } from '@urban2053/shared';
 
 type Props = {
   mode?: GeometryMode;
@@ -8,6 +8,8 @@ type Props = {
   onGoalChange: (goal: Goal) => void;
   onParamsChange: (params: DesignParams) => void;
   onValidityChange?: (valid: boolean) => void;
+  /** Lot flow only: whether the drawn site can be greened; options are asked only when it can. */
+  suitability?: Suitability;
 };
 type WidthKey = 'pedestrian_clear_m' | 'buffer_m';
 
@@ -38,25 +40,56 @@ const TREE_KIND_OPTIONS: { value: TreeKind; title: string; text: string }[] = [
   { value: 'non_fruit', title: 'Meyvesiz ağaç', text: 'Gölge ve süs ağaçları (ör. ıhlamur, akçaağaç).' },
 ];
 
-function ChoiceCards<T extends string>({ name, legend, options, value, onChange }: { name: string; legend: string; options: { value: T; title: string; text: string }[]; value: T | null; onChange: (value: T) => void }) {
-  return <fieldset className="choice-group"><legend>{legend}</legend><div className="choice-grid">{options.map((option) => <label key={option.value} className={`choice-card${value === option.value ? ' selected' : ''}`}>
-    <input type="radio" name={name} value={option.value} checked={value === option.value} onChange={() => onChange(option.value)} />
-    <span className="choice-title">{option.title}</span><span className="choice-text">{option.text}</span>
-  </label>)}</div></fieldset>;
+function ChoiceCards<T extends string>({ name, legend, options, value, onChange, blocked = {} }: { name: string; legend: string; options: { value: T; title: string; text: string }[]; value: T | null; onChange: (value: T) => void; blocked?: Partial<Record<T, string>> }) {
+  return <fieldset className="choice-group"><legend>{legend}</legend><div className="choice-grid">{options.map((option) => {
+    const reason = blocked[option.value];
+    return <label key={option.value} className={`choice-card${value === option.value ? ' selected' : ''}${reason ? ' disabled' : ''}`}>
+      <input type="radio" name={name} value={option.value} checked={value === option.value} disabled={Boolean(reason)} onChange={() => onChange(option.value)} />
+      <span className="choice-title">{option.title}</span><span className="choice-text">{reason ? `Uygun değil: ${reason}` : option.text}</span>
+    </label>;
+  })}</div></fieldset>;
+}
+
+const PENDING_SUITABILITY: Suitability = { suitable: null, reasons: ['Alan bilgisi yükleniyor…'], blocked: {} };
+
+/** Plain verdict on the drawn site, shown above (or instead of) the options. */
+export function SuitabilityPanel({ suitability }: { suitability: Suitability }) {
+  if (suitability.suitable === null) return <div className="suitability pending" role="status"><p>{suitability.reasons[0]}</p></div>;
+  if (!suitability.suitable) return <div className="suitability bad" role="alert">
+    <h3>Bu alan yeşillendirmeye uygun değil</h3>
+    <ul>{suitability.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+    <p>Geri dönüp alanı daha geniş çizebilir, dokunulmayacak yerleri azaltabilir ya da başka bir yer seçebilirsiniz.</p>
+  </div>;
+  return <div className="suitability ok" role="status">
+    <h3>Bu alan yeşillendirmeye uygun görünüyor</h3>
+    <ul>{suitability.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+    <p className="note">Toprak, mülkiyet ve yer altı hatları yine de yerinde kontrol edilmeli.</p>
+  </div>;
 }
 
 /** Lot (polygon) preferences: only the land use, and for trees the tree kind. */
-export function LandUseStep({ params, onParamsChange }: Pick<Props, 'params' | 'onParamsChange'>) {
+export function LandUseStep({ params, onParamsChange, suitability = PENDING_SUITABILITY }: Pick<Props, 'params' | 'onParamsChange' | 'suitability'>) {
+  const b = suitability.blocked;
+  const treeBlocked: Partial<Record<TreeKind, string>> = { ...(b.trees_fruit ? { fruit: b.trees_fruit } : {}), ...(b.trees_non_fruit ? { non_fruit: b.trees_non_fruit } : {}) };
+  const farmBlocked: Partial<Record<Farming, string>> = { ...(b.agriculture_greenhouse ? { greenhouse: b.agriculture_greenhouse } : {}), ...(b.agriculture_open_field ? { open_field: b.agriculture_open_field } : {}) };
+  const all = (keys: LandOption[]) => keys.every((k) => b[k]);
+  const landBlocked: Partial<Record<LandUse, string>> = {
+    ...(all(['trees_fruit', 'trees_non_fruit']) ? { trees: 'Bu yerin iklimine katalogdaki ağaçların hiçbiri uymuyor.' } : {}),
+    ...(all(['agriculture_greenhouse', 'agriculture_open_field']) ? { agriculture: 'Bu yerin iklimine katalogdaki ürünlerin hiçbiri uymuyor.' } : {}),
+  };
   return <section aria-labelledby="preferences-heading" className="wizard-step">
-    <h2 id="preferences-heading">Alanı nasıl yeşillendirmek istersiniz?</h2>
-    <ChoiceCards name="land-use" legend="Kullanım" options={LAND_USE_OPTIONS} value={params.land_use} onChange={(land_use) => onParamsChange({ ...params, land_use, tree_kind: land_use === 'trees' ? params.tree_kind : null, farming: land_use === 'agriculture' ? params.farming : null })} />
-    {params.land_use === 'trees' && <ChoiceCards name="tree-kind" legend="Ne tür ağaç?" options={TREE_KIND_OPTIONS} value={params.tree_kind} onChange={(tree_kind) => onParamsChange({ ...params, tree_kind })} />}
-    {params.land_use === 'agriculture' && <ChoiceCards name="farming" legend="Nasıl bir tarım?" options={FARMING_OPTIONS} value={params.farming} onChange={(farming) => onParamsChange({ ...params, farming })} />}
+    <h2 id="preferences-heading">{suitability.suitable === false ? 'Alanın durumu' : 'Alanı nasıl yeşillendirmek istersiniz?'}</h2>
+    <SuitabilityPanel suitability={suitability} />
+    {suitability.suitable === true && <>
+      <ChoiceCards name="land-use" legend="Kullanım" options={LAND_USE_OPTIONS} value={params.land_use} blocked={landBlocked} onChange={(land_use) => onParamsChange({ ...params, land_use, tree_kind: land_use === 'trees' ? params.tree_kind : null, farming: land_use === 'agriculture' ? params.farming : null })} />
+      {params.land_use === 'trees' && <ChoiceCards name="tree-kind" legend="Ne tür ağaç?" options={TREE_KIND_OPTIONS} value={params.tree_kind} blocked={treeBlocked} onChange={(tree_kind) => onParamsChange({ ...params, tree_kind })} />}
+      {params.land_use === 'agriculture' && <ChoiceCards name="farming" legend="Nasıl bir tarım?" options={FARMING_OPTIONS} value={params.farming} blocked={farmBlocked} onChange={(farming) => onParamsChange({ ...params, farming })} />}
+    </>}
   </section>;
 }
 
 export function PreferencesStep(props: Props) {
-  if (props.mode === 'polygon') return <LandUseStep params={props.params} onParamsChange={props.onParamsChange} />;
+  if (props.mode === 'polygon') return <LandUseStep params={props.params} onParamsChange={props.onParamsChange} suitability={props.suitability} />;
   return <CorridorPreferences {...props} />;
 }
 

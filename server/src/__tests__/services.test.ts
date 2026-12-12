@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createClimateService, climatePeriod } from '../services/openMeteo.js';
 import { createGeocoder, placeLabel } from '../services/nominatim.js';
+import { DEFAULT_APP_CONTACT } from '../app.js';
 import { createAnalysisStore } from '../store.js';
 import { loadDemo, saveDemo } from '../services/demo.js';
 
@@ -40,6 +41,12 @@ describe('C5 external services (no external network)', () => {
     expect(await geocode('Karabük')).toHaveLength(1);
     expect(fetcher).toHaveBeenCalledOnce();
     expect(fetcher.mock.calls[0]?.[1]?.headers).toMatchObject({ 'User-Agent': 'URBAN2053/0.1 (demo@example.invalid)' });
+  });
+  it('searches with the project address when APP_CONTACT is empty, instead of failing', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => Response.json([{ display_name: 'İstanbul', lat: '41.0', lon: '28.9' }]));
+    const geocode = createGeocoder(DEFAULT_APP_CONTACT, fetcher, directory + '-default');
+    expect(await geocode('istanbul')).toEqual([{ label: 'İstanbul', lat: 41, lon: 28.9 }]);
+    expect(fetcher.mock.calls[0]?.[1]?.headers).toMatchObject({ 'User-Agent': `URBAN2053/0.1 (${DEFAULT_APP_CONTACT})` });
   });
   it('reverse-geocodes a point once to a short place name and caches it', async () => {
     const fetcher = vi.fn<typeof fetch>(async () => Response.json({ address: { suburb: 'Moda', city_district: 'Kadıköy', province: 'İstanbul', road: 'Bahariye Cd.', house_number: '5' } }));

@@ -22,14 +22,14 @@ describe('C9 sonuç ekranı', () => {
 
   it('renders the lot fixture with a side-by-side table and before/after allocation bars', () => {
     const html = render(lot());
-    expect(html).toContain('Senaryo karşılaştırması');
-    expect(html).toContain('Senaryoların yan yana alan karşılaştırması');
+    expect(html).toContain('Seçeneklerin karşılaştırması');
+    expect(html).toContain('Seçeneklerin yan yana alan karşılaştırması');
     expect(html).toContain('Alan dağılımı');
     expect(html).toContain('Dağılım şemasıdır, yerleşim değildir');
     expect(html).toContain('Önce');
     expect(html).toContain('Sonra · Dengeli');
     expect(html).toContain('Sonra · Ekolojik');
-    expect(html).toContain('Geçerli');
+    expect(html).toContain('Uygulanabilir');
   });
 
   it('shows Turkish labels, never raw method, unit or intervention ids', () => {
@@ -43,11 +43,15 @@ describe('C9 sonuç ekranı', () => {
     expect(html).not.toContain('planting:');
   });
 
-  it('shows scenario metrics, including the pedestrian share', () => {
+  it('shows scenario metrics in plain words, including the walking share, with no score or engine checks', () => {
     const html = render(lot());
-    expect(html).toContain('Yaya alanı');
-    expect(html).toContain('Kullanılan aday alan');
-    expect(html).toContain('Skor (0–1)');
+    expect(html).toContain('Yürüme alanı');
+    expect(html).toContain('Düzenlenen toplam alan');
+    expect(html).toContain('ölçülerinize sığıyor');
+    expect(html).not.toContain('Skor');
+    expect(html).not.toContain('Geçti');
+    expect(html).not.toContain('Formül');
+    expect(html).not.toContain('counts_as');
   });
 
   it('draws the corridor strip inside the sidewalk, not next to it', () => {
@@ -94,10 +98,12 @@ describe('C9 sonuç ekranı', () => {
 
   it('shows invalid scenarios with their reason as text, not only colour', () => {
     const analysis = lot();
-    analysis.scenarios[1] = { ...analysis.scenarios[1]!, valid: false, invalid_reasons: ['Aday alan yok.'] };
+    analysis.scenarios[1] = { ...analysis.scenarios[1]!, valid: false, invalid_reasons: ['Aday alan yok.', 'Yaya geçişi ve tampon korunur: 1,2 ≥ 1,8 değil.'] };
     const html = render(analysis);
-    expect(html).toContain('Geçersiz');
-    expect(html).toContain('Neden: Aday alan yok.');
+    expect(html).toContain('Uygulanamıyor');
+    expect(html).toContain('Kullanılabilir alan yok.');
+    expect(html).toContain('Yayaların rahat yürüyeceği genişlik kalmıyor.');
+    expect(html).not.toContain('≥');
     expect(html).toContain('Sonra · Ekolojik (geçersiz)');
   });
 });
@@ -172,8 +178,10 @@ describe('sade alan sonucu (ağaç / tarım)', () => {
   it('explains an agriculture lot and keeps the details collapsed', () => {
     const html = render(lotWith('agriculture', null));
     expect(html).toContain('açık tarıma');
-    expect(html).toContain('Kent tarımı (bostan, sebze bahçesi)');
+    expect(html).toContain('Kent tarımı');
     expect(html).toContain('<details class="details-panel">');
+    // A lot gets one plan, so the three-option comparison is not shown.
+    expect(html).not.toContain('Seçeneklerin karşılaştırması');
     expect(html).toContain('uygun ürün kaydı yok');
   });
 

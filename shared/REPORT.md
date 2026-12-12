@@ -21,6 +21,15 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara · Ek · siteSuitability
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** #5 / claude/project-thread-80djbf
+- **Ne yapıldı:** `siteSuitability(measurements, climate, plants)` eklendi: çizim yoksa karar yok; kullanılabilir alan yoksa veya PROTOTYPE_MIN_AREA_M2 altındaysa uygun değil; iklim tüm bitkilerini dışlayan seçenek kapanır (sera iklimden etkilenmez); hiçbir seçenek kalmazsa uygun değil. Gerekçeler sade Türkçe.
+- **Değişen dosyalar:** shared/src/suitability.ts (yeni), shared/src/index.ts
+- **Testler:** suitability.test.ts (5); shared 148/148
+- **Sözleşme etkisi:** yok (yalnız yeni dışa aktarım)
+- **Açık işler / riskler:** En küçük alan bir prototip parametresidir, mevzuat değildir.
+
 ### 12 Ara 19:30 · Arazi için ağaç / tarım kullanım senaryosu
 - **Yapan:** Claude Code (Bekir'in isteğiyle)
 - **PR / branch:** claude/project-thread-80djbf

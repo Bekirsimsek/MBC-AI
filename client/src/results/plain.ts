@@ -112,3 +112,29 @@ export function scenarioFacts(scenario: Scenario): string[] {
     seating ? 'Oturma yerleri eklenir (sayısı sahada belirlenir).' : null,
   ].filter((item): item is string => item !== null);
 }
+
+/** Plain Turkish for a scenario check that failed, keyed by the engine's check name. */
+const CHECK_PLAIN_TR: Record<string, string> = {
+  'Aday alan var': 'Yeşillendirilebilecek boş yer kalmıyor.',
+  'Toplam alan aday alanı aşmaz': 'Önerilenler alana sığmıyor.',
+  'İzin gerektiren müdahale yalnız izinle': 'Bazı öneriler belediye izni gerektiriyor.',
+  'Alan iki kez sayılmaz': 'Aynı yer iki öneriye birden verilmiş.',
+  'Korunan alan ve yaya geçişi müdahaleye verilmez': 'Öneriler dokunulmayacak yerlere veya yürüme yoluna taşıyor.',
+  'Her müdahale 0 veya minimum alanın üstünde': 'Alan, önerilerin istediği en küçük ölçüden küçük.',
+  'Alan minimum alanın üstünde': 'Alan, önerilerin istediği en küçük ölçüden küçük.',
+  'Yaya geçişi ve tampon korunur': 'Yayaların rahat yürüyeceği genişlik kalmıyor.',
+  'Müdahaleler minimum genişliği sağlar': 'Kaldırımda bitki için yeterli genişlik kalmıyor.',
+};
+
+/** Why a scenario cannot be applied, in words a resident understands; duplicates removed. */
+export function plainReasons(reasons: string[]): string[] {
+  const out = reasons.map((reason) => {
+    const name = Object.keys(CHECK_PLAIN_TR).find((key) => reason.startsWith(`${key}:`));
+    if (name) return CHECK_PLAIN_TR[name]!;
+    return reason
+      .replace(/Aday şerit/g, 'Yeşil şerit').replace(/aday şerit/g, 'yeşil şerit')
+      .replace(/Aday alan/g, 'Kullanılabilir alan').replace(/aday alan/g, 'kullanılabilir alan')
+      .replace(/Korunan alan/g, 'Dokunulmayacak alan').replace(/sahayı/g, 'alanı').replace(/sahanın/g, 'alanın');
+  });
+  return [...new Set(out)];
+}

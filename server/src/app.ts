@@ -7,6 +7,9 @@ import { createGeocodeRouter } from './routes/geocode.js';
 import { createDemoRouter } from './routes/demo.js';
 import { createClimateService } from './services/openMeteo.js';
 import { createGeocoder, type Geocoder } from './services/nominatim.js';
+
+/** Identifies the app to Nominatim when APP_CONTACT is not set (usage policy asks for an identifying User-Agent). */
+export const DEFAULT_APP_CONTACT = 'https://github.com/Bekirsimsek/MBC-AI';
 import { loadCatalog } from './services/catalog.js';
 import { createPhotoAnalyzer } from './services/ai/index.js';
 import { apiError, errorHandler } from './errors.js';
@@ -36,7 +39,7 @@ export function createApp(options: AppOptions = {}) {
   });
   app.use('/api/analyses', createAnalysesRouter(createAnalysisStore(), deps, options.demoDirectory));
   app.use('/api/catalog', createCatalogRouter(deps.catalog));
-  app.use('/api/geocode', createGeocodeRouter(options.geocode ?? createGeocoder(env.APP_CONTACT)));
+  app.use('/api/geocode', createGeocodeRouter(options.geocode ?? createGeocoder(env.APP_CONTACT?.trim() || DEFAULT_APP_CONTACT)));
   app.use('/api/demo', createDemoRouter(options.demoDirectory));
   app.use((_req, res) => apiError(res, 404, 'NOT_FOUND', 'İstenen servis bulunamadı.'));
   app.use(errorHandler);
