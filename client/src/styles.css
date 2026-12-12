@@ -18,3 +18,5 @@
 .prototype-note { border-left: 4px solid #176b3a; padding: 0.5rem; background: #eef8f0; }
 .photo-result { display: grid; gap: 0.5rem; margin-top: 1rem; }
 .photo-result fieldset { display: grid; gap: 0.4rem; }
+.badge { display: inline-block; padding: 0.1rem 0.45rem; border: 1px solid #8a5a00; border-radius: 0.25rem; background: #fff4d6; color: #5c3b00; font-weight: 700; font-size: 0.8rem; }
+.climate-status { font-size: 0.9rem; }

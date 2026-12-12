@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Analysis, AreaType, PhotoAnalysis } from '@urban2053/shared';
-import { updateObservations, uploadPhoto } from './api';
+import { getAnalysis, updateObservations, uploadPhoto } from './api';
 import { resizeImageForUpload } from './lib/imageResize';
 
 type Props = { analysis: Analysis; onAnalysisChange: (analysis: Analysis) => void };
@@ -17,8 +17,9 @@ export function PhotoStep({ analysis, onAnalysisChange }: Props) {
     setLoading(true); setError(null);
     try {
       const resized = await resizeImageForUpload(file);
-      const result = await uploadPhoto(analysis.id, resized);
-      onAnalysisChange({ ...analysis, photo: result });
+      await uploadPhoto(analysis.id, resized);
+      // Re-read the record: the server also updates warnings and area type.
+      onAnalysisChange(await getAnalysis(analysis.id));
     } catch (uploadError) { setError(uploadError instanceof Error ? uploadError.message : 'Fotoğraf yüklenemedi.'); }
     finally { setLoading(false); }
   }
@@ -41,7 +42,7 @@ export function PhotoStep({ analysis, onAnalysisChange }: Props) {
     <h2 id="photo-heading">Fotoğraf</h2>
     <p>Yüz ve plaka gibi kişisel verileri içermeyen bir fotoğraf seçin. Görsel sunucuda saklanmaz.</p>
     <label htmlFor="site-photo">Saha fotoğrafı</label>
-    <input id="site-photo" type="file" accept="image/*" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+    <input id="site-photo" type="file" accept="image/jpeg,image/png" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
     <button type="button" onClick={() => void handleUpload()} disabled={loading}>{loading ? 'Analiz ediliyor…' : 'Fotoğrafı analiz et'}</button>
     {error && <p role="alert">{error}</p>}
     {photo?.status === 'failed' && <p role="status">AI analizi tamamlanamadı: {photo.error.message_tr} Fotoğraf adımını atlayıp devam edebilirsiniz.</p>}
@@ -56,11 +57,11 @@ function PhotoResult({ photo, onAreaTypeChange, onObstacleChange }: { photo: Ext
     <select id="area-type" value={photo.user_corrections.area_type ?? photo.area_type.value} onChange={(event) => onAreaTypeChange(event.target.value as AreaType)}>
       {Object.entries(areaLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
     </select>
-    <p>{photo.model === 'mock' ? 'Deneme verisi: gerçek görsel analizi yapılmadı.' : `Model: ${photo.model}`}</p>
-    <fieldset><legend>Engeller</legend>
+    {photo.model === 'mock' ? <p><span className="badge">Deneme verisi</span> Gerçek görsel analizi yapılmadı; sonuç örnektir.</p> : <p>Model: {photo.model} · AI gözlemi, ölçüm değildir.</p>}
+    <fieldset><legend>Engeller (yanlış tespit edileni işaretleyip çıkarın)</legend>
       {photo.obstacles.length === 0 ? <p>Engel bulunmadı.</p> : photo.obstacles.map((obstacle) => <label key={obstacle.description}>
         <input type="checkbox" checked={photo.user_corrections.obstacles_removed.includes(obstacle.description)} onChange={(event) => void onObstacleChange(obstacle.description, event.target.checked)} />
-        {obstacle.description}
+        Çıkar: {obstacle.description}
       </label>)}
     </fieldset>
   </div>;
