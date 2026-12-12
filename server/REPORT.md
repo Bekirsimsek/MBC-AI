@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 23:14 · Uydu görüntüsüyle arazi kontrolü (sunucu)
+- **Yapan:** Bekir (+ Claude Code)
+- **PR/branch:** claude/project-thread-80djbf
+- **Ne yapıldı:** `POST /api/satellite`: çizilen alan için EOX'tan tek görüntü alır, yapay zekâya (gemini/groq; testte mock) kullanıcının seçimi ve fotoğraf gözlemleriyle birlikte gönderir; yanıt şemaya uymaz veya rakam içerirse atılır. Sonuç önbelleğe yazılır. 3 km'den geniş alan reddedilir. `/api/health` artık açık uydu katmanının adresini ve atfını verir (eksik uydu düğmesi sorunu); özel katman adresi gizli kalır.
+- **Değişen dosyalar:** server/src/services/satellite.ts (yeni), server/src/routes/satellite.ts (yeni), server/src/app.ts, .env.example, testler
+- **Testler:** satellite.test.ts (6), health.test.ts güncellendi; server 118/118
+- **Elle doğrulama:** Playwright, arazi akışı masaüstü ve mobil
+- **Sözleşme etkisi:** yeni uç nokta, mevcutlar değişmedi
+- **Varsayımlar:** Görüntü kullanıcı düğmeye basınca, alan başına bir kez istenir; toplu veya önceden karo indirme yok.
+- **Açık işler:** Canlı EOX ve Gemini ile demo öncesi bir kez denenmeli (bu ortamdan erişilemedi).
+
 ### 12 Ara 22:05 · Senaryolar · Fotoğraf gözlemleri hesaba bağlandı
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** #12 / claude/project-thread-80djbf

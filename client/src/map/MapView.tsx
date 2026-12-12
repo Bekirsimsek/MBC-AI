@@ -66,8 +66,8 @@ export function MapView({ selectedPosition, onPositionSelect }: MapViewProps) {
             <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution={OSM_ATTRIBUTION} />
           </LayersControl.BaseLayer>
           {satellite && (
-            <LayersControl.BaseLayer name="Uydu">
-              <TileLayer url={satellite.tileUrl} attribution={satellite.attribution} />
+            <LayersControl.BaseLayer name="Uydu (Sentinel-2, 10 m)">
+              <TileLayer url={satellite.tileUrl} attribution={satellite.attribution} maxNativeZoom={satellite.maxNativeZoom} maxZoom={19} />
             </LayersControl.BaseLayer>
           )}
         </LayersControl>

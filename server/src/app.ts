@@ -1,11 +1,13 @@
 import express from 'express';
-import { CONTRACT_VERSION, computeMeasurements, filterPlants, buildScenarios } from '@urban2053/shared';
+import { CONTRACT_VERSION, computeMeasurements, filterPlants, buildScenarios, SATELLITE_ATTRIBUTION_TR, SATELLITE_MAX_NATIVE_ZOOM, SATELLITE_TILE_URL } from '@urban2053/shared';
 import { createAnalysisStore } from './store.js';
 import { createAnalysesRouter, type AnalysisDependencies } from './routes/analyses.js';
 import { createCatalogRouter } from './routes/catalog.js';
 import { createGeocodeRouter } from './routes/geocode.js';
 import { createDemoRouter } from './routes/demo.js';
 import { createMapRouter } from './routes/map.js';
+import { createSatelliteRouter } from './routes/satellite.js';
+import { createSatelliteReader, createSatelliteService, eoxImageFetcher, type SatelliteService } from './services/satellite.js';
 import { createBuildingSource, DEFAULT_OVERPASS_URL, type BuildingSource } from './services/overpass.js';
 import { createClimateService } from './services/openMeteo.js';
 import { createGeocoder, type Geocoder } from './services/nominatim.js';
@@ -23,6 +25,7 @@ export interface AppOptions {
   geocode?: Geocoder;
   buildings?: BuildingSource;
   demoDirectory?: string;
+  satellite?: SatelliteService;
 }
 
 export function createApp(options: AppOptions = {}) {
@@ -39,14 +42,18 @@ export function createApp(options: AppOptions = {}) {
     const ai_configured = (env.AI_PROVIDER === 'gemini' && Boolean(env.GEMINI_API_KEY?.trim())) ||
       (env.AI_PROVIDER === 'groq' && Boolean(env.GROQ_API_KEY?.trim()));
     // Only report readiness; never expose private API keys in this response.
-    const satellite_configured = Boolean(env.SATELLITE_TILE_URL?.trim() && env.SATELLITE_ATTRIBUTION?.trim());
+    // Satellite layer: a custom one from server/.env stays private (its URL may carry a key); otherwise the open
+    // EOX Sentinel-2 cloudless layer, which needs no key, is offered with its attribution.
+    const custom = Boolean(env.SATELLITE_TILE_URL?.trim() && env.SATELLITE_ATTRIBUTION?.trim());
     // live: real model with a key; mock: labelled test data; off: photo analysis cannot run.
     const ai_mode = ai_configured ? 'live' : env.AI_PROVIDER === 'mock' ? 'mock' : 'off';
-    res.json({ ok: true, contract_version: CONTRACT_VERSION, ai_configured, ai_mode, satellite_configured });
+    res.json({ ok: true, contract_version: CONTRACT_VERSION, ai_configured, ai_mode, satellite_configured: true,
+      ...(custom ? {} : { satellite_tile_url: SATELLITE_TILE_URL, satellite_attribution: SATELLITE_ATTRIBUTION_TR, satellite_max_native_zoom: SATELLITE_MAX_NATIVE_ZOOM }) });
   });
   app.use('/api/analyses', createAnalysesRouter(createAnalysisStore(), deps, options.demoDirectory));
   app.use('/api/catalog', createCatalogRouter(deps.catalog));
   app.use('/api/geocode', createGeocodeRouter(options.geocode ?? createGeocoder(env.APP_CONTACT?.trim() || DEFAULT_APP_CONTACT)));
+  app.use('/api/satellite', createSatelliteRouter(options.satellite ?? createSatelliteService(eoxImageFetcher(), createSatelliteReader(env))));
   app.use('/api/map', createMapRouter(options.buildings ?? createBuildingSource(env.APP_CONTACT?.trim() || DEFAULT_APP_CONTACT, env.OVERPASS_URL?.trim() || DEFAULT_OVERPASS_URL)));
   app.use('/api/demo', createDemoRouter(options.demoDirectory));
   app.use((_req, res) => apiError(res, 404, 'NOT_FOUND', 'İstenen servis bulunamadı.'));
