@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 21:37 · Sonuç · Tasarım kararları
+- **Yapan:** Bekir (+ Claude Code)
+- **PR / branch:** #10 / claude/project-thread-80djbf
+- **Ne yapıldı:** `designDecisions` sokak analizi için altı soruyu (hangi taraf, kaç m² yeşil, kaç ağaç, mevcut ağaçların korunması, öncelik, fotoğrafın etkisi) ölçü, harita, fotoğraf, katalog ve yönetmelik verisinden cevaplar. Her cevap kaynağını ve durumunu (hesaplandı / kısmen / veri eksik) taşır; eksikte hangi girdinin cevabı tamamlayacağını söyler.
+- **Değişen dosyalar:** shared/src/designDecisions.ts, shared/src/index.ts, testler
+- **Testler:** designDecisions.test.ts (6); shared 182/182
+- **Elle doğrulama:** Playwright: ölçüsüz, dar kaldırımlı ve fotoğraflı sokak
+- **Sözleşme etkisi:** yok (yeni fonksiyon, şema değişmedi)
+- **Varsayımlar / bilinmeyenler:** Taraf önerisi güneş yönü kuralıdır (sokak doğrultusundan), ölçü değildir; ekranda "Kısmen" ve kaynağıyla gösterilir. Ağaç sayısı katalogdaki kaynaklı dikim aralığından.
+- **Açık işler / riskler:** İki kaldırım ayrı ölçülmediği için taraf seçimi genişliğe göre yapılamıyor.
+
 ### 12 Ara 21:12 · Kaldırım · Haritadan ve fotoğraftan genişlik
 - **Yapan:** Bekir (+ Claude Code)
 - **PR / branch:** #9 / claude/project-thread-80djbf

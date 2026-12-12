@@ -272,3 +272,15 @@ thead th { font-size: 0.82rem; color: var(--ink-soft); text-transform: uppercase
 .width-facts small { grid-column: 1 / -1; color: var(--ink-soft); }
 .typed-widths { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: end; }
 .typed-widths p { flex-basis: 100%; margin: 0.3rem 0 0; }
+
+.decision-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; }
+.decision { padding: 0.8rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fff; }
+.decision-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+.decision-head h4 { margin: 0; }
+.decision-answer { font-weight: 600; margin: 0.4rem 0; }
+.decision ul { margin: 0.3rem 0; padding-left: 1.2rem; }
+.decision-unlock { margin: 0.4rem 0 0; padding: 0.4rem 0.6rem; border-radius: 8px; background: #fff7ed; border: 1px solid #fed7aa; }
+.status-pill { font-size: 0.78rem; padding: 0.1rem 0.5rem; border-radius: 999px; white-space: nowrap; border: 1px solid var(--line); }
+.status-answered { background: var(--green-50); }
+.status-partial { background: #fefce8; }
+.status-missing { background: #fff7ed; }
