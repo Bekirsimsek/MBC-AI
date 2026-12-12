@@ -1,5 +1,5 @@
 import { TreeFacts } from './TreeFacts';
-import { landUsePlants, type Analysis } from '@urban2053/shared';
+import { landUsePlants, lotTreeCount, type Analysis } from '@urban2053/shared';
 import { firstValid } from './explain';
 import { plainReasons, plantFacts, plantWarning, startChecklist } from './plain';
 
@@ -9,8 +9,12 @@ export function LandUsePlan({ analysis }: { analysis: Analysis }) {
   const valid = firstValid(analysis);
   const landUse = analysis.params.land_use;
   const plants = landUse ? landUsePlants(landUse, analysis.params.tree_kind, analysis.plant_candidates, analysis.params.farming) : [];
-  const usable = plants.filter((plant) => plant.fit !== 'excluded');
-  const excluded = plants.length - usable.length;
+  const fitsClimate = plants.filter((plant) => plant.fit !== 'excluded');
+  const excluded = plants.length - fitsClimate.length;
+  // Trees: how many fit the drawn lot on their catalog spacing; a tree that fits zero times is listed apart.
+  const counts = new Map(fitsClimate.map((p) => [p.id, landUse === 'trees' ? lotTreeCount(analysis, p) : null]));
+  const usable = fitsClimate.filter((p) => counts.get(p.id) !== 0);
+  const tooBig = fitsClimate.filter((p) => counts.get(p.id) === 0);
   const heading = landUse === 'agriculture' ? (analysis.params.farming === 'greenhouse' ? 'Serada yetiştirilebilecek ürünler' : 'Ekilebilecek ürünler') : analysis.params.tree_kind === 'fruit' ? 'Dikilebilecek meyve ağaçları' : 'Dikilebilecek ağaçlar';
   const steps = startChecklist(analysis);
   return <>
@@ -25,12 +29,14 @@ export function LandUsePlan({ analysis }: { analysis: Analysis }) {
         return <li key={plant.id}>
           <span className="tree-name">{plant.name_tr}</span>
           {plant.fit === 'suitable' && <span className="status-badge fit-suitable">Bu iklime uygun</span>}
+          {counts.get(plant.id) != null && <p className="lot-count"><strong>Bu alana yaklaşık {counts.get(plant.id)} ağaç sığar</strong> <small>(kare düzen, dikim aralığıyla)</small></p>}
           <ul className="fact-chips">{plantFacts(plant).map((fact) => <li key={fact}>{fact}</li>)}</ul>
           <TreeFacts plant={plant} />
           {warning && <small className="plant-warning"><span aria-hidden="true">⚠ </span>{warning}</small>}
           {plant.allergen_note && <small className="plant-note">{plant.allergen_note}</small>}
         </li>;
       })}</ul>}
+      {tooBig.length > 0 && <p className="note">Bu alana sığmayan, daha geniş yer isteyen ağaçlar: {tooBig.map((p) => `${p.name_tr} (${String(p.spacing_m).replace('.', ',')} m arayla)`).join(', ')}.</p>}
       {excluded > 0 && <p className="note">{excluded} seçenek bu yerin iklimine uymadığı için listeye alınmadı.</p>}
     </section>}
     {steps.length > 0 && <section className="result-card" aria-labelledby="before-heading">

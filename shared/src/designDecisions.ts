@@ -1,6 +1,8 @@
 import type { Analysis, PlantCandidate } from './schemas.js';
 import { freeSegments, plantingCount } from './geometry.js';
 import { assessSidewalk, TREE_STRIP_MIN_M, type SidewalkAssessment } from './sidewalkStandard.js';
+import { recommendedScenario } from './alternatives.js';
+import { GOAL_TR } from './scenarios.js';
 
 /**
  * "Tasarım kararları": six questions a street design must answer, each from the engines, the map, the photo and the
@@ -22,6 +24,8 @@ export interface DesignDecision {
 }
 
 const fmt = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
+/** Same rounding as the comparison table (two decimals), so the same area reads the same everywhere. */
+const fmt2 = (v: number) => String(Math.round(v * 100) / 100).replace('.', ',');
 const lower = (s: string) => s.toLocaleLowerCase('tr').replace(/\.$/, '');
 const REG = 'Kaldırım yönetmeliği (RG 7.11.2023)';
 const SIDEWALK_UNLOCK = 'Çizim adımında bugünkü kaldırım genişliğini yazın veya fotoğraf yükleyin.';
@@ -67,7 +71,7 @@ function sideDecision(analysis: Analysis, s: SidewalkAssessment): DesignDecision
   const zoneLine = zones.length ? [`Fotoğrafta yeşillendirmeye uygun görülen yerler: ${zones.join('; ')}.`] : [];
   if (s.planting === 'none') {
     const later = bearing !== null ? [`Kaldırım genişletildiğinde ağaçlar önce ${sunnySide(bearing).side}a dikilmeli.`] : [];
-    return { id: 'side', question: q, answer: 'Çizilen kaldırım bitkilendirilemez; önce kaldırımın genişletilmesi gerekir.', detail: [s.notes[2] ?? '', ...later].filter(Boolean),
+    return { id: 'side', question: q, answer: 'Çizilen kaldırım bitkilendirilemez; önce kaldırımın genişletilmesi gerekir.', detail: later,
       sources: [REG, widthSource(analysis)], status: 'answered', unlock: null };
   }
   if (bearing === null) return { id: 'side', question: q, answer: 'Sokak çizgisi olmadan belirlenemez.', detail: [], sources: [], status: 'missing', unlock: 'Haritada sokak boyunca çizgi çizin.' };
@@ -94,9 +98,20 @@ function greenAreaDecision(analysis: Analysis, s: SidewalkAssessment): DesignDec
   }
   const strip = s.planting === 'none' ? 0 : s.planting_strip_m ?? 0;
   const area = strip * length;
+  // Same number as the comparison and the plan: the recommended alternative, with the largest one beside it.
+  const rec = s.planting === 'none' ? null : recommendedScenario(analysis);
+  const valid = analysis.scenarios.filter((x) => x.valid);
+  if (rec?.valid && valid.length > 0) {
+    const max = valid.reduce((m, x) => (x.metrics.planted_m2 > m.metrics.planted_m2 ? x : m));
+    const same = Math.abs(max.metrics.planted_m2 - rec.metrics.planted_m2) < 0.05;
+    return { id: 'green_area', question: q,
+      answer: `Yaklaşık ${fmt2(rec.metrics.planted_m2)} m² (önerilen ${GOAL_TR[rec.goal].toLocaleLowerCase('tr')} seçenek, bir kaldırım boyunca)${same ? '' : `; en fazla ${fmt2(max.metrics.planted_m2)} m² (${GOAL_TR[max.goal].toLocaleLowerCase('tr')} seçenek)`}.`,
+      detail: [`Bugünkü kaldırımda yol tarafında ${fmt(strip)} m şerit kalıyor; seçenekler bu şeridin ne kadarını bitkiye, ne kadarını yürüme alanına veya su geçiren kaplamaya verdiğiyle ayrılır.`],
+      sources: [widthSource(analysis), REG + ', md. 5', 'senaryo motoru'], status: 'answered', unlock: null };
+  }
   return { id: 'green_area', question: q,
     answer: s.planting === 'none' ? 'Bugünkü kaldırımda yeşil alan yok: yürüme alanı korunduğunda bitki şeridi kalmıyor.' : `Yaklaşık ${fmt(area)} m² (bir kaldırım boyunca).`,
-    detail: s.planting === 'none' ? [s.notes[2] ?? ''].filter(Boolean) : [`${fmt(strip)} m yeşil şerit × ${fmt(length)} m sokak (engeller hariç). Yürüme alanı ve bina önü payı yönetmeliğe göre ayrıldıktan sonra kalan şerit.`],
+    detail: s.planting === 'none' ? [] : [`${fmt(strip)} m yeşil şerit × ${fmt(length)} m sokak (engeller hariç). Yürüme alanı ve bina önü payı yönetmeliğe göre ayrıldıktan sonra kalan şerit.`],
     sources: [widthSource(analysis), REG + ', md. 5', 'haritadaki sokak uzunluğu'], status: 'answered', unlock: null };
 }
 
@@ -120,7 +135,15 @@ function treesDecision(analysis: Analysis, s: SidewalkAssessment): DesignDecisio
   const strip = renewal ? TREE_STRIP_MIN_M : s.planting_strip_m ?? 0;
   const tree = biggestTreeFitting(analysis.plant_candidates, strip);
   if (!tree) return { id: 'trees', question: q, answer: `${fmt(strip)} m şeride sığan, dikim aralığı bilinen bir ağaç türü katalogda yok.`, detail: [], sources: ['bitki kataloğu'], status: renewal ? 'partial' : 'answered', unlock: renewal ? SIDEWALK_UNLOCK : null };
-  const count = plantingCount(freeSegments(length, analysis.geometry?.excluded_intervals ?? []), analysis.params.end_clearance_m, tree.spacing_m)!;
+  let count = plantingCount(freeSegments(length, analysis.geometry?.excluded_intervals ?? []), analysis.params.end_clearance_m, tree.spacing_m)!;
+  // Prefer the recommended alternative's own tree count and species, so every section shows the same number.
+  const recTrees = renewal ? null : recommendedScenario(analysis)?.allocations.find((a) => a.intervention_id === 'tree_planting' && a.count !== null);
+  const recTree = recTrees?.plant_id ? analysis.plant_candidates.find((p) => p.id === recTrees.plant_id) : undefined;
+  if (recTrees && recTree?.spacing_m != null) { count = recTrees.count!; return treesAnswer(analysis, q, count, recTree, renewal); }
+  return treesAnswer(analysis, q, count, tree, renewal);
+}
+
+function treesAnswer(analysis: Analysis, q: string, count: number, tree: PlantCandidate, renewal: boolean): DesignDecision {
   return { id: 'trees', question: q,
     answer: `${renewal ? 'Kaldırım yönetmeliğe göre yenilenirse ' : ''}${count} ağaç: ${lower(tree.name_tr)}, ${fmt(tree.spacing_m!)} m arayla (bir kaldırım boyunca).`,
     detail: [`Hesap: engelsiz her aralıkta ⌊(uzunluk − 2 × ${fmt(analysis.params.end_clearance_m)} m) ÷ ${fmt(tree.spacing_m!)} m⌋ + 1. Ağaç çukuru en az 100 × 100 cm olmalı.`,

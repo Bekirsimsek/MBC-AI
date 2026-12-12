@@ -323,3 +323,24 @@ thead th { font-size: 0.82rem; color: var(--ink-soft); text-transform: uppercase
 .swatch.obstacle { background: repeating-linear-gradient(45deg, #f3d9d3 0 3px, #b5523c 3px 5px); }
 .product-intro { font-size: 1.02rem; margin: 0 0 1rem; padding: 0.8rem 1rem; background: var(--green-50); border-radius: var(--radius-sm); border-left: 4px solid var(--green-700); }
 .plan-label.halo { paint-order: stroke; stroke: rgb(255 255 255 / 85%); stroke-width: 3px; }
+
+/* Narrow screens: tables become stacked cards, the plan scrolls sideways at a readable size */
+.plan-hint { display: none; }
+@media (max-width: 640px) {
+  .stack-table thead { display: none; }
+  .stack-table, .stack-table tbody, .stack-table tr, .stack-table th, .stack-table td { display: block; width: 100%; }
+  .stack-table tr { border: 1px solid var(--line); border-radius: var(--radius-sm); margin-bottom: 0.7rem; padding: 0.3rem 0.5rem; }
+  .stack-table td, .stack-table th { border-bottom: 0; padding: 0.3rem 0; white-space: normal; }
+  .stack-table td[data-label]::before { content: attr(data-label); display: block; font-size: 0.75rem; font-weight: 700; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.03em; }
+  .criteria-table td { padding: 0.35rem 0.4rem; border-radius: 6px; margin-top: 0.2rem; }
+  .table-scroll:has(.stack-table) { overflow: visible; }
+  .plan-scroll { overflow-x: auto; }
+  .plan-scroll .plan-svg { min-width: 760px; }
+  .plan-hint { display: block; }
+  .product-intro { font-size: 0.9rem; padding: 0.6rem 0.8rem; }
+}
+.plan-scroll { width: 100%; }
+.decision-more summary { cursor: pointer; font-size: 0.88rem; color: var(--green-700); font-weight: 600; }
+.field-details { margin-bottom: 1rem; }
+.lot-count { margin: 0.3rem 0; } .lot-plan-pick { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.6rem; font-weight: 600; } .lot-plan-pick select { max-width: 32rem; padding: 0.4rem; }
+.lot-plan .plan-svg { max-width: 560px; display: block; margin: 0 auto; }

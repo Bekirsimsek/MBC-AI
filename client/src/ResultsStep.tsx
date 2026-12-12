@@ -15,6 +15,8 @@ import { DesignDecisions } from './results/DesignDecisions';
 import { StreetDesignTable } from './results/StreetDesignTable';
 import { StreetPlanSvg } from './results/StreetPlanSvg';
 import { AlternativeCompare } from './results/AlternativeCompare';
+import { LotPlanSvg } from './results/LotPlanSvg';
+import { PhotoComment } from './PhotoStep';
 import { explainResult, keyFacts } from './results/explain';
 import { ScenarioStories } from './results/ScenarioStories';
 import { climateAdvice, climateSentences } from './results/plain';
@@ -56,7 +58,9 @@ export function ResultsStep({ analysis, placeLabel = null, streetLabel = null, s
       {explain.map((line) => <p key={line} className="explain">{line}</p>)}
       {facts.length > 0 && <dl className="fact-row">{facts.map((item) => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd><small>{item.note}</small></div>)}</dl>}
     </div>
-    {sidewalk && <StreetDesignTable analysis={analysis} />}
+    {(sidewalk || landUse) && <StreetDesignTable analysis={analysis} />}
+    {landUse && <LotPlanSvg analysis={analysis} />}
+    {landUse && analysis.photo?.status === 'ok' && <section className="result-card" aria-label="Fotoğraf yorumu"><PhotoComment photo={analysis.photo} /></section>}
     {sidewalk && <StreetPlanSvg analysis={analysis} />}
     {!landUse && !noPlanting && !designMode && <AlternativeCompare analysis={analysis} />}
     {sidewalk && <DesignDecisions analysis={analysis} />}

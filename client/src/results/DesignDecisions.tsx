@@ -14,8 +14,11 @@ export function DesignDecisions({ analysis }: { analysis: Analysis }) {
       {decisions.map((d) => <li key={d.id} className={`decision decision-${d.status}`}>
         <div className="decision-head"><h4>{d.question}</h4><span className={`status-pill status-${d.status}`}>{STATUS_TR[d.status]}</span></div>
         <p className="decision-answer">{d.answer}</p>
-        {d.detail.length > 0 && <ul>{d.detail.map((line) => <li key={line}>{line}</li>)}</ul>}
-        {d.sources.length > 0 && <p className="note">Kaynak: {d.sources.join(' · ')}</p>}
+        {(d.detail.length > 0 || d.sources.length > 0) && <details className="decision-more">
+          <summary>Neden ve kaynak</summary>
+          {d.detail.length > 0 && <ul>{d.detail.map((line) => <li key={line}>{line}</li>)}</ul>}
+          {d.sources.length > 0 && <p className="note">Kaynak: {d.sources.join(' · ')}</p>}
+        </details>}
         {d.unlock && <p className="decision-unlock"><strong>Tamamlamak için:</strong> {d.unlock}</p>}
       </li>)}
     </ol>

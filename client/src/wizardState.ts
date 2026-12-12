@@ -33,9 +33,9 @@ export function stepLabel(step: Step, mode: GeometryMode): string {
 
 export const MODE_TITLE_TR: Record<GeometryMode, string> = { polygon: 'Boş arazi yeşillendirme', corridor: 'Sokak / cadde peyzaj tasarımı' };
 
-/** Steps shown for a mode: a lot (polygon) skips the photo step. */
-export function stepsFor(mode: GeometryMode): Step[] {
-  return mode === 'polygon' ? [0, 1, 3, 4] : [0, 1, 2, 3, 4];
+/** Steps shown for a mode: both sections have the optional photo step. */
+export function stepsFor(_mode: GeometryMode): Step[] {
+  return [0, 1, 2, 3, 4];
 }
 
 export function nextStep(step: Step, mode: GeometryMode): Step {

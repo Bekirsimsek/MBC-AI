@@ -2,7 +2,7 @@ import { biggestTreeFitting } from './designDecisions.js';
 import { plantingPositions } from './geometry.js';
 import { CORRIDOR_EXTRA_PEDESTRIAN_M, GOAL_TR } from './scenarios.js';
 import { assessSidewalk, TREE_PIT_MIN_M, TREE_STRIP_MIN_M } from './sidewalkStandard.js';
-import { designScenario } from './streetDesign.js';
+import { designScenario, wideningOption } from './streetDesign.js';
 import type { Analysis } from './schemas.js';
 
 /**
@@ -64,7 +64,7 @@ export function streetPlan(analysis: Analysis): StreetPlan | null {
         roadBand,
       ],
       fill, trees_m: trees, pit_m: TREE_PIT_MIN_M, obstacles, plant_name: plant?.name_tr ?? null,
-      basis: `${GOAL_TR[scenario.goal]} seçenek, bugünkü kaldırım`,
+      basis: `${GOAL_TR[scenario.goal]} seçenek, bugünkü kaldırım${extra > 0 ? `; yürüme alanı ${fmt(extra * 100)} cm genişletildi, yeşil şerit o kadar daraldı` : ''}`,
     };
   }
   if (s.planting === null) {
@@ -81,6 +81,21 @@ export function streetPlan(analysis: Analysis): StreetPlan | null {
       trees_m: tree ? plantingPositions(length, excluded, c, tree.spacing_m) ?? [] : [],
       pit_m: TREE_PIT_MIN_M, obstacles, plant_name: tree?.name_tr ?? null,
       basis: 'Yönetmeliğe göre yenilenmiş kaldırım (bugünkü kaldırım ölçülmedi)',
+    };
+  }
+  const widen = s.planting === 'none' ? wideningOption(analysis) : null;
+  if (widen?.tree) {
+    return {
+      length_m: length,
+      bands: [
+        { kind: 'property', width_m: s.required.property_m, label: `Bina önü ${fmt(s.required.property_m)} m` },
+        { kind: 'walk', width_m: s.required.net_walk_m, label: `Engelsiz yürüme ${fmt(s.required.net_walk_m)} m` },
+        { kind: 'strip', width_m: TREE_STRIP_MIN_M, label: `Yeni ağaç şeridi ${fmt(TREE_STRIP_MIN_M)} m` },
+        { ...roadBand, label: widen.carriageway_after_m !== null ? `Taşıt yolu ${fmt(widen.carriageway_after_m)} m'ye daralır (iki kaldırım genişlerse)` : roadBand.label },
+      ],
+      fill: 'trees', trees_m: plantingPositions(length, excluded, c, widen.tree.spacing_m) ?? [], pit_m: TREE_PIT_MIN_M, obstacles,
+      plant_name: widen.tree.name_tr,
+      basis: `Öneri: bugünkü ${fmt(widen.sidewalk_now_m)} m kaldırım ${fmt(widen.target_m)} m'ye genişletilirse`,
     };
   }
   if (s.planting !== 'none') return null;

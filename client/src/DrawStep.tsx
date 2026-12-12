@@ -4,7 +4,6 @@ import type { LatLngLiteral } from 'leaflet';
 import { estimateStreetWidths, saveGeometry } from './api';
 import { formatMeasurement, MEASUREMENT_LABEL_TR, HOW_FOUND_TR } from './measurementFormat';
 import { DrawingMap } from './map/DrawingMap';
-import { SidewalkPanel } from './SidewalkPanel';
 import { mapExtras, type WidthLookup } from './map/widthLookup';
 import { fieldFromSaved, geometryForMode, layersFromGeometry, obstaclesFromGeometry, previewMeasurements, validObstacles, type DrawnGeometry, type ObstacleDraft } from './map/drawTools';
 
@@ -134,7 +133,7 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
         <button type="button" aria-pressed={mode === 'polygon'} onClick={() => changeMode('polygon')}>Çokgen</button>
       </div>}
       {mode === 'polygon'
-        ? <ol className="howto"><li>"Alanın sınırını çiz" düğmesine basın, alanın köşelerine sırayla tıklayın ve ilk noktaya tıklayarak kapatın.</li><li>Ağaç, yapı gibi dokunulmayacak bir yer varsa onu da çizin.</li><li>"Çizimi kaydet" düğmesine basın.</li></ol>
+        ? <ol className="howto"><li>"Alanın sınırını çiz" düğmesine basın, alanın köşelerine sırayla tıklayın ve ilk noktaya tıklayarak kapatın.</li><li>Ağaç, yapı gibi dokunulmayacak bir yer varsa onu da çizin.</li><li>Alan küçükse önce haritayı "+" ile yakınlaştırın; köşeler birbirine çok yakın olunca çizim kapanmaz.</li><li>"Çizimi kaydet" düğmesine basın.</li></ol>
         : <ol className="howto"><li>"Sokak boyunca çizgi çiz" ile sokağın başından sonuna bir çizgi çizin, son noktaya iki kez tıklayın.</li><li>Yolun ve kaldırımın genişliği haritadan kendiliğinden bulunur. Doğrusunu biliyorsanız aşağıya yazın.</li><li>"Çizimi kaydet" düğmesine basın.</li></ol>}
       {savedGeometry && <p role="note">Kaydedilmiş çizim haritada gösteriliyor. Değiştirirseniz yeniden kaydedin.</p>}
       <DrawingMap mode={mode} layers={layers} onLayersChange={setLayers} center={center} advanced={advanced} estimatedSection={lookup.status === 'done' ? lookup.value.road?.section ?? null : null} />
@@ -170,8 +169,7 @@ export function DrawStep({ analysisId = null, initialMode = 'polygon', center = 
         <h3>Haritadan hesaplanan ölçüler</h3>
         {measurements.length === 0 ? <p>{pendingError ?? 'Geçerli bir çizim tamamlandığında ölçümler burada görünür.'}</p> : measurements.map((measurement) => <p key={measurement.key}>{MEASUREMENT_LABEL_TR[measurement.key]}: {formatMeasurement(measurement)} <span className="note">({HOW_FOUND_TR[measurement.method]})</span></p>)}
       </div>
-      {sidewalk && <SidewalkPanel assessment={sidewalk} compact />}
-      {sidewalk && <p className="note">Sokağın bölgesini Tercihler adımında değiştirebilirsiniz.</p>}
+      {sidewalk && <p className="note">Kaldırımın yönetmeliğe uygun olup olmadığı, sokağın bölgesine göre Tercihler adımında gösterilir.</p>}
       {(saved ? savedWarnings : previewWarnings).length > 0 && <div role="status" className="measurement-warnings"><h3>Ölçüm uyarıları</h3><ul>{(saved ? savedWarnings : previewWarnings).map((warning) => <li key={warning}>{warning}</li>)}</ul></div>}
       {error && <p role="alert">{error}</p>}
       {saved && <p role="status">Çizim kaydedildi. Devam etmek için İleri'ye basın.</p>}

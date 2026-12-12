@@ -42,8 +42,10 @@ export function PhotoStep({ analysis, onAnalysisChange }: Props) {
   }
 
   return <section aria-labelledby="photo-heading" className="wizard-step">
-    <h2 id="photo-heading">Sokağın fotoğrafı (isteğe bağlı)</h2>
-    <p>Sokağın bir fotoğrafını yüklerseniz yapay zekâ kaldırımdaki ağaç, direk gibi engelleri ve zemini tanımaya çalışır. İnsan yüzü veya araç plakası görünmeyen bir fotoğraf seçin; fotoğraf saklanmaz. Bu adımı atlayabilirsiniz.</p>
+    <h2 id="photo-heading">{analysis.mode === 'polygon' ? 'Alanın fotoğrafı (isteğe bağlı)' : 'Sokağın fotoğrafı (isteğe bağlı)'}</h2>
+    <p>{analysis.mode === 'polygon'
+      ? 'Alanın bir fotoğrafını yüklerseniz yapay zekâ mevcut ağaçları, çıplak toprağı, beton veya asfalt zemini ve engelleri tanımaya çalışır; bunlar plana eklenir.'
+      : 'Sokağın bir fotoğrafını yüklerseniz yapay zekâ kaldırımdaki ağaç, direk gibi engelleri ve zemini tanımaya çalışır.'} İnsan yüzü veya araç plakası görünmeyen bir fotoğraf seçin; fotoğraf saklanmaz. Bu adımı atlayabilirsiniz.</p>
     {aiMode === 'off' && <AiOffNotice />}
     {aiMode === 'mock' && <p className="prototype-note"><span className="badge">Deneme modu</span> Sunucu deneme modunda; fotoğraf gerçekten incelenmez, sonuç örnek veridir.</p>}
     <label htmlFor="site-photo">Fotoğraf seçin</label>
@@ -86,7 +88,7 @@ function PhotoResult({ photo, onAreaTypeChange, onObstacleChange }: { photo: Ext
   </div>;
 }
 
-function PhotoComment({ photo }: { photo: Extract<PhotoAnalysis, { status: 'ok' }> }) {
+export function PhotoComment({ photo }: { photo: Extract<PhotoAnalysis, { status: 'ok' }> }) {
   if (photo.model === 'mock') return <div className="photo-comment"><h4>Yapay zekânın yorumu</h4><p><span className="badge">Deneme verisi</span> Sunucu deneme modunda olduğu için fotoğraf yorumlanmadı. Gerçek yorum için sunucuda yapay zekâ anahtarı tanımlayın.</p></div>;
   const comment = photoCommentary(photo);
   return <div className="photo-comment" aria-labelledby="photo-comment-heading">

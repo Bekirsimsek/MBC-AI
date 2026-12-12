@@ -106,10 +106,10 @@ describe('returning to the location step', () => {
 });
 
 describe('alan (çokgen) akışı', () => {
-  it('skips the photo step for a lot in both directions, keeps it for a corridor', () => {
-    expect(stepsFor('polygon')).toEqual([0, 1, 3, 4]);
-    expect(nextStep(1, 'polygon')).toBe(3);
-    expect(prevStep(3, 'polygon')).toBe(1);
+  it('has the optional photo step for a lot too, in both directions', () => {
+    expect(stepsFor('polygon')).toEqual([0, 1, 2, 3, 4]);
+    expect(nextStep(1, 'polygon')).toBe(2);
+    expect(prevStep(3, 'polygon')).toBe(2);
     expect(nextStep(1, 'corridor')).toBe(2);
     expect(prevStep(3, 'corridor')).toBe(2);
     expect(nextStep(4, 'polygon')).toBe(4);
