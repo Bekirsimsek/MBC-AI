@@ -8,6 +8,7 @@ import { createDemoRouter } from './routes/demo.js';
 import { createClimateService } from './services/openMeteo.js';
 import { createGeocoder } from './services/nominatim.js';
 import { loadCatalog } from './services/catalog.js';
+import { createPhotoAnalyzer } from './services/ai/index.js';
 import { apiError, errorHandler } from './errors.js';
 
 export interface AppOptions {
@@ -22,7 +23,7 @@ export function createApp(options: AppOptions = {}) {
   const env = options.env ?? process.env;
   const deps: AnalysisDependencies = {
     measure: computeMeasurements, plants: filterPlants, scenarios: buildScenarios,
-    climate: createClimateService(), catalog: loadCatalog, ...options.dependencies,
+    climate: createClimateService(), catalog: loadCatalog, photo: createPhotoAnalyzer(env), ...options.dependencies,
   };
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));

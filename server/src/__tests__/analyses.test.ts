@@ -91,11 +91,10 @@ describe('C5 analysis HTTP core', () => {
     expect(saved.warnings).not.toHaveLength(0);
     await errorCode(await send('/api/analyses/missing/climate', 'POST', {}), 404, 'ANALYSIS_NOT_FOUND');
   });
-  it('labels the C6 photo placeholder as failed and rejects missing records', async () => {
+  it('rejects missing photo uploads and missing records', async () => {
     const a = await create();
     const res = await send('/api/analyses/' + a.id + '/photo', 'POST', {});
-    expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ status: 'failed', model: 'unconfigured' });
+    await errorCode(res, 400, 'PHOTO_REQUIRED');
     await errorCode(await send('/api/analyses/missing/photo', 'POST', {}), 404, 'ANALYSIS_NOT_FOUND');
   });
   it('serves catalog responses and geocodes through injected services', async () => {
