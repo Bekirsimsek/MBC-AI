@@ -94,3 +94,25 @@ export function previewMeasurements(
   if (!geometry) return null;
   return computeMeasurements(geometry, mode, params, [...fieldMeasurements]);
 }
+
+/** Turns a saved geometry back into drawn layers, so going back to the drawing step shows what was saved. */
+export function layersFromGeometry(mode: GeometryMode, geometry: SiteGeometry | null | undefined): DrawnGeometry[] {
+  if (!geometry) return [];
+  if (mode === 'corridor') {
+    if (geometry.site.type !== 'LineString') return [];
+    return [
+      { id: createLayerId(), role: 'corridor-site', geometry: geometry.site },
+      ...geometry.sections.map((section) => ({ id: createLayerId(), role: 'corridor-section' as const, geometry: section })),
+    ];
+  }
+  if (geometry.site.type !== 'Polygon') return [];
+  return [
+    { id: createLayerId(), role: 'polygon-site', geometry: geometry.site },
+    ...geometry.protected.map((area) => ({ id: createLayerId(), role: 'polygon-protected' as const, geometry: area })),
+  ];
+}
+
+/** Saved obstacle intervals back into editable rows. */
+export function obstaclesFromGeometry(geometry: SiteGeometry | null | undefined): ObstacleDraft[] {
+  return (geometry?.excluded_intervals ?? []).map((item) => ({ start_m: item.start_m, end_m: item.end_m, reason: item.reason }));
+}

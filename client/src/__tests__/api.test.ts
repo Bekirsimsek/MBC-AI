@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { geocode, getHealth, getSatelliteLayerConfig, saveGeometry } from '../api';
+import { createAnalysis, geocode, getAnalysis, getHealth, getSatelliteLayerConfig, requestClimate, saveGeometry, saveScenarios, updateObservations, uploadPhoto } from '../api';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -74,5 +74,54 @@ describe('saveGeometry', () => {
   it('shows a Turkish message when the server is unreachable', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
     await expect(saveGeometry('x', update)).rejects.toThrow('Sunucuya ulaşılamadı.');
+  });
+});
+
+describe('wizard API calls', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const ok = (body: unknown, status = 200) => vi.fn().mockImplementation(async () => new Response(JSON.stringify(body), { status }));
+
+  it('creates an analysis with POST /api/analyses', async () => {
+    const fetchMock = ok({ id: 'a1' }, 201);
+    vi.stubGlobal('fetch', fetchMock);
+    const input = { location: { lat: 41, lon: 29, label: null }, mode: 'corridor' as const, goal: 'balanced' as const };
+    await expect(createAnalysis(input)).resolves.toEqual({ id: 'a1' });
+    expect(fetchMock.mock.calls[0]![0]).toBe('/api/analyses');
+    expect(fetchMock.mock.calls[0]![1]).toMatchObject({ method: 'POST', body: JSON.stringify(input) });
+  });
+
+  it('reads an analysis and starts climate with POST /climate', async () => {
+    const fetchMock = ok(null);
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(requestClimate('a 1')).resolves.toBeNull();
+    expect(fetchMock.mock.calls[0]![0]).toBe('/api/analyses/a%201/climate');
+    expect(fetchMock.mock.calls[0]![1]).toMatchObject({ method: 'POST' });
+    vi.stubGlobal('fetch', ok({ id: 'a1' }));
+    await expect(getAnalysis('a1')).resolves.toEqual({ id: 'a1' });
+  });
+
+  it('uploads the photo as multipart and passes an AI failure through as data, not as success', async () => {
+    const failed = { status: 'failed', model: 'gemini', error: { code: 'AI_ANALYSIS_FAILED', message_tr: 'Görsel analiz yapılamadı.' } };
+    const fetchMock = ok(failed);
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(uploadPhoto('a1', new Blob(['x'], { type: 'image/jpeg' }))).resolves.toEqual(failed);
+    const init = fetchMock.mock.calls[0]![1] as RequestInit;
+    expect(init.method).toBe('POST');
+    expect((init.body as FormData).get('photo')).toBeInstanceOf(Blob);
+  });
+
+  it('shows the Turkish upload error', async () => {
+    vi.stubGlobal('fetch', ok({ error: { code: 'INVALID_PHOTO_TYPE', message_tr: 'Geçerli JPEG veya PNG fotoğrafı yükleyin.' } }, 415));
+    await expect(uploadPhoto('a1', new Blob(['x']))).rejects.toThrow('Geçerli JPEG veya PNG');
+  });
+
+  it('sends corrections with PATCH and scenarios with POST', async () => {
+    const fetchMock = ok({ plant_candidates: [], scenarios: [] });
+    vi.stubGlobal('fetch', fetchMock);
+    await updateObservations('a1', { area_type: 'street' });
+    expect(fetchMock.mock.calls[0]).toEqual(['/api/analyses/a1/observations', expect.objectContaining({ method: 'PATCH', body: '{"area_type":"street"}' })]);
+    const params = { pedestrian_clear_m: 1.8, buffer_m: 0.2, end_clearance_m: 1, allow_vehicle_conversion: false, irrigation: 'unknown' as const, light: 'unknown' as const };
+    await saveScenarios('a1', 'social', params);
+    expect(fetchMock.mock.calls[1]).toEqual(['/api/analyses/a1/scenarios', expect.objectContaining({ method: 'POST', body: JSON.stringify({ goal: 'social', params }) })]);
   });
 });

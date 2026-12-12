@@ -1,0 +1,93 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import lotFixture from '../../../shared/fixtures/lot.analysis.json' with { type: 'json' };
+import { AnalysisSchema, type Analysis } from '@urban2053/shared';
+import { initialWizardState, resultSummary, wizardReducer } from '../wizardState';
+import { photoTypeError, resizeImageForUpload } from '../lib/imageResize';
+import { widthError } from '../PreferencesStep';
+import { layersFromGeometry, obstaclesFromGeometry } from '../map/drawTools';
+
+const lot: Analysis = AnalysisSchema.parse(lotFixture);
+
+describe('wizard reducer', () => {
+  it('starts with a fresh climate status for a new analysis and ignores late answers for an old one', () => {
+    let state = wizardReducer(initialWizardState, { type: 'analysis', analysis: lot });
+    expect(state.climate).toBe('idle');
+    state = wizardReducer(state, { type: 'climate', id: lot.id, status: 'loading' });
+    expect(state.climate).toBe('loading');
+    const other = { ...lot, id: 'other' };
+    state = wizardReducer(state, { type: 'analysis', analysis: other });
+    expect(state.climate).toBe('idle');
+    const late = wizardReducer(state, { type: 'climate', id: lot.id, status: 'ready', analysis: lot });
+    expect(late).toBe(state);
+  });
+
+  it('keeps the climate status when the same analysis is refreshed', () => {
+    let state = wizardReducer(initialWizardState, { type: 'analysis', analysis: lot });
+    state = wizardReducer(state, { type: 'climate', id: lot.id, status: 'ready' });
+    state = wizardReducer(state, { type: 'analysis', analysis: { ...lot, warnings: [] } });
+    expect(state.climate).toBe('ready');
+  });
+
+  it('moves steps, clears the error and stops loading on error', () => {
+    let state = wizardReducer(initialWizardState, { type: 'loading', loading: true });
+    state = wizardReducer(state, { type: 'error', error: 'Hata' });
+    expect(state).toMatchObject({ loading: false, error: 'Hata' });
+    expect(wizardReducer(state, { type: 'step', step: 2 })).toMatchObject({ step: 2, error: null });
+  });
+});
+
+describe('result summary', () => {
+  it('says how many scenarios are valid and lists the warnings', () => {
+    const summary = resultSummary(lot);
+    expect(summary.valid).toBe(lot.scenarios.filter((s) => s.valid).length);
+    expect(summary.warnings).toEqual(lot.warnings);
+  });
+  it('never reports success without a valid scenario', () => {
+    const none = resultSummary({ ...lot, scenarios: lot.scenarios.map((s) => ({ ...s, valid: false })) });
+    expect(none.valid).toBe(0);
+    expect(none.headline).toMatch(/Geçerli senaryo üretilemedi/);
+    expect(resultSummary({ ...lot, scenarios: [lot.scenarios[0]!] }).headline).toMatch(/Yalnız 1/);
+    expect(resultSummary(null).headline).toMatch(/üretilemedi/);
+  });
+});
+
+describe('photo preparation', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('accepts only JPEG and PNG', () => {
+    expect(photoTypeError({ type: 'image/jpeg' })).toBeNull();
+    expect(photoTypeError({ type: 'image/png' })).toBeNull();
+    expect(photoTypeError({ type: 'image/heic' })).toMatch(/JPEG veya PNG/);
+  });
+  it('turns a decode failure into a Turkish message', async () => {
+    vi.stubGlobal('createImageBitmap', vi.fn().mockRejectedValue(new Error('The source image could not be decoded.')));
+    const file = new File([new Uint8Array([1, 2, 3])], 'x.png', { type: 'image/png' });
+    await expect(resizeImageForUpload(file)).rejects.toThrow('Fotoğraf okunamadı.');
+  });
+  it('rejects an unsupported type before decoding', async () => {
+    const decode = vi.fn();
+    vi.stubGlobal('createImageBitmap', decode);
+    await expect(resizeImageForUpload(new File([''], 'x.gif', { type: 'image/gif' }))).rejects.toThrow('JPEG veya PNG');
+    expect(decode).not.toHaveBeenCalled();
+  });
+});
+
+describe('preferences', () => {
+  it('never reads an empty width as 0', () => {
+    expect(widthError('pedestrian_clear_m', '')).toBe('Bir değer girin.');
+    expect(widthError('pedestrian_clear_m', '0')).toMatch(/0'dan büyük/);
+    expect(widthError('pedestrian_clear_m', '1,8')).toBeNull();
+    expect(widthError('buffer_m', '0')).toBeNull();
+    expect(widthError('buffer_m', '-1')).toMatch(/negatif/);
+  });
+});
+
+describe('going back to the drawing step', () => {
+  it('restores saved geometry and obstacles as editable layers', () => {
+    const layers = layersFromGeometry('polygon', lot.geometry);
+    expect(layers.map((l) => l.role)).toEqual(['polygon-site', ...lot.geometry!.protected.map(() => 'polygon-protected')]);
+    expect(layersFromGeometry('corridor', lot.geometry)).toEqual([]);
+    expect(layersFromGeometry('polygon', null)).toEqual([]);
+    expect(obstaclesFromGeometry({ ...lot.geometry!, excluded_intervals: [{ start_m: 1, end_m: 2, reason: 'ağaç' }] }))
+      .toEqual([{ start_m: 1, end_m: 2, reason: 'ağaç' }]);
+  });
+});
