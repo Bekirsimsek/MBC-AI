@@ -1,0 +1,5 @@
+import type { Analysis } from '@urban2053/shared';
+export function SourcesPanel({ analysis }: { analysis: Analysis }) {
+  const unknowns = analysis.photo?.status === 'ok' ? analysis.photo.unknowns : [];
+  return <section aria-labelledby="sources-heading" className="result-card"><h3 id="sources-heading">Kaynaklar ve saha notları</h3><ul><li>Harita ölçümleri: çizilen geometri, Turf.js / WGS84.</li><li>İklim: Open-Meteo Historical Weather API (ERA5); yaklaşık 25 km ızgara.</li><li>AI fotoğrafı: {analysis.photo ? analysis.photo.model === 'mock' ? 'Deneme verisi' : analysis.photo.model : 'Bilinmiyor'}.</li></ul><h4>Bilinmeyenler</h4>{unknowns.length > 0 ? <ul>{unknowns.map((item) => <li key={item}>{item}</li>)}</ul> : <p>Bilinmeyen saha notu yok.</p>}<h4>Uyarılar</h4>{analysis.warnings.length > 0 ? <ul>{analysis.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul> : <p>Uyarı yok.</p>}<p>Saha kontrolü: mülkiyet, altyapı, erişilebilirlik ve drenaj yerinde doğrulanmalıdır.</p></section>;
+}

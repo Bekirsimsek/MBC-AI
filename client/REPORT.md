@@ -21,6 +21,17 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 12 Ara 18:05 · C9 · Sonuç ekranı
+- **Yapan:** Codex
+- **PR / branch:** — / p1/c9-sonuc
+- **Ne yapıldı:** Ölçüm tablosu, iklim kartı, senaryo karşılaştırması, koridor kesiti, çokgen alan dağılımı ve kaynaklar/saha notları bileşenleri eklendi. Null sayısal değerler hiçbir yerde 0’a çevrilmeden “Bilinmiyor” gösteriliyor; durumlar yalnız renkle değil metin ve erişilebilir rollerle de belirtiliyor.
+- **Değişen dosyalar:** `client/src/ResultsStep.tsx`, `client/src/results/*`, `client/src/App.tsx`, `client/src/styles.css`, `client/src/__tests__/results.test.tsx`
+- **Testler:** İki fixture ile sonuç render testleri eklendi; tüm repo testleri 204/204 (shared 126, server 45, client 33), typecheck ve production build geçti.
+- **Elle doğrulama:** Sonuç bileşenleri server-side render ile sokak ve boş arazi fixture’larında kontrol edildi.
+- **Sözleşme etkisi:** yok
+- **Varsayımlar / bilinmeyenler:** Kesit ve dağılım grafiklerinin prototip şeması olduğu arayüzde açıkça belirtiliyor; gerçek yerleşim projesi değildir.
+- **Açık işler / riskler:** Bundle boyutu Geoman/Turf nedeniyle 500 kB uyarısı veriyor; işlevsel hata değil.
+
 ### 12 Ara 17:45 · C8 · İnceleme düzeltmeleri
 - **Yapan:** Claude Code (entegrasyon incelemesi, Bekir'in isteğiyle)
 - **PR / branch:** — / p1/c8-sihirbaz
