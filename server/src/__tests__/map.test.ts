@@ -24,10 +24,11 @@ describe('Overpass street map data', () => {
     const q = buildingQuery(street);
     const bounds = /way\["building"\]\(([^)]+)\)/.exec(q)![1]!.split(',').map(Number);
     expect(bounds).toHaveLength(4);
-    expect(bounds[0]).toBeCloseTo(LAT - 45 * M_LAT, 6);
-    expect(bounds[1]).toBeCloseTo(LON - 45 * M_LON, 6);
-    expect(bounds[2]).toBeCloseTo(LAT + 45 * M_LAT, 6);
-    expect(bounds[3]).toBeCloseTo(LON + 105 * M_LON, 6);
+    // Compare to a 45 m buffer with sub-metre tolerance: shared bbox uses a different earth-radius approximation.
+    expect(bounds[0]).toBeCloseTo(LAT - 45 * M_LAT, 5);
+    expect(bounds[1]).toBeCloseTo(LON - 45 * M_LON, 5);
+    expect(bounds[2]).toBeCloseTo(LAT + 45 * M_LAT, 5);
+    expect(bounds[3]).toBeCloseTo(LON + 105 * M_LON, 5);
     expect(q).toContain('way["highway"](around:8,41.000000,29.000000,');
     expect(q).toContain('out tags geom qt;');
   });
