@@ -44,7 +44,7 @@ Mimari üç parçadır: tarayıcıda React arayüzü, tek bir Express sunucusu v
 | Geometri | Turf.js (`area`, `length`, `kinks`, `intersect`, `union`, `nearestPointOnLine`) | Koordinattan metre/m²; piksel veya LLM kullanılmaz |
 | Backend | Express + multer (fotoğraf yükleme) | En az kavram, tek dosyada okunabilir |
 | Şema | Zod (+ `zod-to-json-schema` ile AI sağlayıcısına JSON şeması) | Aynı şema: API doğrulama, AI Structured Outputs, FE tipleri |
-| AI | `Gemini API ücretsiz katman (gemini-3.8-flash, responseJsonSchema); yedek Groq qwen/qwen3.8-27b; geliştirmede mock` | `Ücretli anahtar gerekmez; sağlayıcı AI_PROVIDER ile seçilir (Ekip sekmesi)` |
+| AI | `Gemini API ücretsiz katman (varsayılan gemini-2.5-flash, responseJsonSchema; bkz. contracts.md); yedek Groq qwen/qwen3.8-27b; geliştirmede mock` | `Ücretli anahtar gerekmez; sağlayıcı AI_PROVIDER ile seçilir (Ekip sekmesi)` |
 | İklim | Open-Meteo Historical Weather API (ERA5) | Anahtarsız, ücretsiz ticari olmayan kullanım, CC BY 4.0 |
 | Konum arama | Nominatim (sunucu üzerinden, önbellekli, sadece "Ara" tuşu) | Otomatik tamamlama politikada yasak |
 | Depolama | Bellek + `server/data/analyses/*.json` | Veritabanı yok; demo kayıtları dosyada |

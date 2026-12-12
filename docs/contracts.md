@@ -74,11 +74,11 @@ interface PhotoAnalyzer {
 
 ## Ücretsiz AI API kararı
 
-Ana sağlayıcı **Gemini API ücretsiz katmanı** (`gemini-3.8-flash`). Türkiye desteklenen bölgeler arasında, görsel girdi alıyor ve JSON şemasına uygun çıktı verebiliyor. Bedeli, ücretsiz katmanda gönderilen içeriğin Google ürünlerini geliştirmek için kullanılabilmesi. Bu yüzden yalnız ekibin kendi çektiği, yüz ve plaka içermeyen fotoğraflar gönderilir.
+Ana sağlayıcı **Gemini API ücretsiz katmanı**, varsayılan model `gemini-2.5-flash` (`.env.example`, `GEMINI_MODEL`). 12 Aralık ekip testinde `gemini-3.8-flash` ilk denemede zaman aşımına uğradı, `gemini-2.5-flash` gerçek fotoğrafla şemaya uygun yanıt verdi (`server/REPORT.md`, C6/C10 kayıtları); model `GEMINI_MODEL` ile değiştirilebilir. Türkiye desteklenen bölgeler arasında, görsel girdi alıyor ve JSON şemasına uygun çıktı verebiliyor. Bedeli, ücretsiz katmanda gönderilen içeriğin Google ürünlerini geliştirmek için kullanılabilmesi. Bu yüzden yalnız ekibin kendi çektiği, yüz ve plaka içermeyen fotoğraflar gönderilir.
 
 | Sağlayıcı | Model | Koşul (doğrulandı) | Rol |
 | --- | --- | --- | --- |
-| Gemini API | `gemini-3.8-flash` (alternatif `gemini-3.5-flash-lite`) | Ücretsiz katmanda "Free of charge"; ücretsiz katman verisi ürün geliştirmede kullanılır ([fiyat](https://ai.google.dev/gemini-api/docs/pricing)); Türkiye listede ([bölgeler](https://ai.google.dev/gemini-api/docs/available-regions?hl=tr)); JS SDK `@google/genai`, `responseMimeType: "application/json"` + `responseJsonSchema` ([structured output](https://ai.google.dev/gemini-api/docs/generate-content/structured-output?hl=en)) | Ana |
+| Gemini API | `gemini-2.5-flash` (varsayılan; alternatif `gemini-3.8-flash`, `gemini-3.5-flash-lite`) | Ücretsiz katmanda "Free of charge"; ücretsiz katman verisi ürün geliştirmede kullanılır ([fiyat](https://ai.google.dev/gemini-api/docs/pricing)); Türkiye listede ([bölgeler](https://ai.google.dev/gemini-api/docs/available-regions?hl=tr)); JS SDK `@google/genai`, `responseMimeType: "application/json"` + `responseJsonSchema` ([structured output](https://ai.google.dev/gemini-api/docs/generate-content/structured-output?hl=en)) | Ana |
 | Groq | `qwen/qwen3.8-27b` | Görsel girdi + JSON modu ([vision](https://console.groq.com/docs/vision)); strict `json_schema` destekli modeller arasında ([structured outputs](https://console.groq.com/docs/structured-outputs)); 30 istek/dk, 1.000 istek/gün, 8K token/dk ([limitler](https://console.groq.com/docs/rate-limits)) | Yedek |
 | Mock | Sabit JSON | Ağ ve anahtar gerektirmez; yanıt `model: "mock"` ile etiketlenir, arayüzde "Deneme verisi" rozeti çıkar | Geliştirme ve testler |
 

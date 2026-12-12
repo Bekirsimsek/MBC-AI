@@ -19,6 +19,7 @@ Bu dosya, endpoint uygulandıkça P2 tarafından örnek istek/yanıtlarla doldur
 | POST | `/api/analyses/:id/scenarios` | `{ goal, params }` → `{ plant_candidates, scenarios }` | Geometri yoksa 409 |
 | GET | `/api/catalog/plants`, `/api/catalog/interventions` | katalog JSON |  |
 | GET | `/api/demo/:name` | `Analysis` (`is_demo: true`) | Arayüzde "Kayıtlı demo" rozeti |
+| POST | `/api/analyses/:id/demo/:name` | gövdesiz → `Analysis` (`is_demo: true`), 201 | Yerel operatör işlemi; kimlik doğrulama yok, yalnız yerel ağda kullanın |
 
 ## Hata biçimi
 
@@ -30,6 +31,10 @@ Tüm hatalar aynı biçimdedir:
 
 Bir alt servis (AI, iklim, geocode) başarısız olursa analiz kaydı bozulmaz: ilgili alan `null` kalır ve `warnings`
 dizisine kullanıcıya gösterilecek Türkçe metin eklenir. AI hatası HTTP 200 + `status: "failed"` döner.
+
+İklim yanıtı senaryolardan sonra gelirse (`POST /api/analyses/:id/climate`) senaryolar silinmez: kayıtlı hedef ve
+parametrelerle yeni iklim verisiyle yeniden hesaplanır. Yeniden hesaplama yapılamazsa (ör. katalog alınamadı) önceki
+senaryolar kalır ve `warnings` dizisine bunu söyleyen Türkçe bir uyarı eklenir.
 
 ## Örnek istek ve yanıtlar
 
@@ -46,4 +51,35 @@ Yanıt (201):
 ```
 -->
 
-Henüz uygulanmış endpoint yok.
+### POST /api/analyses/:id/demo/:name
+
+Tamamlanmış bir canlı analizin anlık görüntüsünü `server/data/demo/<name>.json` olarak kaydeder. Canlı analiz değişmez.
+`name`: 1–80 karakter, yalnız ASCII harf, rakam, `_` ve `-`. Var olan demonun üzerine yazılmaz.
+
+İstek: gövde yok.
+
+```http
+POST /api/analyses/0b6c…/demo/sokak-kadikoy
+```
+
+Yanıt (201): S1 `Analysis`, `is_demo: true` (geri kalan alanlar canlı analizle aynı).
+
+```json
+{ "id": "0b6c…", "is_demo": true, "mode": "corridor", "geometry": { "…": "…" }, "measurements": [ "…" ],
+  "scenarios": [ { "id": "corridor-balanced", "valid": true, "…": "…" } ], "warnings": [ "…" ] }
+```
+
+Hatalar:
+
+| Durum | `code` | `message_tr` |
+| --- | --- | --- |
+| 404 | `ANALYSIS_NOT_FOUND` | Analiz bulunamadı. |
+| 400 | `INVALID_DEMO_NAME` | Demo adı geçersiz. |
+| 409 | `DEMO_INCOMPLETE` | Demo kaydetmek için geometri, ölçüm ve geçerli senaryo gereklidir. |
+| 409 | `DEMO_EXISTS` | Bu isimde demo zaten kayıtlı. Başka isim seçin. |
+| 500 | `DEMO_SAVE_FAILED` | Demo dosyası kaydedilemedi. |
+
+Kaydedilen demo `GET /api/demo/:name` ile okunur. Yeni demo JSON'ları `server/data/demo/.gitignore` ile dışlanır;
+`main`'e konacak onaylı demolar `git add -f` ile bilinçli olarak eklenir.
+
+Diğer endpointlerin örnekleri henüz eklenmedi.
