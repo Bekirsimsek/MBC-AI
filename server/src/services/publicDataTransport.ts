@@ -39,6 +39,8 @@ function proxyAgent(proxy: string, signal: AbortSignal) {
   agent.createConnection = (opts, callback) => {
     const socket = connect(opts, callback);
     if (socket) {
+      // A proxy may reset the tunnel after the request has already failed; that late error must not end the process.
+      socket.on('error', () => {});
       const close = () => { socket.destroy(); };
       signal.addEventListener('abort', close, { once: true });
       socket.once('close', () => signal.removeEventListener('abort', close));

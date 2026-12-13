@@ -21,6 +21,13 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 09:45 · Proxy'li ağda sunucu çökmesi düzeltildi
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-80djbf`.
+- **Sorun:** `HTTPS_PROXY` tanımlıyken proxy CONNECT isteğini reddedip bağlantıyı sıfırlayınca, istek zaten hata vermiş olsa da tünel soketinin geç gelen `ECONNRESET` hatasını dinleyen olmadığı için Node süreci kapanıyordu (sonraki tüm istekler 502).
+- **Düzeltme:** `publicDataTransport.ts` ve `overpassTransport.ts` ajanlarının oluşturduğu sokete hata dinleyicisi eklendi; isteğin kendisi yine hata ile reddediliyor.
+- **Testler:** `proxyResilience.test.ts` (yeni; gerçek yerel proxy ile önce 4 yakalanmamış hata, düzeltmeden sonra 0); server 254/254.
+- **Sözleşme etkisi:** yok.
+
 ### 13 Ara 08:47 · P2 · Gemini saha yanıtlarıyla sınıflandırma düzeltmesi
 - Codex, `p2/fix-photo-classification` dalında `56c6366` üzerine `photoClassification.ts` ve testlerini güncelledi. Üç gerçek cümle ilk sürümde başarısız oldu. Karma bitki gözlemi, yürüme alanı eksikliği ve kaldırım hasarı için sınırlı tam cümle kuralları eklendi.
 - Sahte sağlayıcıyla 18/18 sınıflandırma testi ve toplam 706/706 test geçti. Yeni canlı çağrı yapılmadı. [Kapsam, karşı örnekler ve kalan riskler](CODEX_P2_PHOTO_CLASSIFICATION_FIX.md).

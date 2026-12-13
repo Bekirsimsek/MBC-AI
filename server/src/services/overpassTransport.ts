@@ -17,7 +17,15 @@ export function publicOverpassPost(env: NodeJS.ProcessEnv): OverpassPost {
   return (target, { method, headers, body, signal }) => new Promise<Response>((resolve, reject) => {
     // Older Node versions ignore proxyEnv and keep their direct connection.
     const agentOptions = { keepAlive: false, proxyEnv };
-    const request = https.request(target, { method, headers, signal, agent: new https.Agent(agentOptions) }, res => {
+    const agent = new https.Agent(agentOptions);
+    // A proxy may reset the tunnel after the request has already failed; that late error must not end the process.
+    const connect = agent.createConnection.bind(agent);
+    agent.createConnection = (opts, callback) => {
+      const socket = connect(opts, callback);
+      socket?.on('error', () => {});
+      return socket;
+    };
+    const request = https.request(target, { method, headers, signal, agent }, res => {
       const status = res.statusCode && res.statusCode >= 200 && res.statusCode <= 599 ? res.statusCode : 502;
       if (status >= 300 || status === 204 || status === 205) {
         res.destroy();
