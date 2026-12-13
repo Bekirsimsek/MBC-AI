@@ -4,7 +4,7 @@ import streetFixture from '../../fixtures/street.analysis.json' with { type: 'js
 import plantsJson from '../../../server/data/catalog/plants.json' with { type: 'json' };
 import interventionsJson from '../../../server/data/catalog/interventions.json' with { type: 'json' };
 import {
-  AnalysisSchema, TREE_CARE, buildScenarios, streetPlan, UNIT_PRICES, WATER_PER_TREE_L, YEAR1_WATERINGS, careSchedule, costEstimate, defaultLotTree, filterPlants,
+  AnalysisSchema, ESTIMATE_PRICES, TREE_CARE, buildScenarios, streetPlan, UNIT_PRICES, WATER_PER_TREE_L, YEAR1_WATERINGS, careSchedule, costEstimate, defaultLotTree, filterPlants,
   formatTry, validateCatalog, type Analysis,
 } from '../index.js';
 import { climate } from './catalogFactories.js';
@@ -86,6 +86,32 @@ describe('cost estimate', () => {
     const a = { ...lot(40, 30), params: { ...lot(40, 30).params, land_use: null } } as Analysis;
     const est = costEstimate({ ...a, scenarios: [] });
     expect(est).toBeNull();
+  });
+
+  it('fills only unpriced lines with labelled general estimates, and only when asked', () => {
+    const a = street();
+    const plain = costEstimate(a)!;
+    expect(plain.has_estimates).toBe(false);
+    expect(plain.estimable).toEqual(expect.arrayContaining(['tree_planting_work', 'irrigation_water']));
+    const est = costEstimate(a, { irrigation_water: 10 }, { estimate: true })!;
+    const work = est.lines.find((l) => l.id === 'tree_planting_work')!;
+    expect(work).toMatchObject({ estimated: true, unit_price_try: ESTIMATE_PRICES.tree_planting_work!.price_try, source_url: ESTIMATE_PRICES.tree_planting_work!.source_url });
+    expect(work.caveat_tr).toContain('40 cm');
+    // A sourced price and the user's own price are never replaced by an estimate.
+    expect(est.lines.find((l) => l.id === 'tree_sapling')).toMatchObject({ estimated: false, unit_price_try: 686 });
+    expect(est.lines.find((l) => l.id === 'irrigation_water')).toMatchObject({ estimated: false, user_price: true, unit_price_try: 10 });
+    expect(est.has_estimates).toBe(true);
+    expect(est.estimable).toEqual([]);
+  });
+
+  it('has no general estimate for rain gardens or urban agriculture, and every estimate has a source and a caveat', () => {
+    expect(ESTIMATE_PRICES.rain_garden).toBeUndefined();
+    expect(ESTIMATE_PRICES.urban_agriculture).toBeUndefined();
+    for (const e of Object.values(ESTIMATE_PRICES)) {
+      expect(e!.source_url).toMatch(/^https:\/\//);
+      expect(e!.caveat_tr.length).toBeGreaterThan(0);
+      expect(e!.price_try).toBeGreaterThan(0);
+    }
   });
 
   it('formats Turkish lira with dot thousands', () => {

@@ -21,6 +21,12 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 11:15 · Ek · Maliyet isteğe bağlı, "tahmini doldur" düğmesi
+- **Yapan:** Bekir (+ Claude Code), `claude/maliyet-tahmin-*`.
+- **Ne yapıldı:** Maliyet hesabı kapalı gelir, "Maliyet hesabını göster" ile açılır. "Boş fiyatları genel verilerle tahmini doldur" düğmesi fiyatı olmayan kalemleri `ESTIMATE_PRICES` ile doldurur; her satır "Tahmin" etiketli, kaynak linkli ve uyarılı. Kaynaklar: İller Bankası 43.695.1011 (fidan dikimi, 2024) ve 43.695.1001 (çim ve çiçek ekimi, 2024), ÇŞB 15.435.1004 (beton parke, Aralık 2025), İSKİ konut su bedeli (Kasım 2026). Yağmur bahçesi ve kent tarımı için genel veri yok, boş kalır.
+- **Testler:** shared +2, client +2; `npm test` ve `npm run build` yeşil.
+- **Açık işler / riskler:** tahminler en yakın resmi iş kalemi; parke ve çim ekimi alt sınırdır, 2024 fiyatları güncel değildir (ekranda yazılı).
+
 ### 13 Ara 10:55 · Ek · Geniş sokaklara bisiklet yolu önerisi
 - **Yapan:** Bekir (+ Claude Code), `claude/project-thread-zgj9at`.
 - **Ne yapıldı:** `shared/src/bikeLane.ts` eklendi. Bisiklet Yolları Yönetmeliği'ne (RG 12.12.2019, sayı 30976) göre
