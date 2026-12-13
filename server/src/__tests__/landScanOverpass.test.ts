@@ -2,7 +2,7 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { emptyScanFeatures } from '@urban2053/shared';
+import { emptyScanFeatures, pointInRing } from '@urban2053/shared';
 import { cacheKey, writeCache } from '../services/cache.js';
 import { createElevationSource, createScanMapSource, parseScanFeatures, scanQuery } from '../services/landScan.js';
 import { DEFAULT_OVERPASS_URL } from '../services/overpass.js';
@@ -46,11 +46,13 @@ describe('land scan provider and cache isolation', () => {
     }
   });
 
-  it('does not certify unknown land use when both providers return zero elements', async () => {
+  it('distinguishes a verified empty global result from a transport failure', async () => {
     fetcher.mockImplementation(async () => empty());
-    expect(await source()(city)).toBeNull();
-    expect(fetcher).toHaveBeenCalledTimes(2);
-    expect(await readdir(directory)).toEqual([]);
+    expect(await source()(city)).toEqual(emptyScanFeatures());
+    expect(await source()(city)).toEqual(emptyScanFeatures());
+    expect(fetcher.mock.calls.map(c => c[0])).toEqual([regional, DEFAULT_OVERPASS_URL]);
+    expect(await readdir(directory)).toHaveLength(1);
+    expect(log.mock.calls.flat().join(' ')).not.toContain('alınamadı');
   });
 
   it('isolates custom endpoints even on failure and refuses redirects', async () => {
@@ -165,4 +167,48 @@ describe('full Overpass data only', () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
     for (const [, init] of fetcher.mock.calls) expect(new URLSearchParams(String(init?.body)).get('data')).toContain('relation["landuse"]');
   });
+});
+
+it('does not cache a regional negative if the global provider fails', async () => {
+  fetcher.mockResolvedValueOnce(empty()).mockRejectedValueOnce(new Error('connection refused'));
+  expect(await source()(city)).toBeNull();
+  expect(fetcher.mock.calls.map(c => c[0])).toEqual([regional, DEFAULT_OVERPASS_URL]);
+  expect(await readdir(directory)).toEqual([]);
+});
+
+it('refreshes an empty global result after one hour and coalesces readers', async () => {
+  let now = 0;
+  const ny = { ...city, west: -74, east: -73.998 };
+  const open = () => createScanMapSource('test', DEFAULT_OVERPASS_URL, { directory, fetcher, log, cacheClock: () => now });
+  fetcher.mockResolvedValueOnce(empty()).mockResolvedValueOnce(ok());
+  const first = open();
+  expect(await Promise.all([first(ny), first(ny)])).toEqual([emptyScanFeatures(), emptyScanFeatures()]);
+  now = 3_599_999;
+  expect(await open()(ny)).toEqual(emptyScanFeatures());
+  expect(fetcher).toHaveBeenCalledOnce();
+  now++;
+  expect((await open()(ny))?.built_areas).toHaveLength(1);
+  expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
+it.each([{ partial: true }, { remark: 'timeout' }, { error: 'broken' }])('does not accept an incomplete empty response (%#)', async flag => {
+  fetcher.mockResolvedValueOnce(Response.json({ elements: [], ...flag }));
+  expect(await source(custom)(city)).toBeNull();
+  expect(await readdir(directory)).toEqual([]);
+});
+
+it('reconstructs inner rings from disk without filling holes or querying the provider again', async () => {
+  const inner = geometry.map(({ lon, lat }) => ({
+    lon: 28.97605 + (lon! - 28.976) / 2, lat: 41.03405 + (lat! - 41.034) / 2,
+  }));
+  fetcher.mockResolvedValueOnce(Response.json({ elements: [
+    { type: 'relation', tags: { type: 'multipolygon', landuse: 'forest' },
+      members: [{ role: 'outer', geometry }, { role: 'inner', geometry: inner }] },
+  ] }));
+  const first = await source()(city);
+  const cached = await source()(city);
+  expect(cached).toEqual(first);
+  expect(cached?.forest_areas.some(r => pointInRing([28.9761, 41.0341], r))).toBe(false);
+  expect(cached?.forest_areas.some(r => pointInRing([28.97602, 41.0341], r))).toBe(true);
+  expect(fetcher).toHaveBeenCalledOnce();
 });

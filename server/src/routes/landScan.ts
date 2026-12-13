@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { LandScanRequestSchema, buildScanGrid, checkScanArea, scanLand, type ClimateSummary, type Location, type Polygon } from '@urban2053/shared';
-import type { ElevationSource, ScanMapSource } from '../services/landScan.js';
+import { noMappedFeatures, type ElevationSource, type ScanMapSource } from '../services/landScan.js';
 import { offNdviSource, offSoilSource, type NdviSource, type SoilSource } from '../services/earthData.js';
 import { apiError } from '../errors.js';
 
@@ -16,8 +16,8 @@ export interface LandScanSources {
 export function createLandScanRouter(sources: LandScanSources) {
   const router = Router();
   /**
-   * Preliminary screening of a rectangle for agriculture or tree planting. Map data is required; without elevation
-   * or climate the scan still runs and says what is missing.
+   * A completed query may contain no mapped features. Transport failures use the shared
+   * slope/climate fallback when elevation is available.
    */
   router.post('/', async (req, res) => {
     const input = LandScanRequestSchema.safeParse(req.body);
@@ -40,6 +40,13 @@ export function createLandScanRouter(sources: LandScanSources) {
       const unavailable = result.errors[0]?.code === 'MAP_DATA_UNAVAILABLE';
       apiError(res, unavailable ? 503 : 400, result.errors[0]?.code ?? 'SCAN_FAILED', result.errors[0]?.message_tr ?? 'Tarama yapılamadı.');
       return;
+    }
+    // map=true records a completed query. Zero mapped coverage cannot establish vacancy.
+    if (features && noMappedFeatures(features)) {
+      const note = 'OpenStreetMap sorgusunda ilgili kayıt bulunamadı. Bu, arazinin boş olduğunu göstermez. Kullanımı ve su kaynaklarını sahada doğrulayın.';
+      result.warnings.unshift(note);
+      result.value.notes_tr.unshift(note);
+      for (const cell of result.value.cells) cell.reasons_tr.unshift(note);
     }
     res.json({ scan: result.value, warnings: result.warnings, ndvi, soil });
   });

@@ -3,7 +3,7 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { CLIMATE_SOURCE, LandScanSchema, NdviSummarySchema, SoilSummarySchema, ndviUnavailable, soilUnavailable, type ClimateSummary, type Position, type ScanFeatures } from '@urban2053/shared';
+import { CLIMATE_SOURCE, emptyScanFeatures, LandScanSchema, NdviSummarySchema, SoilSummarySchema, ndviUnavailable, soilUnavailable, type ClimateSummary, type Position, type ScanFeatures } from '@urban2053/shared';
 import { createApp } from '../app.js';
 import { createElevationSource, createScanMapSource, parseScanFeatures, scanQuery } from '../services/landScan.js';
 
@@ -36,7 +36,7 @@ describe('Overpass land scan data', () => {
     expect(q).toContain('node["man_made"="water_well"]');
     expect(q).toContain('way["building"]');
     expect(q).toContain('relation["landuse"]');
-    expect(q).toContain('out tags geom;');
+    expect(q).toContain('out body geom;');
     // The water box is 1.5 km larger than the region.
     expect(q).toContain(`(${(bbox.south - 1500 * M_LAT).toFixed(6)},`);
   });
@@ -50,11 +50,11 @@ describe('Overpass land scan data', () => {
     expect(f.forest_areas).toHaveLength(1);
     expect(f.water_points).toHaveLength(1);
     expect(parseScanFeatures({ nope: 1 })).toBeNull();
-    // Neither an open shore nor a forest with a hole can be encoded as a complete area.
+    // A valid hole is preserved, an unclosed shore is incomplete.
     const outer = { role: 'outer', geometry: geom(rect(700, 0, 300, 300)) };
     const inner = { role: 'inner', geometry: geom(rect(750, 50, 10, 10)) };
     const shore = { role: 'outer', geometry: geom([P(-500, 0), P(-500, 200)]) };
-    expect(parseScanFeatures({ elements: [{ type: 'relation', tags: { landuse: 'forest' }, members: [outer, inner] }] })).toBeNull();
+    expect(parseScanFeatures({ elements: [{ type: 'relation', tags: { landuse: 'forest' }, members: [outer, inner] }] })).not.toBeNull();
     expect(parseScanFeatures({ elements: [{ type: 'relation', tags: { natural: 'water' }, members: [shore] }] })).toBeNull();
   });
 
@@ -166,6 +166,21 @@ describe('POST /api/land-scan', () => {
     expect(body.scan.data_status).toEqual({ map: true, elevation: false, climate: false });
     expect(body.warnings).toHaveLength(2);
     elevations = Array.from({ length: 100 }, () => 900); climateValue = climate;
+  });
+
+  it('reports an answered empty query without implying vacant land or a network failure', async () => {
+    features = emptyScanFeatures();
+    try {
+      const response = await post({ bbox });
+      expect(response.status).toBe(200);
+      const body = await response.json() as { scan: unknown; warnings: string[] };
+      const scan = LandScanSchema.parse(body.scan);
+      expect(scan.data_status.map).toBe(true);
+      expect(body.warnings[0]).toContain('boş olduğunu göstermez');
+      expect(body.warnings.join(' ')).not.toContain('Harita verisi alınamadı');
+      expect(scan.cells.every(cell => cell.existing === null && cell.water_distance_m === null &&
+        cell.reasons_tr.some(reason => reason.includes('OpenStreetMap')))).toBe(true);
+    } finally { features = parseScanFeatures(overpassAnswer); }
   });
 
   it('scans on slope and climate alone when the map data is unavailable, and says so', async () => {

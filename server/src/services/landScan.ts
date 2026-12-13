@@ -1,4 +1,5 @@
-import { addScanFeature, classifyOsmTags, emptyScanFeatures, expandBBox, polygonAreaM2, validatePolygon, WATER_SEARCH_M, type Position, type ScanBBox, type ScanFeatures } from '@urban2053/shared';
+import { addScanFeature, classifyOsmTags, emptyScanFeatures, expandBBox, WATER_SEARCH_M, type Position, type ScanBBox, type ScanFeatures } from '@urban2053/shared';
+import { scanRings, validRing } from './scanRings.js';
 import { cacheDirectory, cacheKey, readCache, singleFlight, writeCache } from './cache.js';
 import { DEFAULT_OVERPASS_URL, EUROPE_OVERPASS_URL, publicOverpassProviders } from './overpass.js';
 import type { OverpassPost } from './overpassTransport.js';
@@ -16,12 +17,13 @@ const box = (b: ScanBBox) => `${b.south.toFixed(6)},${b.west.toFixed(6)},${b.nor
 export function scanQuery(bbox: ScanBBox, variant: 'full' | 'light' = 'full', seconds = variant === 'full' ? 25 : 15): string {
   const w = box(expandBBox(bbox, WATER_SEARCH_M)), b = box(bbox);
   const relations = variant === 'full' ? `relation["building"](${b});relation["landuse"](${b});relation["natural"="wood"](${b});` : '';
+  // 'out tags geom' omits relation members on Overpass. Body retains roles, way refs and paths.
   return `[out:json][timeout:${seconds}];(` +
     `way["waterway"~"^(river|stream|canal|ditch|drain|brook|riverbank)$"](${w});` +
     `way["natural"="water"](${w});relation["natural"="water"](${w});way["landuse"~"^(reservoir|basin)$"](${w});` +
     `node["man_made"="water_well"](${w});node["natural"="spring"](${w});` +
     `way["building"](${b});way["landuse"](${b});way["natural"="wood"](${b});${relations}` +
-    `);out tags geom;`;
+    `);out body geom;`;
 }
 
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -41,22 +43,42 @@ function scanPath(geometry: unknown, area: boolean): Position[] | null {
     points.push(p);
   }
   if (!area) return points;
-  const polygon = { type: 'Polygon' as const, coordinates: [points] };
-  const check = validatePolygon(polygon);
-  // Shared drawing limits are for user lots. OSM rings can cover larger forests or sub-metre structures.
-  if (!check.ok && !check.errors.every(e => e.code === 'POLYGON_TOO_LARGE' ||
-    (e.code === 'POLYGON_TOO_SMALL' && polygonAreaM2(polygon) > 0))) return null;
-  return points;
+  return validRing(points) ? points : null;
 }
 
-/** Never trim bad vertices or treat unrepresentable multipolygons as complete coverage. */
+/** Validate the complete response before classifying an empty result. */
 export function parseScanFeatures(data: unknown): ScanFeatures | null {
   if (!record(data) || !Array.isArray(data.elements) || data.error != null || data.partial ||
       (data.remark != null && (typeof data.remark !== 'string' || data.remark.trim()))) return null;
   const features = emptyScanFeatures();
+  // A tagged outer way may also be returned separately. Counting it again
+  // as a filled polygon would cover every hole in the relation.
+  const represented = new Map<number, Set<string>>();
   for (const el of data.elements) {
     if (!record(el) || !record(el.tags) || !Object.keys(el.tags).length ||
         Object.values(el.tags).some(v => typeof v !== 'string')) return null;
+    if (el.type !== 'relation') continue;
+    const kind = classifyOsmTags(el.tags as Record<string, string>, 'area');
+    if (!Array.isArray(el.members) || !el.members.length) return null;
+    const outer: Position[][] = [], inner: Position[][] = [];
+    for (const member of el.members) {
+      if (!record(member) || (member.type !== undefined && member.type !== 'way') ||
+          (member.role !== 'outer' && member.role !== 'inner')) return null;
+      const path = scanPath(member.geometry, false);
+      if (!path) return null;
+      (member.role === 'outer' ? outer : inner).push(path);
+      if (member.role === 'outer' && typeof member.ref === 'number' && kind) {
+        const kinds = represented.get(member.ref) ?? new Set<string>();
+        kinds.add(kind);
+        represented.set(member.ref, kinds);
+      }
+    }
+    const rings = scanRings(outer, inner);
+    if (!rings) return null;
+    if (kind) for (const ring of rings) addScanFeature(features, kind, ring);
+  }
+  for (const el of data.elements) {
+    if (el.type === 'relation') continue;
     const tags = el.tags as Record<string, string>;
     if (el.type === 'node') {
       const p = coordinate(el);
@@ -66,22 +88,20 @@ export function parseScanFeatures(data: unknown): ScanFeatures | null {
     } else if (el.type === 'way') {
       const line = classifyOsmTags(tags, 'line');
       const kind = line ?? classifyOsmTags(tags, 'area');
-      const points = scanPath(el.geometry, !line && (!!kind || !!tags.landuse));
+      const duplicate = !!kind && typeof el.id === 'number' && represented.get(el.id)?.has(kind);
+      const points = scanPath(el.geometry, !duplicate && !line && (!!kind || !!tags.landuse));
       if (!points) return null;
-      if (kind) addScanFeature(features, kind, points);
-    } else if (el.type === 'relation') {
-      const kind = classifyOsmTags(tags, 'area');
-      if (!Array.isArray(el.members) || !el.members.length) return null;
-      for (const member of el.members) {
-        if (!record(member) || member.role !== 'outer' || (member.type !== undefined && member.type !== 'way')) return null;
-        const ring = scanPath(member.geometry, true);
-        if (!ring) return null;
-        if (kind) addScanFeature(features, kind, ring);
-      }
+      if (kind && !duplicate) addScanFeature(features, kind, points);
     } else return null;
   }
-  return Object.values(features).some(list => list.length) ? features : null;
+  return features;
 }
+
+export const noMappedFeatures = (features: ScanFeatures) => Object.values(features).every(list => !list.length);
+
+// A valid negative can change as contributors map the area. Avoid repeated
+// identical queries within a session, then check again after one hour.
+const EMPTY_TTL_MS = 60 * 60 * 1000;
 
 export interface ScanMapOptions {
   /** Explicitly authorized instances only. */
@@ -91,11 +111,13 @@ export interface ScanMapOptions {
   /** Total per scan, including spacing and fallback. */
   timeoutMs?: number;
   log?: (message: string) => void;
+  cacheClock?: () => number;
 }
 
 /** Two full public queries at most. A custom URL never opts into other providers or redirects. */
 export function createScanMapSource(contact: string, url: string, options: ScanMapOptions = {}): ScanMapSource {
   const { fetcher = fetch, directory = cacheDirectory, timeoutMs = 40_000, log = (m: string) => console.warn(m) } = options;
+  const cacheClock = options.cacheClock ?? Date.now;
   const once = singleFlight<ScanFeatures | null>();
   let queue: Promise<unknown> = Promise.resolve();
   let lastStarted = -Infinity;
@@ -136,18 +158,18 @@ export function createScanMapSource(contact: string, url: string, options: ScanM
           continue;
         }
         const body: unknown = await response.json();
-        if (record(body) && Array.isArray(body.elements) && !body.elements.length && !body.remark && !body.error) {
-          report(target === EUROPE_OVERPASS_URL ? 'empty regional extract (0 elements)' : 'empty (0 elements)');
-          continue;
-        }
         const features = parseScanFeatures(body);
         if (!features || !record(body) || !Array.isArray(body.elements)) {
           report('invalid or incomplete data');
           continue;
         }
-        if (signal.aborted || Date.now() >= deadline) { report('timeout'); continue; }
+        if (signal.aborted || Date.now() >= start + budget) { report('timeout'); continue; }
+        if (noMappedFeatures(features) && target === EUROPE_OVERPASS_URL) {
+          report('empty regional extract, global verification required');
+          continue;
+        }
         report(`OK (${body.elements.length} elements)`);
-        await writeCache(directory, key, { elements: body.elements });
+        await writeCache(directory, key, { elements: body.elements, cachedAt: cacheClock() });
         return features;
       } catch (error) {
         report(signal.aborted || (error instanceof Error && ['AbortError', 'TimeoutError'].includes(error.name))
@@ -161,12 +183,17 @@ export function createScanMapSource(contact: string, url: string, options: ScanM
   return bbox => {
     const urls = [...new Set(options.urls ?? (url === DEFAULT_OVERPASS_URL
       ? publicOverpassProviders([[bbox.west, bbox.south], [bbox.east, bbox.north]]) : [url]))];
-    const key = 'land-scan-map-v2-' + cacheKey(JSON.stringify([urls, 'full', scanQuery(bbox)]));
+    const key = 'land-scan-map-v3-' + cacheKey(JSON.stringify([urls, 'full', scanQuery(bbox)]));
     return once(key, async () => {
       const deadline = Date.now() + timeoutMs;
       // A disk hit does not wait for an unrelated slow provider.
-      const hit = parseScanFeatures(await readCache(directory, key));
-      if (hit) return hit;
+      const entry = await readCache(directory, key);
+      const hit = parseScanFeatures(entry);
+      if (hit && !noMappedFeatures(hit)) return hit;
+      if (hit && record(entry) && typeof entry.cachedAt === 'number') {
+        const age = cacheClock() - entry.cachedAt;
+        if (age >= 0 && age < EMPTY_TTL_MS) return hit;
+      }
       const request = queue.then(() => load(key, bbox, urls, deadline));
       queue = request.catch(() => null);
       return request;
