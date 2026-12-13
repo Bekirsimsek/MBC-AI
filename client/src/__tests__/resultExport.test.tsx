@@ -18,10 +18,16 @@ describe('sonucu saklama', () => {
   it('offers the download everywhere and the demo save only on a live result with a valid option', () => {
     const live = clean(renderToString(<ResultExport analysis={lot()} />));
     expect(live).toContain('Sonucu dosya olarak indir');
-    expect(live).toContain('Demo olarak kaydet');
+    expect(live).toContain('Demo adı');
+    expect(live).toMatch(/<button[^>]*>Demo olarak kaydet<\/button>/);
+    const failed = lot(); failed.scenarios = failed.scenarios.map((s) => ({ ...s, valid: false }));
+    const noOption = clean(renderToString(<ResultExport analysis={failed} />));
+    expect(noOption).toContain('uygulanabilir seçenek çıkmadı');
+    expect(noOption).not.toContain('Demo adı');
     const demo = clean(renderToString(<ResultExport analysis={AnalysisSchema.parse(structuredClone(demoFixture)) as Analysis} />));
     expect(demo).toContain('Sonucu dosya olarak indir');
-    expect(demo).not.toContain('Demo olarak kaydet');
+    expect(demo).toContain('zaten kayıtlı bir demo');
+    expect(demo).not.toContain('Demo adı');
   });
 });
 
