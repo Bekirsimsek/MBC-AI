@@ -9,6 +9,7 @@ import { createMapRouter } from './routes/map.js';
 import { createSatelliteRouter } from './routes/satellite.js';
 import { createSatelliteReader, createSatelliteService, eoxImageFetcher, type EarthSources, type SatelliteService } from './services/satellite.js';
 import { publicMapTilerConfig } from './services/maptiler.js';
+import { publicDataTransport } from './services/publicDataTransport.js';
 import { publicOverpassPost } from './services/overpassTransport.js';
 import { createBuildingSource, DEFAULT_OVERPASS_URL, type BuildingSource } from './services/overpass.js';
 import { createClimateService } from './services/openMeteo.js';
@@ -39,11 +40,12 @@ export interface AppOptions {
 export function createApp(options: AppOptions = {}) {
   const app = express();
   const env = options.env ?? process.env;
+  const publicFetch = publicDataTransport(env);
   const earthOn = env.EARTH_DATA?.trim().toLowerCase() !== 'off';
   const maptiler = publicMapTilerConfig(env);
   const deps: AnalysisDependencies = {
     measure: computeMeasurements, plants: filterPlants, scenarios: buildScenarios,
-    climate: createClimateService(), catalog: loadCatalog, photo: createPhotoAnalyzer(env),
+    climate: createClimateService(publicFetch), catalog: loadCatalog, photo: createPhotoAnalyzer(env),
     advice: createAdviceWriter(env), ...options.dependencies,
   };
   app.disable('x-powered-by');
@@ -63,20 +65,22 @@ export function createApp(options: AppOptions = {}) {
   });
   app.use('/api/analyses', createAnalysesRouter(createAnalysisStore(), deps, options.demoDirectory));
   app.use('/api/catalog', createCatalogRouter(deps.catalog));
-  app.use('/api/geocode', createGeocodeRouter(options.geocode ?? createGeocoder(env.APP_CONTACT?.trim() || DEFAULT_APP_CONTACT)));
   const contact = env.APP_CONTACT?.trim() || DEFAULT_APP_CONTACT;
+  app.use('/api/geocode', createGeocodeRouter(options.geocode ?? createGeocoder(contact, publicFetch)));
   // Measured NDVI (Planetary Computer) and modelled soil (SoilGrids); EARTH_DATA=off turns both off without code changes.
   const earth: EarthSources = earthOn
-    ? { mode: 'on', ndvi: createNdviSource(), soil: createSoilSource({ userAgent: 'URBAN2053/0.1 (' + contact + ')' }) }
+    ? { mode: 'on', ndvi: createNdviSource({ fetcher: publicFetch }), soil: createSoilSource({ fetcher: publicFetch, userAgent: 'URBAN2053/0.1 (' + contact + ')' }) }
     : { mode: 'off', ndvi: offNdviSource, soil: offSoilSource };
-  app.use('/api/satellite', createSatelliteRouter(options.satellite ?? createSatelliteService(eoxImageFetcher(), createSatelliteReader(env), undefined, earth)));
+  app.use('/api/satellite', createSatelliteRouter(options.satellite ?? createSatelliteService(eoxImageFetcher(publicFetch), createSatelliteReader(env), undefined, earth)));
   const overpassUrl = env.OVERPASS_URL?.trim() || DEFAULT_OVERPASS_URL;
   app.use('/api/map', createMapRouter(options.buildings ?? createBuildingSource(
     contact, overpassUrl, overpassUrl === DEFAULT_OVERPASS_URL ? publicOverpassPost(env) : fetch,
   )));
   app.use('/api/land-scan', createLandScanRouter({
-    map: createScanMapSource(contact, overpassUrl),
-    elevation: createElevationSource(), climate: deps.climate, ...earth, ...options.landScan,
+    map: createScanMapSource(contact, overpassUrl, env.OVERPASS_URL?.trim()
+      ? { urls: [overpassUrl] }
+      : { fetcher: publicOverpassPost(env) }),
+    elevation: createElevationSource(publicFetch), climate: deps.climate, ...earth, ...options.landScan,
   }));
   app.use('/api/demo', createDemoRouter(options.demoDirectory));
   app.use((_req, res) => apiError(res, 404, 'NOT_FOUND', 'İstenen servis bulunamadı.'));
