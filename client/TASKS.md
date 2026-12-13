@@ -54,4 +54,7 @@ Her görev tek bir branch ve tek bir PR'dır. Bitince kutuyu işaretle ve `REPOR
 
 ## Ek işler
 
+- [x] P1 · Ortak MapTiler Satellite ve Hybrid katmanları, yedek geçişi ve benzetilmiş tarayıcı kontrolleri.
+- [ ] P2 S3 yapılandırması sonrası canlı TileJSON, görüntü, atıf, lisans ve analiz akışlarını doğrula.
+
 Geliştirme sırasında ortaya çıkan işler buraya eklenir (`- [ ] açıklama — neden`).

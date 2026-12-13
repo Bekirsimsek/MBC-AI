@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { MapContainer, Marker, Popup, useMap, useMapEvents } from 'react-leaflet';
 import L, { type LatLngLiteral } from 'leaflet';
-import { getHealth, getSatelliteLayerConfig } from '../api';
+import { useSatelliteLayer } from './useSatelliteLayer';
 import { BaseLayers, OSM_MAX_ZOOM } from './BaseLayers';
 import 'leaflet/dist/leaflet.css';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
@@ -42,21 +42,7 @@ function CenterOnPosition({ position }: { position: LatLngLiteral | null }) {
 }
 
 export function MapView({ selectedPosition, onPositionSelect }: MapViewProps) {
-  const [satellite, setSatellite] = useState<ReturnType<typeof getSatelliteLayerConfig>>(null);
-
-  useEffect(() => {
-    let active = true;
-    getHealth()
-      .then((health) => {
-        if (active) setSatellite(getSatelliteLayerConfig(health));
-      })
-      .catch(() => {
-        // The normal OSM layer remains usable when health is unavailable.
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const satellite = useSatelliteLayer();
 
   return (
     <div className="map-wrapper">

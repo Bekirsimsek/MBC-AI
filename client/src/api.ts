@@ -1,6 +1,9 @@
+export type MapTilerSource = { tile_url: string; tile_size: 256 | 512; maxzoom: number; attribution: string };
+
 export type HealthResponse = {
   ok: boolean;
   ai_mode?: 'live' | 'mock' | 'off';
+  maptiler?: { satellite?: MapTilerSource; hybrid?: MapTilerSource };
   satellite_configured?: boolean;
   satellite_tile_url?: string;
   satellite_attribution?: string;
@@ -17,10 +20,10 @@ export function getSatelliteLayerConfig(health: HealthResponse) {
   return { tileUrl: health.satellite_tile_url, attribution: health.satellite_attribution ?? '', maxNativeZoom: health.satellite_max_native_zoom ?? undefined };
 }
 
-async function getJson<T>(url: string): Promise<T> {
+async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(url);
+    response = signal ? await fetch(url, { signal }) : await fetch(url);
   } catch {
     throw new Error('Sunucuya ulaşılamadı. Lütfen sunucunun çalıştığını kontrol edip tekrar deneyin.');
   }
@@ -60,8 +63,8 @@ async function sendJson<T>(url: string, method: string, body: unknown): Promise<
   return payload as T;
 }
 
-export function getHealth(): Promise<HealthResponse> {
-  return getJson<HealthResponse>('/api/health');
+export function getHealth(signal?: AbortSignal): Promise<HealthResponse> {
+  return getJson<HealthResponse>('/api/health', signal);
 }
 
 export function geocode(query: string): Promise<GeocodeResult[]> {

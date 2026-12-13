@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
-import { getHealth, getSatelliteLayerConfig } from '../api';
+import { getHealth } from '../api';
+import { mapSources } from './mapLayers';
 
-/** The satellite base layer the server offers (open Sentinel-2 by default); null while unknown or unavailable. */
 export function useSatelliteLayer() {
-  const [satellite, setSatellite] = useState<ReturnType<typeof getSatelliteLayerConfig>>(null);
+  const [sources, setSources] = useState<ReturnType<typeof mapSources>>();
   useEffect(() => {
-    let active = true;
-    getHealth().then((health) => { if (active) setSatellite(getSatelliteLayerConfig(health)); })
-      .catch(() => { /* The OSM layer stays usable when health is unavailable. */ });
-    return () => { active = false; };
+    const controller = new AbortController();
+    getHealth(AbortSignal.any([controller.signal, AbortSignal.timeout(5000)])).then(mapSources).then((result) => {
+      if (!controller.signal.aborted) setSources(result);
+    }).catch(() => {
+      if (!controller.signal.aborted) setSources(mapSources({ ok: false }));
+    });
+    return () => controller.abort();
   }, []);
-  return satellite;
+  return sources;
 }
