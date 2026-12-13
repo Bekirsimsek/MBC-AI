@@ -33,14 +33,14 @@ describe('shared map base layer UI', () => {
   it('hides MapTiler without configuration and keeps OSM available', () => {
     state.catalog = { layers: [OSM_LAYER], warning: null };
     const html = renderToString(<BaseLayers />);
-    expect(html).toContain('data-selected="true" data-layer="OpenStreetMap"');
+    expect(html).toContain('data-selected="true" data-layer="Varsayılan"');
     expect(html).not.toContain('MapTiler logosu');
   });
-  it('checks exactly one default high-detail layer and displays the linked free-plan logo', () => {
+  it('checks exactly one selected high-detail layer and displays the linked free-plan logo', () => {
     state.catalog = { layers: [highDetail, OSM_LAYER], warning: null };
     const html = renderToString(<BaseLayers />);
     expect(html.match(/data-selected="true"/g)).toHaveLength(1);
-    expect(html).toContain('data-selected="true" data-layer="MapTiler Satellite');
+    expect(html).toContain('data-selected="true" data-layer="Uydu"');
     expect(html).toContain('https://api.maptiler.com/resources/logo.svg');
     expect(html).toContain('href="https://www.maptiler.com/"');
     expect(html).toContain('MapTiler logosu');
@@ -67,18 +67,20 @@ describe('shared map base layer UI', () => {
     expect(html).toContain('MapTiler kullanılamıyor.');
     expect(html).not.toContain('MapTiler logosu');
   });
-  it('renders only the three supported bases, with one tile source each and Hybrid selected', () => {
+  it('renders only the three supported bases, with one tile source each and OSM selected', () => {
     const hybrid = mapTilerLayer({
       tiles: ['https://api.maptiler.com/maps/hybrid-v4/{z}/{x}/{y}.jpg?key=test-only'],
       attribution: '© imagery provider', maxzoom: 20,
     }, 'hybrid', 512)!;
-    state.catalog = { layers: [hybrid, highDetail, OSM_LAYER], warning: null };
+    state.catalog = { layers: [OSM_LAYER, hybrid, highDetail], warning: null };
     const html = renderToString(<BaseLayers />);
     expect(html.match(/data-layer=/g)).toHaveLength(3);
     expect(html.match(/data-settings=/g)).toHaveLength(3);
-    expect(html).toContain('data-selected="true" data-layer="MapTiler Hybrid');
-    expect(html).toContain('data-selected="false" data-layer="MapTiler Satellite');
-    expect(html).toContain('data-selected="false" data-layer="OpenStreetMap"');
+    expect(html.match(/data-selected="\w+" data-layer="[^"]+"/g)).toEqual([
+      'data-selected="true" data-layer="Varsayılan"',
+      'data-selected="false" data-layer="Uydu - Varsayılan"',
+      'data-selected="false" data-layer="Uydu"',
+    ]);
     expect(html).not.toMatch(/Sentinel-2|10 m|bulanık görünür|opacity/);
   });
   it('only warns about digital overzoom on high-detail imagery', () => {

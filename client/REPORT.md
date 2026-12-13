@@ -21,6 +21,12 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara · Harita katmanlarının adları ve sırası
+
+- Codex, `p1/high-resolution-satellite`. Ortak katalogda ilk seçenek “Varsayılan” (OpenStreetMap) ve açılışta seçili. Ardından “Uydu - Varsayılan” (MapTiler Hybrid) ve “Uydu” (MapTiler Satellite) geliyor. Sağlayıcı atıfları ve API sözleşmesi korundu.
+- `layerCatalog.ts`, `baseLayers.test.ts`, `MapBaseLayers.test.tsx` ve `MAPTILER.md` güncellendi. 688/688 test ve üretim derlemesi geçti. Vite paket boyutu uyarısı verdi.
+- Chromium'da benzetilmiş servis yanıtlarıyla menü sırası, açılış seçimi, katman geçişleri, atıflar, 403 sonrası yedek ve anahtarsız kullanım doğrulandı.
+
 ### 13 Ara · Harita katmanlarının sadeleştirilmesi
 
 - Codex, `p1/high-resolution-satellite`, taban `8e418a5`. Ortak harita kataloğundan Sentinel-2 ve Sentinel-2 üzerine OSM bindiren hibrit kaldırıldı. Konum, çizim ve taramada Hybrid → Satellite → OpenStreetMap sırası kullanılıyor. MapTiler yoksa yalnız OpenStreetMap sunuluyor.
