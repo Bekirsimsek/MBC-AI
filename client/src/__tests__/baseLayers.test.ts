@@ -67,7 +67,7 @@ describe('TileJSON to Leaflet configuration', () => {
   it('supports rendered hybrid raster tiles, not vector styles', async () => {
     const { mapTilerLayer } = await import('../map/layerCatalog');
     expect(mapTilerLayer({ ...metadata, tiles: ['https://api.maptiler.com/maps/hybrid-v4/{z}/{x}/{y}.jpg?key=test-only'] }, 'hybrid', 512))
-      .toMatchObject({ id: 'maptiler-hybrid', name: 'MapTiler Hybrid (uydu + etiketler)' });
+      .toMatchObject({ id: 'maptiler-hybrid', name: 'Uydu - Varsayılan' });
     expect(mapTilerLayer(metadata, 'hybrid', 512)).toBeNull();
     expect(mapTilerLayer({ ...metadata, tileSize: 256 }, 'satellite', 512)).toBeNull();
     expect(mapTilerLayer({ ...metadata, tilesize: 512 }, 'satellite', 256)).toBeNull();
@@ -106,7 +106,7 @@ describe('shared base layer catalog and failover', () => {
     const { loadBaseLayers } = await import('../map/layerCatalog');
     const result = await loadBaseLayers(sentinel);
     expect(result.layers.map((layer) => layer.id)).toEqual(['osm']);
-    expect(result.layers[0]).toMatchObject({ name: 'OpenStreetMap', maxNativeZoom: 19, tileSize: 256, zoomOffset: 0 });
+    expect(result.layers[0]).toMatchObject({ name: 'Varsayılan', maxNativeZoom: 19, tileSize: 256, zoomOffset: 0 });
     expect(result.warning).toBeNull();
     expect(fetch).not.toHaveBeenCalled();
     expect((await loadBaseLayers({ ok: true })).layers.map((layer) => layer.id)).toEqual(['osm']);
@@ -121,26 +121,27 @@ describe('shared base layer catalog and failover', () => {
     const { loadBaseLayers, displayTileUrl } = await import('../map/layerCatalog');
     const { layers, warning } = await loadBaseLayers(configured);
     expect(warning).toBeNull();
-    expect(layers[0]).toMatchObject({ id: 'maptiler-hybrid', tileUrl: hybrid });
-    expect(layers[1]).toMatchObject({
+    expect(layers[1]).toMatchObject({ id: 'maptiler-hybrid', tileUrl: hybrid });
+    expect(layers[2]).toMatchObject({
       id: 'maptiler-satellite', tileUrl: satellite, tileSize: 512, zoomOffset: -1,
       attribution: expect.stringContaining('© imagery provider'),
     });
-    expect(displayTileUrl(layers[1]!, 2)).toBe(satellite);
+    expect(displayTileUrl(layers[2]!, 2)).toBe(satellite);
   });
-  it('prioritizes hybrid, offers high-detail satellite, and never fetches tiles in advance', async () => {
+  it('lists OSM before hybrid and satellite, and never fetches tiles in advance', async () => {
     const fetch = vi.fn().mockImplementation(async (url: string) => new Response(JSON.stringify(url === hybridUrl
       ? { ...metadata, tiles: ['https://api.maptiler.com/maps/hybrid-v4/{z}/{x}/{y}.jpg?key=test-only'] } : metadata)));
     vi.stubGlobal('fetch', fetch);
     const { loadBaseLayers } = await import('../map/layerCatalog');
     const result = await loadBaseLayers(configured);
-    expect(result.layers.map((layer) => layer.id)).toEqual(['maptiler-hybrid', 'maptiler-satellite', 'osm']);
+    expect(result.layers.map((layer) => layer.id)).toEqual(['osm', 'maptiler-hybrid', 'maptiler-satellite']);
+    expect(result.layers.map((layer) => layer.name)).toEqual(['Varsayılan', 'Uydu - Varsayılan', 'Uydu']);
     expect(fetch.mock.calls.map(([url]) => url)).toEqual([hybridUrl, satelliteUrl]);
     const { displayTileUrl, fallbackBaseLayer } = await import('../map/layerCatalog');
-    const hybrid = result.layers[0]!;
+    const hybrid = result.layers[1]!;
     expect(displayTileUrl(hybrid, 2)).toContain('{y}@2x.jpg?key=test-only');
     expect(displayTileUrl(hybrid, 1)).toBe(hybrid.tileUrl);
-    expect(displayTileUrl(result.layers[1]!, 2)).toBe(metadata.tiles[0]);
+    expect(displayTileUrl(result.layers[2]!, 2)).toBe(metadata.tiles[0]);
     expect(fallbackBaseLayer(result.layers, new Set(['maptiler-hybrid']))?.id).toBe('maptiler-satellite');
     expect(fallbackBaseLayer(result.layers, new Set(['maptiler-hybrid', 'maptiler-satellite']))?.id).toBe('osm');
   });
@@ -192,7 +193,7 @@ describe('shared base layer catalog and failover', () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ ...metadata, tiles })));
     const { loadBaseLayers, fallbackBaseLayer, OSM_LAYER } = await import('../map/layerCatalog');
     const { layers } = await loadBaseLayers({ ...sentinel, maptiler: { hybrid: configured.maptiler!.hybrid } });
-    expect(layers.map((layer) => layer.id)).toEqual(['maptiler-hybrid', 'osm']);
+    expect(layers.map((layer) => layer.id)).toEqual(['osm', 'maptiler-hybrid']);
     expect(fallbackBaseLayer(layers, new Set(['maptiler-hybrid']))).toBe(OSM_LAYER);
   });
 
@@ -203,7 +204,7 @@ describe('shared base layer catalog and failover', () => {
     const before = layers.map((layer) => layer.id);
     const failed = new Set<typeof layers[number]['id']>(['maptiler-satellite']);
     expect(fallbackBaseLayer(layers, failed)?.id).toBe('osm');
-    expect(before).toEqual(['maptiler-satellite', 'osm']);
+    expect(before).toEqual(['osm', 'maptiler-satellite']);
     failed.add('osm');
     expect(fallbackBaseLayer(layers, failed)).toBeNull();
     expect(layers.map((layer) => layer.id)).toEqual(before);

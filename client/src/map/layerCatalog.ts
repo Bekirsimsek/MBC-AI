@@ -15,7 +15,7 @@ export type BaseLayer = {
   maxZoom: number;
 };
 export const OSM_LAYER: BaseLayer = {
-  id: 'osm', name: 'OpenStreetMap', tileUrl: OSM_TILE_URL,
+  id: 'osm', name: 'Varsayılan', tileUrl: OSM_TILE_URL,
   attribution: OSM_ATTRIBUTION, tileSize: 256, zoomOffset: 0, minZoom: 0, maxNativeZoom: OSM_MAX_ZOOM, maxZoom: OSM_MAX_ZOOM,
 };
 
@@ -82,7 +82,7 @@ export function mapTilerLayer(metadata: unknown, kind: 'satellite' | 'hybrid', t
   const zoomOffset = tileSize === 512 ? -1 : 0;
   const maxNativeZoom = data.maxzoom - zoomOffset;
   return {
-    id: `maptiler-${kind}`, name: kind === 'satellite' ? 'MapTiler Satellite (yüksek ayrıntı)' : 'MapTiler Hybrid (uydu + etiketler)',
+    id: `maptiler-${kind}`, name: kind === 'satellite' ? 'Uydu' : 'Uydu - Varsayılan',
     tileUrl, attribution: withCredits(safeAttribution(data.attribution)),
     tileSize, zoomOffset, minZoom: minzoom - zoomOffset, maxNativeZoom, maxZoom: Math.max(22, maxNativeZoom),
   };
@@ -105,7 +105,7 @@ export async function loadBaseLayers(health: HealthResponse): Promise<{ layers: 
   }));
   const layers = results.filter((layer): layer is BaseLayer => layer != null);
   return {
-    layers: [...layers, OSM_LAYER],
+    layers: [OSM_LAYER, ...layers],
     warning: results.includes(null) ? 'MapTiler katmanlarından biri kullanılamıyor; kullanılabilir haritalarla devam edebilirsiniz.' : null,
   };
 }

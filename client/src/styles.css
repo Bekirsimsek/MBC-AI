@@ -315,12 +315,8 @@ thead th { font-size: 0.82rem; color: var(--ink-soft); text-transform: uppercase
 .plan-legend { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; font-size: 0.88rem; }
 .plan-legend .swatch { display: inline-block; width: 0.9rem; height: 0.9rem; border-radius: 3px; margin-right: 0.35rem; vertical-align: -2px; }
 .swatch.tree { background: #3f8f3a; border-radius: 50%; }
-.swatch.pit { background: #8b6b4a; }
-.swatch.green { background: #cfe8c4; }
-.swatch.paving { background: #e6efe1; border: 1px dotted #8aa37d; }
 .swatch.obstacle { background: repeating-linear-gradient(45deg, #f3d9d3 0 3px, #b5523c 3px 5px); }
 .product-intro { font-size: 1.02rem; margin: 0 0 1rem; padding: 0.8rem 1rem; background: var(--green-50); border-radius: var(--radius-sm); border-left: 4px solid var(--green-700); }
-.plan-label-box { fill: rgb(255 255 255 / 92%); stroke: rgb(0 0 0 / 15%); }
 .plan-label.halo { paint-order: stroke; stroke: rgb(255 255 255 / 85%); stroke-width: 3px; }
 
 /* Narrow screens: tables become stacked cards, the plan scrolls sideways at a readable size */
@@ -508,4 +504,48 @@ button:active:not(:disabled) { transform: translateY(1px); }
 @media (max-width: 640px) {
   .page-nav ul { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.25rem; -webkit-overflow-scrolling: touch; }
   .page-nav li { flex: 0 0 auto; }
+}
+
+/* Street plan sheet */
+.street-plan { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.street-plan header, .street-summary, .street-key, .street-exclusions, .street-plan ul {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1.1rem;
+}
+.street-plan header { justify-content: space-between; margin-bottom: .65rem; }
+.street-plan h3, .street-plan h4, .street-plan ul, .street-plan footer p { margin: 0; }
+.street-plan h4, .street-plan header span, .street-basis strong {
+  font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--green-900);
+}
+.street-plan header span { border: 1px solid #a7bbaa; padding: .2rem .55rem; border-radius: 4px; }
+.street-basis { color: var(--ink-soft); font-size: .94rem; margin-bottom: 1rem; }
+.street-basis strong { margin-right: .55rem; }
+.street-plan .plan-scroll { background: #fafbf7; border: 1px solid var(--line); border-radius: 6px 6px 0 0; }
+.street-plan .plan-svg { font-family: 'Segoe UI', Arial, sans-serif; }
+.street-summary { background: var(--green-50); padding: .65rem 1rem; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 6px 6px; font-size: .89rem; gap: .25rem 1rem; }
+.street-summary strong { color: var(--green-900); }
+.street-summary span:last-child { color: var(--ink-soft); margin-left: auto; }
+.street-plan ul { list-style: none; padding: 0; flex: 1 1 30rem; font-size: .85rem; }
+.street-key { padding: 1rem 0; }
+.street-key li { display: inline-flex; align-items: center; gap: .45rem; }
+.street-key svg { width: 1.75rem; height: 1.4rem; flex-shrink: 0; }
+.street-exclusions, .street-observations { padding: .6rem .9rem; margin: 0 0 .85rem; background: #fff5eb; border-left: 3px solid #b64c25; color: #743314; font-size: .88rem; }
+.street-exclusions h4 { color: inherit; }
+.street-plan footer { border-top: 1px solid var(--line); padding-top: .7rem; font-size: .83rem; color: var(--ink-soft); }
+@media screen and (max-width: 940px) {
+  .street-plan .plan-scroll { overflow-x: auto; }
+  .street-plan .plan-svg { min-width: 780px; }
+  .street-plan .plan-hint { display: block; margin: .4rem 0; }
+  .street-summary span:last-child { margin-left: 0; }
+}
+@media print {
+  .app-main:has(.street-plan), .step-card:has(.street-plan) { padding: 0; box-shadow: none; }
+  .street-plan { padding: 3mm; box-shadow: none; border-radius: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .street-plan .plan-scroll { overflow: visible; }
+  .street-plan .plan-svg { min-width: 0; max-width: 100%; }
+  .street-plan .plan-hint { display: none; }
+  .street-plan .street-key, .street-plan .street-exclusions { gap: 2mm; padding-block: 2mm; }
+  .street-plan ul, .street-summary, .street-plan footer, .street-basis { font-size: 9pt; }
+  .street-plan ul { gap: 1.5mm 3mm; flex-basis: 80mm; }
+  .street-key svg { width: 6mm; height: 5mm; }
+  .street-plan li { break-inside: avoid; }
 }

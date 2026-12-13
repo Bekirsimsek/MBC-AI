@@ -21,6 +21,26 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara · C9 · Kuş bakışı sokak planı
+
+- Codex, `p1/c9-sokak-plani`, taban `11145dd`.
+- `src/results/StreetPlanSvg.tsx`, `src/results/StreetPlanSymbols.tsx` ve `src/styles.css` içinde ağaç sembolleri, yüzey desenleri, teknik ölçüler, senaryo özeti, engel aralıkları ve baskı lejantı eklendi. `streetPlan` ölçüleri ve merkezleri korundu. Sözleşmeler değişmedi.
+- `src/__tests__/streetDesign.test.tsx` içinde konum, çukur, bilinmeyen ölçü, engel, yaklaşık yol genişliği, dar kaldırım ve SVG kimlikleri için altı test eklendi. `npm test` 694/694 geçti. `npm run build` başarılı. Vite 500 kB paket boyutu uyarısı verdi.
+- Chromium'da 360–1280 piksel arası dört genişlik ve altı A4 çıktısı kontrol edildi. Örnek tam raporda plan ve lejant aynı sayfada. 74,25 m örnekteki on ağacın merkezleri kontrol edildi.
+- Semboller temsilidir. Sık dikimde çakışacak merkez etiketleri gizlenir. Fotoğrafta görülen konumsuz engeller metinde kalır. Bina geometrisi, haritaya oturtma ve yapay zekâyla önce-sonra görselleri kapsam dışı.
+
+### 13 Ara · Tek terminalde başlatma
+
+- Codex, `p1/high-resolution-satellite`. Kökten `npm start -w client` çalıştırılınca mevcut concurrently ile Express başlatılır. Vite yalnız bu modda 3001 üzerindeki health yanıtını en fazla 30 saniye bekler. Arayüz 5173 üzerinden sunulur. Ek bağımlılık ve sunucu değişikliği yok.
+- `package.json`, `vite.config.ts`, `tsconfig.json`, `dev/waitForApi.ts`, `src/api.ts`, `src/__tests__/devServer.test.ts` ve `README.md` güncellendi. Üç yeni testle birlikte 691/691 test geçti. Derleme başarılı, Vite paket boyutu uyarısı verdi.
+- Linux ve Node 24 ile ana sayfa, doğrudan API ve Vite üzerinden API için HTTP 200 doğrulandı. SIGINT ile iki port da kapandı. 5173 doluyken komut hata verdi ve sunucuyu durdurdu. Windows PowerShell üzerinde çalıştırılmadı.
+
+### 13 Ara · Harita katmanlarının adları ve sırası
+
+- Codex, `p1/high-resolution-satellite`. Ortak katalogda ilk seçenek “Varsayılan” (OpenStreetMap) ve açılışta seçili. Ardından “Uydu - Varsayılan” (MapTiler Hybrid) ve “Uydu” (MapTiler Satellite) geliyor. Sağlayıcı atıfları ve API sözleşmesi korundu.
+- `layerCatalog.ts`, `baseLayers.test.ts`, `MapBaseLayers.test.tsx` ve `MAPTILER.md` güncellendi. 688/688 test ve üretim derlemesi geçti. Vite paket boyutu uyarısı verdi.
+- Chromium'da benzetilmiş servis yanıtlarıyla menü sırası, açılış seçimi, katman geçişleri, atıflar, 403 sonrası yedek ve anahtarsız kullanım doğrulandı.
+
 ### 13 Ara · Harita katmanlarının sadeleştirilmesi
 
 - Codex, `p1/high-resolution-satellite`, taban `8e418a5`. Ortak harita kataloğundan Sentinel-2 ve Sentinel-2 üzerine OSM bindiren hibrit kaldırıldı. Konum, çizim ve taramada Hybrid → Satellite → OpenStreetMap sırası kullanılıyor. MapTiler yoksa yalnız OpenStreetMap sunuluyor.

@@ -2,6 +2,23 @@
 
 Bu klasör URBAN2053'ün **P1 Arayüz** parçasıdır. Uygulama kodu C1 iskelet görevinden sonra buraya gelir.
 
+## Tek terminalde başlatma
+
+Eski sunucu ve arayüz terminallerini Ctrl+C ile durdurun. İlk kurulumda proje kökünde `npm install` çalıştırın.
+Aynı klasörde tek terminalden şu komutu kullanın.
+
+```powershell
+npm start -w client
+```
+
+Express 3001 portunda başlar. Vite, `/api/health` hazır olduktan sonra çalışır. Tarayıcıda [localhost:5173](http://localhost:5173/)
+adresini açın. Tarayıcıdaki API isteklerini Vite sunucuya yönlendirir. Ctrl+C her iki süreci durdurur.
+
+Sunucu 30 saniyede hazır olmazsa `[server]` çıktısını ve `PORT` değerinin 3001 olduğunu kontrol edin.
+5173 doluysa komut başka porta geçmeden durur. Sunucu kodu veya ortam ayarları değişirse komutu yeniden çalıştırın.
+Arayüz değişiklikleri otomatik yüklenir. Ayrı çalıştırma için mevcut `npm run start -w server` ve
+`npm run dev -w client` komutları da kullanılabilir.
+
 ## Sorumluluk
 5 adımlı sihirbaz (Konum → Çizim → Fotoğraf → Tercihler → Sonuç), harita ve çizim araçları, sonuç ekranı, koridor kesit şeması ve çokgen dağılım şeması.
 
