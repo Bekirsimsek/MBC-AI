@@ -62,3 +62,5 @@ Geliştirme sırasında ortaya çıkan işler buraya eklenir (`- [ ] açıklama 
 - [x] MapTiler backend MVP — `p2/maptiler-backend`. İsteğe bağlı Satellite ve Hybrid yapılandırması ile testler hazır. S3 onayı ve canlı hesap doğrulaması bekleniyor.
 - [x] Kamusal veri servislerinde bağlantı güvenilirliği — `p2/public-data-transport`. Kapsamı sınırlı proxy, iptal, güvenli hata günlükleri, 25 yeni test, İstanbul ve Konya canlı doğrulaması tamamlandı.
 - [x] Fotoğraf sınıflandırması ve tavsiye güvenilirliği — `p2/fix-photo-classification`. Üç gerçek Gemini yanıtı ve karşı örneklerle birlikte 18 regresyon testi tamamlandı. [Rapor ve P3 bağımlılıkları](CODEX_P2_PHOTO_CLASSIFICATION_FIX.md).
+- [x] Şehir iklim verisi kurtarma ve Karabük — `p2/fix-city-climate-data`. Güvenli yenileme, dokuz şehir ve demo doğrulaması tamamlandı.
+- [ ] Kota yenilenince Gaziantep ve Trabzon için `npm run warm:cities -w server -- all --missing-climate` çalıştırıp doğrula.

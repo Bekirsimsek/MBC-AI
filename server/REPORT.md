@@ -21,6 +21,10 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 11:29 · P2 · Şehir karnesi ve Karabük
+- Codex, `p2/fix-city-climate-data`, kod ve veri `e030670`. Yedi şehirde ERA5 ve iki tam CMIP6 modeli, Karabük’te ayrıca Climate TRACE ve CAMS verisi kaydedildi. Eski sekiz şehrin emisyon ve hava verileri korundu.
+- 810/810 test, typecheck, build, diff ve yerel Express doğrulaması başarılı. Planlar kural tabanlı. Gaziantep ile Trabzon kotaya takılmamak için ertelendi. [Canlı kanıtlar ve dosyalar](CODEX_P2_CITY_CLIMATE_RECOVERY.md).
+
 ### 13 Ara 11:00 · Şehir karnesi 2053 (şehir durumu + 2053 önerileri)
 - **Yapan:** Bekir (+ Claude Code), `claude/project-thread-rp6dxb`.
 - **Ne yapıldı:** Seçilen il için açık verilerle (Climate TRACE emisyon, CAMS hava kalitesi, ERA5 iklim, CMIP6 projeksiyon) gösterge kartı ve kapalı eylem listesinden seçilen, kurallarla denetlenen 2053 yol haritası. Sayılar `shared/src/cityReport.ts` içinde hesaplanır; AI yalnız metin yazar ve listeden eylem seçer.
