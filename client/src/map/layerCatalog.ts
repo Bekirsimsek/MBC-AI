@@ -20,6 +20,15 @@ export const OSM_LAYER: BaseLayer = {
   attribution: OSM_ATTRIBUTION, tileSize: 256, zoomOffset: 0, minZoom: 0, maxNativeZoom: OSM_MAX_ZOOM, maxZoom: OSM_MAX_ZOOM,
 };
 
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', copy: '©', reg: '®' };
+/** TileJSON credits are HTML: turn entities such as &copy; into characters before escaping, so they are not shown literally. */
+const decodeEntities = (text: string) => text.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (whole, name: string) => {
+  if (name[0] === '#') {
+    const code = name[1]?.toLowerCase() === 'x' ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
+    return Number.isFinite(code) && code > 0 && code < 0x110000 ? String.fromCodePoint(code) : whole;
+  }
+  return ENTITIES[name.toLowerCase()] ?? whole;
+});
 const escapeHtml = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
 /**
@@ -31,12 +40,20 @@ export function safeAttribution(html: string): string {
   const link = /<a\s+[^>]*?href="(https:\/\/[^"<>\s]+)"[^>]*>([^<]*)<\/a>/gi;
   let last = 0;
   for (const m of html.matchAll(link)) {
-    out.push(escapeHtml(html.slice(last, m.index).replace(/<[^>]*>/g, '')));
-    out.push(`<a href="${escapeHtml(m[1]!)}" target="_blank" rel="noopener noreferrer">${escapeHtml(m[2]!)}</a>`);
+    out.push(escapeHtml(decodeEntities(html.slice(last, m.index).replace(/<[^>]*>/g, ''))));
+    out.push(`<a href="${escapeHtml(decodeEntities(m[1]!))}" target="_blank" rel="noopener noreferrer">${escapeHtml(decodeEntities(m[2]!))}</a>`);
     last = m.index! + m[0].length;
   }
-  out.push(escapeHtml(html.slice(last).replace(/<[^>]*>/g, '')));
+  out.push(escapeHtml(decodeEntities(html.slice(last).replace(/<[^>]*>/g, ''))));
   return out.join('').trim();
+}
+
+/** Adds the MapTiler and OSM credits only when the TileJSON text does not already link them. */
+function withCredits(credit: string): string {
+  const parts = [credit];
+  if (!credit.includes('maptiler.com/copyright')) parts.push(MAPTILER_ATTRIBUTION);
+  if (!credit.includes('openstreetmap.org/copyright')) parts.push(OSM_ATTRIBUTION);
+  return parts.filter(Boolean).join(' | ');
 }
 
 /** TileJSON is authoritative for URLs, attribution and source zooms. No API key is constructed here. */
@@ -64,7 +81,7 @@ export function mapTilerLayer(metadata: unknown, kind: 'satellite' | 'hybrid', t
   const maxNativeZoom = data.maxzoom - zoomOffset;
   return {
     id: `maptiler-${kind}`, name: kind === 'satellite' ? 'MapTiler Satellite (yüksek ayrıntı)' : 'MapTiler Hybrid (uydu + etiketler)',
-    tileUrl, attribution: `${safeAttribution(data.attribution)} | ${MAPTILER_ATTRIBUTION} | ${OSM_ATTRIBUTION}`,
+    tileUrl, attribution: withCredits(safeAttribution(data.attribution)),
     tileSize, zoomOffset, minZoom: minzoom - zoomOffset, maxNativeZoom, maxZoom: Math.max(22, maxNativeZoom),
   };
 }
