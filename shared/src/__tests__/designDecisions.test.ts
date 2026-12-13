@@ -19,8 +19,8 @@ const livePhoto = (a: Analysis): Analysis => {
 };
 
 describe('tasarım kararları', () => {
-  it('answers all six questions for a street and nothing for a vacant lot', () => {
-    expect(designDecisions(base())!.map((d) => d.id)).toEqual(['side', 'green_area', 'trees', 'existing_trees', 'priority', 'ai_effect']);
+  it('answers all seven questions for a street and nothing for a vacant lot', () => {
+    expect(designDecisions(base())!.map((d) => d.id)).toEqual(['side', 'green_area', 'trees', 'existing_trees', 'bike', 'priority', 'ai_effect']);
     expect(designDecisions(AnalysisSchema.parse(lot) as Analysis)).toBeNull();
   });
 

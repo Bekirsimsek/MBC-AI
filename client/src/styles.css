@@ -171,6 +171,8 @@ thead th { font-size: 0.82rem; color: var(--ink-soft); text-transform: uppercase
 .cs-walk { fill: #d7c7a7; background: #d7c7a7; }
 .cs-buffer { fill: #f0df93; background: #f0df93; }
 .cs-strip { fill: #8fc49c; background: #8fc49c; }
+.cs-bike { fill: #7d9fc0; background: #7d9fc0; }
+.cs-bike-buffer { fill: #d8dad3; background: #d8dad3; }
 .cs-road { fill: #9aa0a5; background: #9aa0a5; }
 .allocation-row { margin-bottom: 0.75rem; }
 .allocation-title { margin: 0 0 0.25rem; font-weight: 600; }
@@ -523,6 +525,8 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .street-plan .plan-svg { font-family: 'Segoe UI', Arial, sans-serif; }
 .street-summary { background: var(--green-50); padding: .65rem 1rem; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 6px 6px; font-size: .89rem; gap: .25rem 1rem; }
 .street-summary strong { color: var(--green-900); }
+.street-bike-note { margin: .6rem 0 0; padding: .55rem .9rem; border-left: 4px solid #7d9fc0; background: #f1f5f9; font-size: .89rem; }
+.street-bike-note strong { margin-right: .35rem; }
 .street-summary span:last-child { color: var(--ink-soft); margin-left: auto; }
 .street-plan ul { list-style: none; padding: 0; flex: 1 1 30rem; font-size: .85rem; }
 .street-key { padding: 1rem 0; }
@@ -544,7 +548,7 @@ button:active:not(:disabled) { transform: translateY(1px); }
   .street-plan .plan-svg { min-width: 0; max-width: 100%; }
   .street-plan .plan-hint { display: none; }
   .street-plan .street-key, .street-plan .street-exclusions { gap: 2mm; padding-block: 2mm; }
-  .street-plan ul, .street-summary, .street-plan footer, .street-basis { font-size: 9pt; }
+  .street-plan ul, .street-summary, .street-plan footer, .street-basis, .street-bike-note { font-size: 9pt; }
   .street-plan ul { gap: 1.5mm 3mm; flex-basis: 80mm; }
   .street-key svg { width: 6mm; height: 5mm; }
   .street-plan li { break-inside: avoid; }
@@ -653,3 +657,8 @@ button:active:not(:disabled) { transform: translateY(1px); }
   .care-years { grid-template-columns: repeat(3, 1fr); }
   .cost-care { break-inside: auto; page-break-inside: auto; }
 }
+.cost-toggle { margin: 1rem 0 0.5rem; padding-top: 0.8rem; border-top: 1px solid var(--line); }
+.estimate-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; margin: 0.6rem 0; }
+.estimate-row small { color: var(--ink-soft); font-size: 0.82rem; }
+.estimate-badge { display: inline-block; margin-left: 0.4rem; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: #fdf0d5; color: #6b4a05; border: 1px solid #e6c47a; vertical-align: middle; }
+.cost-table small.estimate-caveat { color: #6b4a05; }

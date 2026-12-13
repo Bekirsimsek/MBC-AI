@@ -23,17 +23,37 @@ function street(): Analysis {
 }
 
 describe('maliyet ve bakım takvimi', () => {
-  it('shows the sourced sapling price, unpriced lines and the three-year care plan on the street result', () => {
+  it('shows the care plan on the result and keeps the cost part closed until asked', () => {
+    const html = renderToString(<ResultsStep analysis={street()} />).replaceAll('<!-- -->', '');
+    expect(html).toContain('Bakım takvimi ve maliyet');
+    expect(html).toContain('İlk 3 yılın sulama ve budama takvimi');
+    expect(html).toContain('Maliyet hesabını göster (isteğe bağlı)');
+    expect(html).not.toContain('OGM 2026 fidan satış kataloğu');
+  });
+
+  it('opened: sourced sapling price, unpriced lines and the estimate button', () => {
     const a = street();
     const est = costEstimate(a)!;
-    const html = renderToString(<ResultsStep analysis={a} />).replaceAll('<!-- -->', '');
-    expect(html).toContain('Maliyet ve bakım takvimi');
+    const html = renderToString(<CostCarePlan analysis={a} initialOpen />).replaceAll('<!-- -->', '');
     expect(html).toContain('OGM 2026 fidan satış kataloğu');
     expect(html).toContain(formatTry(686 * est.trees));
     expect(html).toContain('Fiyat yok');
-    expect(html).toContain('İlk 3 yılın sulama ve budama takvimi');
+    expect(html).toContain('Boş fiyatları genel verilerle tahmini doldur');
+    expect(html).not.toContain('>Tahmin<');
     expect(html).toContain('3. yıl');
     expect(html).toContain('Kim bakacak?');
+  });
+
+  it('after the estimate button: labelled estimates with source and caveat, sourced price kept', () => {
+    const a = street();
+    const est = costEstimate(a, {}, { estimate: true })!;
+    const html = renderToString(<CostCarePlan analysis={a} initialOpen initialEstimate />).replaceAll('<!-- -->', '');
+    expect(html).toContain('>Tahmin<');
+    expect(html).toContain('İller Bankası poz 43.695.1011');
+    expect(html).toContain('Dikkat: 40 cm');
+    expect(html).toContain('Tahmini toplam');
+    expect(html).toContain(formatTry(est.priced_total_try!));
+    expect(html).toContain('OGM 2026 fidan satış kataloğu');
   });
 
   it('renders nothing when there is nothing to build', () => {
