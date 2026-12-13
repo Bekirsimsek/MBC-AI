@@ -21,6 +21,15 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara · Giriş ekranı · Kentİz 2053 adı ve kayan görselli açılış
+
+- Claude Code, `claude/project-thread-xebre1`, taban `069fc14`. Arayüzdeki ad "Kentİz 2053", slogan "Sokaktan kente, sürdürülebilir tasarım." oldu (başlık, `<title>`, tanıtım metni). İlk ekranın üstüne tam ekran, dört görselli bir açılış eklendi: 1. görsel sürdürülebilir sokak tasarımı (ad ve slogan), 2–4. görseller arsa ağaçlandırma, uygun arazi taraması ve kent ormanı. Aşağı kaydırınca eski "Ne yapmak istiyorsunuz?" ekranı geliyor; görsellerdeki düğmeler ilgili görevi seçip oraya kaydırıyor.
+- Görseller bu proje için çizilmiş satır içi SVG'dir; dosya, dış istek ve üçüncü taraf lisansı yok, çevrimdışı demoda da çalışır. Otomatik geçiş 7 sn; fare üstündeyken veya odaktayken durur, "Durdur" düğmesi var, `prefers-reduced-motion` açıkken kendiliğinden oynamaz. Ok tuşları ve kaydırma ile gezilir.
+- `src/hero/Hero.tsx`, `HeroArt.tsx`, `heroSlides.ts`, `src/App.tsx`, `src/styles.css`, `index.html`, `src/__tests__/hero.test.tsx`, `src/__tests__/App.test.tsx`.
+- 6 yeni test; `npm test` tüm paketlerde geçti (client 215/215), `npm run build` başarılı.
+- Chromium'da 1440×860 masaüstü ve 390×844 mobilde dört görsel ve düğmeyle aşağı geçiş denendi.
+- Sunucudaki User-Agent dizeleri (`URBAN2053/0.1`) ve dokümanlar değişmedi (P2/P3 alanı).
+
 ### 13 Ara · C9 · MapTiler Satellite ile arazi önizlemesi
 
 - Codex, `p1/c9-maptiler-onizleme`, taban `9df4e90`. Arazi sonuçlarında çizilen çokgenin sınırları “Uydu” katmanındaki karolarla aynı piksel koordinatlarında gösteriliyor. MapTiler görüntüsü tarayıcıda kalıyor. Sentinel-2 görseli, model yorumu ve bitki örtüsü ölçümü ayrı tutuluyor. API ve hesaplama sözleşmeleri değişmedi.
