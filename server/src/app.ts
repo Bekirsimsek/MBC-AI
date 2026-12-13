@@ -72,7 +72,9 @@ export function createApp(options: AppOptions = {}) {
     contact, overpassUrl, overpassUrl === DEFAULT_OVERPASS_URL ? publicOverpassPost(env) : fetch,
   )));
   app.use('/api/land-scan', createLandScanRouter({
-    map: createScanMapSource(contact, overpassUrl),
+    map: createScanMapSource(contact, overpassUrl, env.OVERPASS_URL?.trim()
+      ? { urls: [overpassUrl] }
+      : { fetcher: publicOverpassPost(env) }),
     elevation: createElevationSource(), climate: deps.climate, ...earth, ...options.landScan,
   }));
   app.use('/api/demo', createDemoRouter(options.demoDirectory));
