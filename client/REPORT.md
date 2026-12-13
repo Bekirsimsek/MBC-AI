@@ -21,6 +21,12 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara · MapTiler Hybrid varsayılanı
+
+- `p1/high-resolution-satellite` dalı PR #32 (`6c2485b`) tabanında. Konum, çizim ve tarama haritaları önce Hybrid seçer. Yüksek yoğunluklu ekranlarda Maps API @2x kullanılır. Standart Hybrid, Satellite, Sentinel-2 ve OSM yedekleri korunur.
+- 606 test ve üretim derlemesi geçti. Vite paket boyutu uyarısı verdi. Ayrı P2 sunucusu (`e44d32f`) deneme anahtarıyla çalıştırıldı. Chromium'da benzetilmiş TileJSON ve karolarla @2x Hybrid, standart Hybrid, 403 sonrası Satellite, konum, sokak ve çokgen doğrulandı.
+- Canlı anahtar bu ortamda yok. Ereğli görüntüsünün gerçek ayrıntısı ve hesap erişimi doğrulanmadı. Kurulum için [MAPTILER.md](MAPTILER.md) belgesine bakın.
+
 ### 13 Ara · PR #32 geri bildirim düzeltmesi · MapTiler çözünürlük sınırı
 
 - **Ne yapıldı:** 10 m çözünürlük ve bulanıklık uyarısının kaynağı olan Sentinel-2 katmanı ile yeni MapTiler Satellite/Hybrid katmanları ayrıştırıldı. MapTiler katmanları artık 10 m notu veya 10 m zoom varsayımı taşımıyor; TileJSON'ın gerçek `maxzoom` değeri ile 512 px karo için `zoomOffset: -1` kullanılıyor. TileJSON doğal ayrıntı sınırı aşılırsa yalnızca dijital yakınlaştırmanın yeni görüntü ayrıntısı sağlamadığı belirtiliyor.

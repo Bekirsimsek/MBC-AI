@@ -97,14 +97,21 @@ describe('shared base layer catalog and failover', () => {
     expect(fetch).not.toHaveBeenCalled();
     expect((await loadBaseLayers({ ok: true })).layers.map((layer) => layer.id)).toEqual(['osm']);
   });
-  it('prioritizes high-detail satellite, offers hybrid, and never fetches tiles in advance', async () => {
+  it('prioritizes hybrid, offers high-detail satellite, and never fetches tiles in advance', async () => {
     const fetch = vi.fn().mockImplementation(async (url: string) => new Response(JSON.stringify(url === hybridUrl
       ? { ...metadata, tiles: ['https://api.maptiler.com/maps/hybrid-v4/{z}/{x}/{y}.jpg?key=test-only'] } : metadata)));
     vi.stubGlobal('fetch', fetch);
     const { loadBaseLayers } = await import('../map/layerCatalog');
     const result = await loadBaseLayers(configured);
-    expect(result.layers.map((layer) => layer.id)).toEqual(['maptiler-satellite', 'maptiler-hybrid', 'osm', 'sentinel', 'sentinel-hybrid']);
-    expect(fetch.mock.calls.map(([url]) => url)).toEqual([satelliteUrl, hybridUrl]);
+    expect(result.layers.map((layer) => layer.id)).toEqual(['maptiler-hybrid', 'maptiler-satellite', 'osm', 'sentinel', 'sentinel-hybrid']);
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([hybridUrl, satelliteUrl]);
+    const { displayTileUrl, fallbackBaseLayer } = await import('../map/layerCatalog');
+    const hybrid = result.layers[0]!;
+    expect(displayTileUrl(hybrid, 2)).toContain('{y}@2x.jpg?key=test-only');
+    expect(displayTileUrl(hybrid, 1)).toBe(hybrid.tileUrl);
+    expect(displayTileUrl(result.layers[1]!, 2)).toBe(metadata.tiles[0]);
+    expect(fallbackBaseLayer(result.layers, new Set(['maptiler-hybrid']))?.id).toBe('maptiler-satellite');
+    expect(fallbackBaseLayer(result.layers, new Set(['maptiler-hybrid', 'maptiler-satellite']))?.id).toBe('sentinel');
   });
   it.each([401, 403, 429, 500])('falls back without rejecting when metadata returns %s', async (status) => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status })));
