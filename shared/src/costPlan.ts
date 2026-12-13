@@ -53,6 +53,48 @@ export const UNIT_PRICES: Record<CostItemId, UnitPrice> = {
   irrigation_water: { price_try: null, basis_tr: null, source_url: null },
 };
 
+/**
+ * General reference prices used only when the user presses "Tahmini doldur". Each is an official unit price for the
+ * closest published work item, with its date; none is for exactly this work, so each carries a caveat and the
+ * screen labels the line "Tahmin". Items with no general source (rain garden, urban agriculture) stay null.
+ */
+export interface EstimatePrice {
+  price_try: number;
+  basis_tr: string;
+  caveat_tr: string;
+  source_url: string;
+}
+export const ESTIMATE_PRICES: Partial<Record<CostItemId, EstimatePrice>> = {
+  // İller Bankası poz 43.695.1011 "Fidan dikilmesi (fidan bedeli hariç)", 01.01.2024: 77.347,50 TL / 1000 adet.
+  tree_planting_work: {
+    price_try: 77.35,
+    basis_tr: 'İller Bankası poz 43.695.1011, fidan dikilmesi (fidan bedeli hariç), 2024: 77.347,50 ₺ / 1000 adet',
+    caveat_tr: '40 cm çaplı çukur için; büyük sokak fidanında ve 2026 fiyatlarında daha yüksek olur',
+    source_url: 'https://www.birimfiyat.net/43.695.1011-fidan-dikilmesi-fidan-bedeli-haric',
+  },
+  // İller Bankası poz 43.695.1001 "Çim ve çiçek ekimi (çim tohumu bedeli dahil, çiçek bedeli hariç)", 01.01.2024: 35.264,66 TL / dekar.
+  planting_area: {
+    price_try: 35.26,
+    basis_tr: 'İller Bankası poz 43.695.1001, çim ve çiçek ekimi, 2024: 35.264,66 ₺ / dekar',
+    caveat_tr: 'alt sınır: çalı ve yer örtücü fidanları bu fiyata dahil değil',
+    source_url: 'https://www.birimfiyat.net/43.695.1001-cim-ve-cicek-ekimi-cim-tohumu-bedeli-dahil-cicek-bedeli-haric',
+  },
+  // ÇŞB poz 15.435.1004, 6 cm beton parke taşı ile döşeme kaplaması, 01.12.2025: 772,86 TL/m².
+  permeable_paving: {
+    price_try: 772.86,
+    basis_tr: 'ÇŞB poz 15.435.1004, 6 cm beton parke kaplama, Aralık 2025: 772,86 ₺/m²',
+    caveat_tr: 'alt sınır: su geçiren (geçirimli) parke ve alt katmanı genelde daha pahalıdır',
+    source_url: 'https://www.birimfiyat.net/15.435.1004-6-cm-yuksekliginde-normal-cimentolu-buhar-kurlu-beton-parke-tasi-ile-doseme-kaplamasi-yapilmasi-her-ebat-renk-ve-desende',
+  },
+  // İSKİ 2026 konut tarifesi, 0–15 m³ kademesi, Kasım 2026: su bedeli 44,63 TL/m³ (KDV hariç, atık su hariç).
+  irrigation_water: {
+    price_try: 44.63,
+    basis_tr: 'İSKİ konut tarifesi 0–15 m³, Kasım 2026: su bedeli 44,63 ₺/m³ (atık su hariç)',
+    caveat_tr: 'İstanbul konut tarifesi; belediyenin kendi kuyusu veya arıtılmış su kullanılırsa farklıdır',
+    source_url: 'https://www.endeks24.com/istanbul-da-suya-her-ay-zam-2027-de-de-surecek-tavan-yuzde-2',
+  },
+};
+
 export const COST_ITEM_TR: Record<CostItemId, string> = {
   tree_sapling: 'Ağaç fidanı',
   tree_planting_work: 'Ağaç dikimi işçiliği (çukur, dikim, herek, can suyu)',
@@ -130,6 +172,9 @@ export interface CostLine {
   source_url: string | null;
   /** True when the price came from the user, not from UNIT_PRICES. */
   user_price: boolean;
+  /** True when the price is a general estimate (ESTIMATE_PRICES), filled only on request. */
+  estimated: boolean;
+  caveat_tr: string | null;
 }
 
 export interface CostEstimate {
@@ -137,6 +182,10 @@ export interface CostEstimate {
   trees: number;
   /** Sum of the priced lines; null when nothing is priced. */
   priced_total_try: number | null;
+  /** True when at least one line of the total is a general estimate. */
+  has_estimates: boolean;
+  /** Lines that still have no price and for which a general estimate exists. */
+  estimable: CostItemId[];
   /** Lines without a price: the total leaves them out. */
   unpriced: CostItemId[];
   year1_water_m3: number | null;
@@ -198,7 +247,11 @@ const round2 = (v: number) => Math.round(v * 100) / 100;
  * Cost lines for the design on screen. `prices` holds the user's own unit prices (VAT excluded); a user price wins
  * over the reference price, and a null user price means "not entered". Returns null when there is nothing to build.
  */
-export function costEstimate(analysis: Analysis, prices: Partial<Record<CostItemId, number | null>> = {}): CostEstimate | null {
+export function costEstimate(
+  analysis: Analysis,
+  prices: Partial<Record<CostItemId, number | null>> = {},
+  opts: { estimate?: boolean } = {},
+): CostEstimate | null {
   const q = quantities(analysis);
   if (!q) return null;
   const year1Water = q.trees > 0 ? round2((q.trees * YEAR1_WATERINGS * WATER_PER_TREE_L.year1) / 1000) : null;
@@ -220,14 +273,18 @@ export function costEstimate(analysis: Analysis, prices: Partial<Record<CostItem
     // The reference sapling is an ornamental street tree; a fruit tree is a different product with no sourced price.
     const refUsable = !(id === 'tree_sapling' && q.edible_tree);
     const userPrice = typeof user === 'number' && Number.isFinite(user) && user >= 0;
-    const price = userPrice ? user : refUsable ? ref.price_try : null;
+    const refPrice = refUsable ? ref.price_try : null;
+    const est = !userPrice && refPrice === null && opts.estimate ? ESTIMATE_PRICES[id] ?? null : null;
+    const price = userPrice ? user : refPrice ?? est?.price_try ?? null;
     return {
       id, label_tr: COST_ITEM_TR[id], detail_tr: detail, quantity, unit,
       unit_price_try: price,
       total_try: price === null ? null : round0(price * quantity),
-      basis_tr: userPrice ? 'Kullanıcının girdiği birim fiyat' : refUsable ? ref.basis_tr : null,
-      source_url: userPrice || !refUsable ? null : ref.source_url,
+      basis_tr: userPrice ? 'Kullanıcının girdiği birim fiyat' : refPrice !== null ? ref.basis_tr : est?.basis_tr ?? null,
+      source_url: userPrice ? null : refPrice !== null ? ref.source_url : est?.source_url ?? null,
       user_price: userPrice,
+      estimated: est !== null,
+      caveat_tr: est?.caveat_tr ?? null,
     };
   });
   const priced = lines.filter((l) => l.total_try !== null);
@@ -235,6 +292,8 @@ export function costEstimate(analysis: Analysis, prices: Partial<Record<CostItem
     lines,
     trees: q.trees,
     priced_total_try: priced.length > 0 ? priced.reduce((s, l) => s + l.total_try!, 0) : null,
+    has_estimates: lines.some((l) => l.estimated),
+    estimable: lines.filter((l) => l.total_try === null && ESTIMATE_PRICES[l.id] !== undefined).map((l) => l.id),
     unpriced: lines.filter((l) => l.total_try === null).map((l) => l.id),
     year1_water_m3: year1Water,
     basis_tr: q.basis_tr,
