@@ -618,3 +618,22 @@ button:active:not(:disabled) { transform: translateY(1px); }
 @media print { .hero { display: none; } }
 .brand .brand-name { margin: 0; font-size: 1.3rem; letter-spacing: 0.08em; font-weight: 800; line-height: 1.25; }
 @media (max-width: 640px) { .brand .brand-name { font-size: 1.15rem; } }
+
+/* Cost and care plan */
+.cost-table td:nth-child(2), .cost-table td:nth-child(4) { white-space: nowrap; }
+.cost-table small { display: block; font-size: 0.78rem; color: var(--ink-soft); font-weight: 400; white-space: normal; }
+.cost-table tr.unpriced td:nth-child(4) { color: var(--ink-soft); }
+.price-input { display: inline-flex; align-items: center; gap: 0.35rem; }
+.price-input input { width: 7.5rem; padding: 0.3rem 0.5rem; text-align: right; }
+.cost-total { font-size: 1.05rem; margin: 0.8rem 0 0.3rem; }
+.cost-total small { color: var(--ink-soft); font-size: 0.85rem; }
+.care-years { list-style: none; padding: 0; margin: 0.4rem 0 0; display: grid; gap: 0.6rem; }
+.care-years > li { border-left: 4px solid var(--green-600, #1f8048); padding: 0.2rem 0 0.2rem 0.8rem; }
+.care-years ul { margin: 0.3rem 0 0; padding-left: 1.1rem; }
+.care-when { font-weight: 600; }
+.care-src { font-size: 0.78rem; margin-left: 0.2rem; }
+.care-owner { background: var(--green-100, #e7f3ea); border-radius: var(--radius-sm, 12px); padding: 0.6rem 0.8rem; }
+@media print {
+  .price-input input { border: 0; padding: 0; width: auto; }
+  .price-input input:placeholder-shown { color: #000; }
+}

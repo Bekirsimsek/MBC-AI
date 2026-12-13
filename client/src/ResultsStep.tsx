@@ -18,6 +18,7 @@ import { AlternativeCompare } from './results/AlternativeCompare';
 import { LotPlanSvg } from './results/LotPlanSvg';
 import { SatelliteCheck } from './results/SatelliteCheck';
 import { ResultExport } from './results/ResultExport';
+import { CostCarePlan } from './results/CostCarePlan';
 import { PageNav } from './results/PageNav';
 import { PhotoComment } from './PhotoStep';
 import { explainResult, keyFacts } from './results/explain';
@@ -82,6 +83,7 @@ export function ResultsStep({ analysis, placeLabel = null, streetLabel = null, s
     {sidewalk && <StreetDesignGuide assessment={sidewalk} />}
     {sidewalk && !analysis.is_demo && <StreetAdvice analysis={analysis} placeLabel={streetLabel ?? placeLabel} streetUseEvidence={streetUseEvidence} />}
     {landUse ? <LandUsePlan analysis={analysis} /> : designMode ? <PlantList plants={streetPlants} analysis={analysis} heading="Yenilenen kaldırım için önerilen ağaç ve bitkiler" /> : sidewalk ? (!noPlanting && <><CrossSection analysis={analysis} /><PlantList plants={streetPlants} analysis={analysis} heading={sidewalk.planting === 'low_planting' ? 'Bu kaldırıma uygun alçak bitkiler' : 'Bu sokağa uygun ağaç ve bitkiler'} /><ScenarioStories scenarios={analysis.scenarios} /></>) : <AllocationBar scenarios={analysis.scenarios} measurements={analysis.measurements} />}
+    {!noPlanting && <CostCarePlan analysis={analysis} />}
     <details className="details-panel">
       <summary>{landUse || designMode || noPlanting ? 'Ayrıntılar: tüm ölçüler, iklim tablosu ve kaynaklar' : 'Ayrıntılar: tüm ölçüler, iklim tablosu, seçeneklerin karşılaştırması ve kaynaklar'}</summary>
       <div className="details-body">
