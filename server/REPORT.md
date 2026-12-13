@@ -21,6 +21,16 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 08:47 · P2 · Gemini saha yanıtlarıyla sınıflandırma düzeltmesi
+- Codex, `p2/fix-photo-classification` dalında `56c6366` üzerine `photoClassification.ts` ve testlerini güncelledi. Üç gerçek cümle ilk sürümde başarısız oldu. Karma bitki gözlemi, yürüme alanı eksikliği ve kaldırım hasarı için sınırlı tam cümle kuralları eklendi.
+- Sahte sağlayıcıyla 18/18 sınıflandırma testi ve toplam 706/706 test geçti. Yeni canlı çağrı yapılmadı. [Kapsam, karşı örnekler ve kalan riskler](CODEX_P2_PHOTO_CLASSIFICATION_FIX.md).
+
+### 13 Ara 08:41 · Ek iş · Fotoğraf sınıflandırması ve tavsiye güvenilirliği
+- **Yapan** P2 (Codex), `p2/fix-photo-classification`. Başlangıç `11145dd`.
+- **Kapsam** `src/services/ai/index.ts`, `photoClassification.ts` ve `advice.ts` içinde sınıflandırma, altyapı hasarı, dikim kısıtları ve tavsiye dayanağı kontrolleri eklendi. Sözleşmeler ve mevcut hata akışı korundu.
+- **Testler** `src/__tests__/photoClassification.test.ts` 12/12, toplam 700/700 geçti. Typecheck ve build başarılı. Yerel Express oluşturma, fotoğraf gönderme ve geri okuma akışı sahte sağlayıcıyla doğrulandı.
+- **Açık konular** Gerçek model denenmedi. Shared kararları ve sabit öneriler için P3 bağımlılıkları [ayrıntılı raporda](CODEX_P2_PHOTO_CLASSIFICATION_FIX.md) yer alıyor.
+
 ### 13 Ara 05:26 · Ek iş · MapTiler görsel altlıkları
 - **Yapan** P2 (Codex), `p2/maptiler-backend`. Taban `8de7a4a`. PR #30 ve #32 birleştirilmedi.
 - **Üretim kodu** `src/services/maptiler.ts` ve `src/app.ts` açılışta katman kimliklerini, public anahtarı ve açıkça girilen boyutları kontrol ediyor. Health yalnız geçerli katmanları döndürüyor. Sentinel-2 ve analiz davranışı korunuyor.
