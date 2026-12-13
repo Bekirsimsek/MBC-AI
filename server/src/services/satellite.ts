@@ -5,6 +5,7 @@ import {
 } from '@urban2053/shared';
 import { cacheDirectory, cacheKey, readCache, singleFlight, writeCache } from './cache.js';
 import { postJson } from './ai/index.js';
+import { validateImage } from './ai/upload.js';
 import { ndviMonth, offNdviSource, offSoilSource, polygonCenter, type NdviSource, type SoilSource } from './earthData.js';
 
 type Provider = 'gemini' | 'groq' | 'mock';
@@ -39,11 +40,11 @@ export function eoxImageFetcher(fetcher: typeof fetch = fetch, timeoutMs = 15_00
   return async (url) => {
     try {
       const response = await fetcher(url, { signal: AbortSignal.timeout(timeoutMs) });
-      const type = response.headers.get('content-type') ?? '';
-      if (!response.ok || !/^image\/(jpeg|png)/.test(type)) { await response.body?.cancel(); return null; }
+      const type = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() ?? '';
+      if (!response.ok || !/^image\/(jpeg|png)$/.test(type)) { await response.body?.cancel(); return null; }
       const bytes = Buffer.from(await response.arrayBuffer());
       if (bytes.length === 0 || bytes.length > MAX_IMAGE_BYTES) return null;
-      return { bytes, mime: type.startsWith('image/png') ? 'image/png' : 'image/jpeg' };
+      return validateImage(bytes, type);
     } catch { return null; }
   };
 }
