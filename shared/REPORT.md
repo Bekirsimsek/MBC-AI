@@ -21,6 +21,15 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 04:50 · Katalog · Türkiye aday türleri ve açık coğrafi veri kaynakları
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-j3rm0i`.
+- **Ne yapıldı:** Türkiye'ye uygun 11 aday tür (saçlı meşe, gürgen, sedir, kızılağaç, Türk fındığı, zeytin, incir, nar, defne, biberiye, mercanköşk) NCSU/POWO/EUFORGEN/USU kaynaklarından okunup mevcut dönüştürme kurallarıyla `server/data/catalog/candidates/plants-tr.json` dosyasına yazıldı. Dosya sunucu tarafından **yüklenmez**; canlı katalogla birlikte aynı `validateCatalog` testinden geçer. Türkiye geneli açık coğrafi veri kaynak kataloğu `docs/veri-kaynaklari-turkiye.md` olarak eklendi (ham veri yok).
+- **Değişen dosyalar:** `server/data/catalog/candidates/plants-tr.json`, `server/data/catalog/candidates/README.md`, `shared/src/__tests__/catalogCandidates.test.ts`, `docs/veri-kaynaklari-turkiye.md`.
+- **Testler:** yeni 4 test; tüm repo shared 259, server 168, client 128 geçti; build yeşil.
+- **Sözleşme etkisi:** yok (şema aynı, canlı katalog değişmedi).
+- **Varsayımlar / bilinmeyenler:** değerler insan incelemesi bekliyor; bilinmeyenler `null`/`unknown` ve `TODO(kaynak)` (candidates/README.md).
+- **Açık işler / riskler:** canlıya almak için `docs/plan.md` 12–20 kayıt sınırının artırılması gerekir; CORINE 2018 ve GLO-30 için Türkiye kapsamı doğrulanmalı; EOX 2018+ mozaiği CC BY-NC-SA.
+
 ### 13 Ara 05:00 · Denetim 3 düzeltmeleri (P3 tarafı)
 - **Yapan:** Bekir (+ Claude Code), `claude/project-thread-80djbf`.
 - **Ne yapıldı:** Arazi taraması notundaki "Toprak verisi yok" cümlesi, gösterilen toprak kartıyla çelişiyordu; not artık parça sınıfının topraksız belirlendiğini ve toprak bilgisinin bölge geneli model tahmini olduğunu söylüyor. `EarthFactsRequestSchema` / `EarthFactsResultSchema` (yalnız NDVI ve toprak) ve `DemoSummarySchema` (demo listesi) eklendi.
