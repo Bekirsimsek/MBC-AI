@@ -21,6 +21,14 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 05:26 · Ek iş · MapTiler görsel altlıkları
+- **Yapan** P2 (Codex), `p2/maptiler-backend`. Taban `8de7a4a`. PR #30 ve #32 birleştirilmedi.
+- **Üretim kodu** `src/services/maptiler.ts` ve `src/app.ts` açılışta katman kimliklerini, public anahtarı ve açıkça girilen boyutları kontrol ediyor. Health yalnız geçerli katmanları döndürüyor. Sentinel-2 ve analiz davranışı korunuyor.
+- **Testler** `src/__tests__/maptiler.test.ts` içinde uygulama öncesinde 5/7 başarısız, sonrasında 7/7 başarılı. `npm test` 562/562 (shared 259, server 175, client 128). Typecheck ve build başarılı. Vite 500 kB paket uyarısı verdi.
+- **Uyum kontrolü** PR #32 (`6c2485b`) katman yükleyicisi ayrı geçici kopyada gerçek Express yanıtı ve sahte TileJSON ile çalıştırıldı. İki katman, Hybrid 403, Satellite boyut uyuşmazlığı ve anahtarsız kullanım doğrulandı.
+- **Sözleşme** `.env.example`, `README.md` ve `TASKS.md` güncellendi. P3 için `docs/api.md` ek taslağı README içinde. S3 yayını ve birleştirme ekip onayı bekliyor.
+- **Açık kontrol** Gerçek hesapla canlı deneme yapılmadı. Origin izinleri, erişim, raster biçimi, kaynak kimliği, gerçek karo boyutu ve maxzoom yerelde doğrulanmalı.
+
 ### 13 Ara 03:54 · Ek iş · Earth Data önbellek güvenilirliği
 - **Yapan** P2 (Codex), `p2/fix-earth-cache`. İlk inceleme `8fb5e33`, son taban PR #26 dahil `7eaeb5a`.
 - **Değişiklik** Sağlık bilgisi ve servisler aynı açık/kapalı ayarını kullanıyor. `satellite-v4` anahtarı modu ve EOX katmanını ayırıyor. UTC ayı değişince NDVI yeniden sorgulanabiliyor. Geçerli görüntü ve toprak bilgisi korunuyor. Önceki uydu ve `soil-v1` dosyaları silinmeden devre dışı bırakıldı.
