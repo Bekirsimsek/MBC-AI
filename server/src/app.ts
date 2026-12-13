@@ -8,6 +8,7 @@ import { createDemoRouter } from './routes/demo.js';
 import { createMapRouter } from './routes/map.js';
 import { createSatelliteRouter } from './routes/satellite.js';
 import { createSatelliteReader, createSatelliteService, eoxImageFetcher, type EarthSources, type SatelliteService } from './services/satellite.js';
+import { publicMapTilerConfig } from './services/maptiler.js';
 import { publicDataTransport } from './services/publicDataTransport.js';
 import { publicOverpassPost } from './services/overpassTransport.js';
 import { createBuildingSource, DEFAULT_OVERPASS_URL, type BuildingSource } from './services/overpass.js';
@@ -41,6 +42,7 @@ export function createApp(options: AppOptions = {}) {
   const env = options.env ?? process.env;
   const publicFetch = publicDataTransport(env);
   const earthOn = env.EARTH_DATA?.trim().toLowerCase() !== 'off';
+  const maptiler = publicMapTilerConfig(env);
   const deps: AnalysisDependencies = {
     measure: computeMeasurements, plants: filterPlants, scenarios: buildScenarios,
     climate: createClimateService(publicFetch), catalog: loadCatalog, photo: createPhotoAnalyzer(env),
@@ -58,6 +60,7 @@ export function createApp(options: AppOptions = {}) {
     // live: real model with a key; mock: labelled test data; off: photo analysis cannot run.
     const ai_mode = ai_configured ? 'live' : env.AI_PROVIDER === 'mock' ? 'mock' : 'off';
     res.json({ ok: true, contract_version: CONTRACT_VERSION, ai_configured, ai_mode, satellite_configured: true, earth_data: earthOn,
+      maptiler,
       ...(custom ? {} : { satellite_tile_url: SATELLITE_TILE_URL, satellite_attribution: SATELLITE_ATTRIBUTION_TR, satellite_max_native_zoom: SATELLITE_MAX_NATIVE_ZOOM }) });
   });
   app.use('/api/analyses', createAnalysesRouter(createAnalysisStore(), deps, options.demoDirectory));
