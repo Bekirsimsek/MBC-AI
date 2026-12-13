@@ -65,8 +65,8 @@ async function sendJson<T>(url: string, method: string, body: unknown): Promise<
   return payload as T;
 }
 
-export function getHealth(signal?: AbortSignal): Promise<HealthResponse> {
-  return getJson<HealthResponse>('/api/health', signal);
+export function getHealth(signal?: AbortSignal, origin = ''): Promise<HealthResponse> {
+  return getJson<HealthResponse>(origin + '/api/health', signal);
 }
 
 /** Read metadata, not tiles. Never forward credentials to an arbitrary host or log URLs/errors. */

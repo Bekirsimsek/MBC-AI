@@ -64,3 +64,4 @@ Geliştirme sırasında ortaya çıkan işler buraya eklenir (`- [ ] açıklama 
 - [x] MapTiler Satellite uzantısız XYZ adresi ve atıftaki `&copy;` düzeltildi. Güvenli adres ve görünür metin regresyon testleri eklendi.
 - [x] Konum, çizim ve arazi taramada iki 10 m Sentinel-2 altlığını kaldır. Hybrid → Satellite → OpenStreetMap yedeğini ve bağımsız uydu analizini koru.
 - [x] Ortak harita menüsünü “Varsayılan”, “Uydu - Varsayılan”, “Uydu” sırasına getir ve ilk açılışta OpenStreetMap göster.
+- [x] Tek terminalden `npm start -w client` ile Express ve Vite başlatma, API hazırlık kontrolü ve birlikte kapanış.

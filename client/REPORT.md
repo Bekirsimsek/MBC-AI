@@ -21,6 +21,12 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara · Tek terminalde başlatma
+
+- Codex, `p1/high-resolution-satellite`. Kökten `npm start -w client` çalıştırılınca mevcut concurrently ile Express başlatılır. Vite yalnız bu modda 3001 üzerindeki health yanıtını en fazla 30 saniye bekler. Arayüz 5173 üzerinden sunulur. Ek bağımlılık ve sunucu değişikliği yok.
+- `package.json`, `vite.config.ts`, `tsconfig.json`, `dev/waitForApi.ts`, `src/api.ts`, `src/__tests__/devServer.test.ts` ve `README.md` güncellendi. Üç yeni testle birlikte 691/691 test geçti. Derleme başarılı, Vite paket boyutu uyarısı verdi.
+- Linux ve Node 24 ile ana sayfa, doğrudan API ve Vite üzerinden API için HTTP 200 doğrulandı. SIGINT ile iki port da kapandı. 5173 doluyken komut hata verdi ve sunucuyu durdurdu. Windows PowerShell üzerinde çalıştırılmadı.
+
 ### 13 Ara · Harita katmanlarının adları ve sırası
 
 - Codex, `p1/high-resolution-satellite`. Ortak katalogda ilk seçenek “Varsayılan” (OpenStreetMap) ve açılışta seçili. Ardından “Uydu - Varsayılan” (MapTiler Hybrid) ve “Uydu” (MapTiler Satellite) geliyor. Sağlayıcı atıfları ve API sözleşmesi korundu.
