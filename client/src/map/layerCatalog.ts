@@ -69,6 +69,12 @@ export function mapTilerLayer(metadata: unknown, kind: 'satellite' | 'hybrid', t
   };
 }
 
+// Rendered Maps API supports double-density raster images without splitting the viewport into more tiles.
+export function displayTileUrl(layer: BaseLayer, pixelRatio: number) {
+  if (layer.id !== 'maptiler-hybrid' || pixelRatio <= 1) return layer.tileUrl;
+  return layer.tileUrl.replace(/\{y\}(?=\.(?:png|jpg|jpeg|webp)(?:\?|$))/, '{y}@2x');
+}
+
 export async function loadBaseLayers(health: HealthResponse): Promise<{ layers: BaseLayer[]; warning: string | null }> {
   const layers: BaseLayer[] = [];
   const satellite = getSatelliteLayerConfig(health);
@@ -81,7 +87,7 @@ export async function loadBaseLayers(health: HealthResponse): Promise<{ layers: 
     layers.push(sentinel, { ...sentinel, id: 'sentinel-hybrid', name: SATELLITE_HYBRID_NAME, osmOverlay: true });
   }
   // Only two small metadata requests, once per page session. Inactive layers never request tiles.
-  const results = await Promise.all((['satellite', 'hybrid'] as const).map(async (kind) => {
+  const results = await Promise.all((['hybrid', 'satellite'] as const).map(async (kind) => {
     const config = health.maptiler?.[kind];
     if (!config) return undefined;
     try {
@@ -123,6 +129,10 @@ export function shouldFallback(cycle: TileLoadCycle) {
 
 /** Skip failed providers only for automatic fallback; never remove layers or persist a session ban. */
 export function fallbackBaseLayer(layers: BaseLayer[], failed: ReadonlySet<BaseLayer['id']>) {
+  if (failed.has('maptiler-hybrid') && !failed.has('maptiler-satellite')) {
+    const satellite = layers.find((layer) => layer.id === 'maptiler-satellite');
+    if (satellite) return satellite;
+  }
   const maptilerFailed = [...failed].some((id) => id.startsWith('maptiler'));
   const sentinelFailed = [...failed].some((id) => id.startsWith('sentinel'));
   const available = layers.filter((layer) => !failed.has(layer.id) &&

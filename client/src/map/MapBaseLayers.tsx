@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { DomEvent } from 'leaflet';
 import { LayerGroup, LayersControl, TileLayer, useMapEvents } from 'react-leaflet';
-import { createTileLoadCycle, fallbackBaseLayer, OSM_ATTRIBUTION, OSM_LAYER, recordTileResult, shouldFallback, type BaseLayer, type TileLoadCycle } from './layerCatalog';
+import { displayTileUrl, createTileLoadCycle, fallbackBaseLayer, OSM_ATTRIBUTION, OSM_LAYER, recordTileResult, shouldFallback, type BaseLayer, type TileLoadCycle } from './layerCatalog';
 import { HYBRID_OSM_OPACITY, satelliteZoomNote } from './mapLayers';
 import { useSatelliteLayer } from './useSatelliteLayer';
 import './baseLayers.css';
@@ -12,7 +12,9 @@ function MonitoredTiles({ layer, owner, overlay = false, onComplete }: {
   onComplete: (id: BaseLayer['id'], cycle: TileLoadCycle, overlay: boolean) => void;
 }) {
   const cycle = useRef(createTileLoadCycle());
-  return <TileLayer url={layer.tileUrl} attribution={layer.attribution} tileSize={layer.tileSize}
+  const [standard, setStandard] = useState(false);
+  const url = standard ? layer.tileUrl : displayTileUrl(layer, globalThis.devicePixelRatio ?? 1);
+  return <TileLayer key={standard ? 'standard' : 'preferred'} url={url} attribution={layer.attribution} tileSize={layer.tileSize}
     zoomOffset={layer.zoomOffset} minZoom={layer.minZoom} maxNativeZoom={layer.maxNativeZoom} maxZoom={layer.maxZoom}
     opacity={overlay ? HYBRID_OSM_OPACITY : 1}
     detectRetina={false} updateWhenIdle updateWhenZooming={false} keepBuffer={0}
@@ -20,7 +22,14 @@ function MonitoredTiles({ layer, owner, overlay = false, onComplete }: {
       loading: () => { cycle.current = createTileLoadCycle(); },
       tileload: (event) => recordTileResult(cycle.current, event.tile, true),
       tileerror: (event) => recordTileResult(cycle.current, event.tile, false),
-      load: () => onComplete(owner, cycle.current, overlay),
+      load: () => {
+        const { loaded, failed } = cycle.current;
+        if (url !== layer.tileUrl && !loaded.size && failed.size) {
+          setStandard(true);
+          return;
+        }
+        onComplete(owner, cycle.current, overlay);
+      },
     }} />;
 }
 

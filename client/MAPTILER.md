@@ -1,18 +1,22 @@
 # MapTiler yüksek ayrıntılı uydu — P1 entegrasyonu
 
-Branch: `p1/high-resolution-satellite`. Yalnız P1 dosyaları değiştirildi. İlk inceleme tesliminde commit/push yapılmadı;
-kullanıcının sonraki isteğiyle bu branch'e commit/push ve PR açılması yetkilendirildi.
-Main'e birleştirme yapılmaz; `origin/main` güncellemeleri yalnız görev branch'ine alınır.
+## Hybrid'i etkinleştirme
 
-## Mevcut durum ve P2 görevi
+`p1/high-resolution-satellite` dalı PR #32 üzerine kuruludur. Sunucu için `p2/maptiler-backend` dalındaki
+`e44d32f` sürümü veya aynı sözleşmeyi sunan bir sürüm gerekir. Eski sunucu anahtarı kullanmaz.
+P2 sunucusunun ortamında mevcut `MAPTILER_API_KEY` yanında şu ayarları kullanın.
 
-P1 hazırdır; canlı MapTiler için P2 bağlantısı henüz yoktur. Mevcut
-[`server/src/app.ts`](../server/src/app.ts) içindeki `/api/health`, `MAPTILER_API_KEY` değişkenini
-kullanmaz. Anahtarın sunucu ortamında bulunması tek başına bu entegrasyonu etkinleştirmez.
-Bu çalışma sunucu ortam dosyasını okumaz veya değiştirmez.
+```dotenv
+MAPTILER_HYBRID_ID=hybrid-v4
+MAPTILER_HYBRID_TILE_SIZE=512
+```
 
-P2 ayrı branch'inde aşağıdaki geriye uyumlu S3 uzantısını yayınlamalıdır. Bu belge bir **entegrasyon önerisidir**;
-[`docs/api.md`](../docs/api.md) veya sözleşmeler değiştirilmemiştir.
+İsteğe bağlı Satellite için `MAPTILER_SATELLITE_ID=satellite-v2` ve doğrulanan kaynak boyutuyla
+`MAPTILER_SATELLITE_TILE_SIZE` ayarlayın. Sunucuyu yeniden başlatıp sayfayı yenileyin.
+Katman seçicisinde “MapTiler Hybrid (uydu + etiketler)” seçili olmalı. Anahtarı paylaşmayın.
+Tarayıcıda görünen bu anahtarı yalnız izin verilen origin'lerle kullanın.
+
+## P2 yanıt örneği
 
 ```json
 {
@@ -58,7 +62,7 @@ Main'deki [`BaseLayers.tsx`](src/map/BaseLayers.tsx) ortak giriş noktası korun
 Leaflet, Geoman, arama, koordinatlar ve hesap akışı değiştirilmedi. Sonuç ekranındaki Sentinel-2 AI kontrolü de
 bu görsel altlık çalışmasından bağımsızdır; yüksek çözünürlüklü analiz yapılmış gibi etiketlenmez.
 
-- Geçerli MapTiler Satellite varsa ilk tercih odur; yalnız Hybrid varsa o seçilir. MapTiler yoksa OSM varsayılandır,
+- Geçerli MapTiler Hybrid ilk tercihtir. Hybrid yoksa Satellite seçilir. MapTiler yoksa OSM varsayılandır,
   sunucunun sunduğu Sentinel-2 ve mevcut “Uydu + harita (hibrit, 10 m)” ayrıca seçilebilir.
   Bu hibrit, Sentinel-2 üzerine %45 saydam OSM bindirir; MapTiler Hybrid'den bağımsızdır ve anahtarsız kalır.
   Yapılandırılmayan MapTiler seçeneği gösterilmez.
@@ -70,12 +74,12 @@ bu görsel altlık çalışmasından bağımsızdır; yüksek çözünürlüklü
 - `/api/health` ve her yapılandırılmış TileJSON sayfa oturumunda bir kere alınır, StrictMode/ekran geçişleri paylaşır.
   Health ve metadata isteklerinde 5 saniye sınırı vardır. TileJSON, `api.ts` üzerinden doğrudan MapTiler'a gider;
   uygulama backend'iyle iletişim yine yalnız `api.ts` üzerindendir.
-- Yalnız etkin katmanın görünen karoları yüklenir. Retina çoğaltma ve ekran dışı karo tamponu kapalıdır;
+- Yalnız etkin katmanın görünen karoları yüklenir. Yüksek yoğunluklu ekranlarda Hybrid için [Maps API](https://docs.maptiler.com/cloud/api/maps/) `@2x` görüntüsü istenir. Tamamen başarısız olursa standart Hybrid denenir. Bu seçenek kaynak görüntünün yer çözünürlüğünü değiştirmez. Leaflet'in karo sayısını artıran detectRetina ayarı ve ekran dışı tampon kapalıdır;
   hareket/zoom bitene kadar yeni karo isteği ertelenir. Ön indirme, toplu indirme veya tile proxy yoktur.
 - Metadata 401/403/429/5xx, bozuk yanıt veya ağ hatasında ilgili MapTiler katmanı sunulmaz ve uyarı gösterilir.
   Karo hatasında karar tek `tileerror` ile değil, Leaflet görünümünün tamamlanan `load` döngüsünde verilir.
   Tek hata veya kısmi başarı katmanı kapatmaz; metin uyarısı ve “Katmanı yeniden dene” düğmesi gösterilir.
-  En az üç farklı karo başarısız olur ve hiç karo yüklenmezse otomatik yedek seçilir: önce Sentinel-2, sonra OSM.
+  En az üç farklı karo başarısız olur ve hiç karo yüklenmezse otomatik yedek seçilir: Hybrid için önce Satellite, ardından Sentinel-2 ve OSM.
   Aynı karonun tekrar eden hataları tek sayılır. Yeni görünümde yükleme sayacı sıfırlanır.
   Hibritte yalnız OSM bindirmesi başarısızsa çalışan uyduyu korumak için düz Sentinel-2'ye dönülür.
   Başarısız sağlayıcılar yalnız o haritanın otomatik yedek zincirinde atlanır; radyo seçenekleri kaldırılmaz,
@@ -119,9 +123,9 @@ arşivi veya servis-worker önbelleği eklenmemiştir.
 1. MapTiler alanı olmayan mevcut sunucuyla konum seç; OSM, Sentinel-2 ve 10 m hibrit seçeneklerini kontrol et.
    Hibritte OSM opaklığı 0,45 olmalı; doğal Sentinel-2 zoom'u aşılınca 10 m bulanıklık notu görünmeli.
 2. Sokak modunda çizgi; gelişmiş araçlarla yol/kaldırım enkesiti; arazi modunda saha/korunan çokgen çiz, düzenle ve sil.
-3. P2 uzantısı yayınlandığında sayfayı yenile. MapTiler Satellite varsayılan, logo ve sağlayıcı atıfları görünür olmalı;
+3. P2 uzantısı yayınlandığında sayfayı yenile. MapTiler Hybrid varsayılan, logo ve sağlayıcı atıfları görünür olmalı;
    MapTiler katmanında 10 m kısıt/notu görünmemeli, yalnız TileJSON doğal zoom sınırı aşılırsa dijital yakınlaştırma notu görünmeli.
-4. Hybrid'e ve OSM/Sentinel-2'ye geç; konum, çizim ve Geoman araçları korunmalı. Yerel detay/görüntü tarihi uyarısını kontrol et.
+4. Satellite'a ve OSM/Sentinel-2'ye geç; konum, çizim ve Geoman araçları korunmalı. Yerel detay/görüntü tarihi uyarısını kontrol et.
 5. Tek görünür karoyu engelle: katman ve diğer karolar korunmalı. Sonra görünümdeki tüm karoları engelle:
    en az üç farklı hata ve sıfır başarılı karo sonrasında MapTiler → Sentinel-2 → OSM geçişini kontrol et.
    Seçenekler görünür kalmalı; engeli kaldırıp “Katmanı yeniden dene” ile sayfa yenilemeden toparlanmayı dene.

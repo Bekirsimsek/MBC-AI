@@ -21,6 +21,12 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara · MapTiler Hybrid varsayılanı
+
+- `p1/high-resolution-satellite` dalı PR #32 (`6c2485b`) tabanında. Konum, çizim ve tarama haritaları önce Hybrid seçer. Yüksek yoğunluklu ekranlarda Maps API @2x kullanılır. Standart Hybrid, Satellite, Sentinel-2 ve OSM yedekleri korunur.
+- 606 test ve üretim derlemesi geçti. Vite paket boyutu uyarısı verdi. Ayrı P2 sunucusu (`e44d32f`) deneme anahtarıyla çalıştırıldı. Chromium'da benzetilmiş TileJSON ve karolarla @2x Hybrid, standart Hybrid, 403 sonrası Satellite, konum, sokak ve çokgen doğrulandı.
+- Canlı anahtar bu ortamda yok. Ereğli görüntüsünün gerçek ayrıntısı ve hesap erişimi doğrulanmadı. Kurulum için [MAPTILER.md](MAPTILER.md) belgesine bakın.
+
 ### 13 Ara 06:00 · PR 32 main'e alınırken: MapTiler atfı güvenli hale getirildi
 - **Yapan:** Bekir (+ Claude Code), `claude/project-thread-80djbf` (Mustafa'nın `p1/high-resolution-satellite` + güncel main).
 - **Ne yapıldı:** PR 28'deki fikir (TileJSON atfını olduğu gibi HTML'e koymamak) PR 32'ye taşındı: `safeAttribution` yalnız https bağlantılarını tutar, diğer her şeyi kaçışlar. PR 28 başka bir şey içermediği için kapatıldı.
