@@ -21,6 +21,16 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 04:22 · Ek iş · Arazi taramasında Overpass güvenilirliği
+- **Yapan** P2 (Codex), `p2/fix-land-scan-overpass`. Başlangıç `7eaeb5a`. PR #27 çalışırken birleşti. Son taban `main` üzerindeki `38fd252`. Earth Cache kayıtları ve ortak `singleFlight` yardımcısı korundu.
+- **Bağlantı** Türkiye çevresinde önce Dresel, diğer bölgelerde private.coffee kullanılır. Küresel yedek overpass-api.de. Kamusal sorgular mevcut Overpass proxy desteğini kullanır. Açıkça ayarlanan adrese başka sağlayıcı eklenmez ve HTTP yönlendirmesi izlenmez. İki tam sorgu için toplam bütçe 40 saniyedir. İlk deneme en fazla 16 saniye sürer. Kalan süre küresel doğrulamaya ayrılır. Kuyruk ve istek başlangıçları arasındaki bir saniyelik sınır bütçeye dahildir.
+- **Veri** Boş, kısmi, bozuk veya mevcut şemayla temsil edilemeyen yanıtlar harita olarak kullanılmaz. Hafif sorgu üretim zincirinden çıkarıldı. Sağlayıcı dizisi ve tam sorguya göre ayrılan v2 önbelleği yalnız doğrulanmış öğeleri saklar. Aynı servis örneğindeki eşzamanlı özdeş istekler birleştirilir. Hata gövdesi, özel adres ve istisna metni loglanmaz.
+- **Dosyalar** `src/services/{landScan,overpass,overpassTransport}.ts`, `src/app.ts`, `src/__tests__/{landScan,landScanOverpass}.test.ts`, `TASKS.md`, `REPORT.md`. API, shared, road-width sağlayıcı sırası ve bağımlılıklar değişmedi.
+- **Testler** Düzeltme öncesinde ilk 17 yeni test başarısızdı. Toplam 21 yeni test eklendi. Mevcut 13 arazi tarama senaryosu korundu. Geçersiz geometri, hafif sorgu, tek sağlayıcı ve ham log beklentileri yeni kurallara uyarlandı. `npm test` 572/572 (shared 255, server 189, client 128). Typecheck ve build başarılı. Vite 500 kB paket uyarısı verdi.
+- **Canlı İstanbul** [28.975, 41.033, 28.977, 41.035]. Express POST /api/land-scan önce 200, 26409 ms, harita yok, 12 ağaçlandırma. Son tabanda 200, 7440 ms, Dresel 200 ve 93 öğe, 2 tarım, 1 ağaçlandırma, 9 uygunsuz. Tekrarı 24 ms ve sıfır dış çağrı.
+- **Canlı Konya** [32.719, 37.623, 32.721, 37.625]. Önce 200, 5099 ms, son tabanda 200, 4105 ms. Dresel 200 ve sıfır öğe, küresel doğrulama HTTP 502. Önceki düzeltme denemesinde küresel istek zaman aşımına uğradı (toplam 40004 ms). Tümünde harita yok ve 16 uygunsuz. Gerçek arazi kullanımı bilinmiyor. Harita sonucu saklanmadı.
+- **Sınırlar** EARTH_DATA kapalıydı. Önceki sürümde test sürecinde Node ortam proxy'si etkinleştirildi. Son tabanda proxy yalnızca kamusal Overpass sorgularında kullanıldı, iklim ve yükseklik önbellekten geldi. Süreler doğrudan performans karşılaştırması değildir. Kayıtlı örnek demo 200 ve is_demo=true döndürdü. Harita yokken P3 motoru olumlu sınıf üretebilir. Bilinmeyen kapsamın gösterimi ve uygun parça aktarımı P1/P3 ile ortak karar gerektiriyor.
+
 ### 13 Ara 03:54 · Ek iş · Earth Data önbellek güvenilirliği
 - **Yapan** P2 (Codex), `p2/fix-earth-cache`. İlk inceleme `8fb5e33`, son taban PR #26 dahil `7eaeb5a`.
 - **Değişiklik** Sağlık bilgisi ve servisler aynı açık/kapalı ayarını kullanıyor. `satellite-v4` anahtarı modu ve EOX katmanını ayırıyor. UTC ayı değişince NDVI yeniden sorgulanabiliyor. Geçerli görüntü ve toprak bilgisi korunuyor. Önceki uydu ve `soil-v1` dosyaları silinmeden devre dışı bırakıldı.

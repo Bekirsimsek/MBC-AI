@@ -7,13 +7,17 @@ export const DEFAULT_OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
 // Canonical endpoint published by the operator (https://overpass.private.coffee/).
 const ROAD_OVERPASS_MIRROR = 'https://overpass.private.coffee/api/interpreter';
 // https://ovp.dresel.systems/ serves the Geofabrik Europe extract, including Turkey.
-const EUROPE_OVERPASS_URL = 'https://ovp.dresel.systems/api/interpreter';
+export const EUROPE_OVERPASS_URL = 'https://ovp.dresel.systems/api/interpreter';
 
 function roadProviders(street: LineString, url: string, fallbackUrls?: readonly string[]): string[] {
   if (fallbackUrls) return [...new Set([url, ...fallbackUrls])].slice(0, 2);
   if (url !== DEFAULT_OVERPASS_URL) return [url];
+  return publicOverpassProviders(street.coordinates);
+}
+
+export function publicOverpassProviders(points: Position[]): string[] {
   // A routing hint, not a country boundary. Retain global providers elsewhere.
-  const nearTurkey = street.coordinates.every(([lon, lat]) => lon >= 25.5 && lon <= 45 && lat >= 35.7 && lat <= 42.2);
+  const nearTurkey = points.every(([lon, lat]) => lon >= 25.5 && lon <= 45 && lat >= 35.7 && lat <= 42.2);
   return [nearTurkey ? EUROPE_OVERPASS_URL : ROAD_OVERPASS_MIRROR, DEFAULT_OVERPASS_URL];
 }
 

@@ -3,7 +3,7 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { CLIMATE_SOURCE, LandScanSchema, NdviSummarySchema, SoilSummarySchema, emptyScanFeatures, ndviUnavailable, soilUnavailable, type ClimateSummary, type Position, type ScanFeatures } from '@urban2053/shared';
+import { CLIMATE_SOURCE, LandScanSchema, NdviSummarySchema, SoilSummarySchema, ndviUnavailable, soilUnavailable, type ClimateSummary, type Position, type ScanFeatures } from '@urban2053/shared';
 import { createApp } from '../app.js';
 import { createElevationSource, createScanMapSource, parseScanFeatures, scanQuery } from '../services/landScan.js';
 
@@ -23,8 +23,8 @@ const overpassAnswer = { elements: [
   { type: 'way', id: 1, tags: { waterway: 'stream' }, geometry: geom([P(0, -100), P(0, 1100)]) },
   { type: 'way', id: 2, tags: { building: 'yes' }, geometry: geom(rect(700, 700, 300, 300)) },
   { type: 'way', id: 3, tags: { landuse: 'farmland' }, geometry: geom(rect(0, 0, 300, 1000)) },
-  { type: 'relation', id: 4, tags: { type: 'multipolygon', landuse: 'forest' }, members: [{ role: 'outer', geometry: geom(rect(700, 0, 300, 300)) }, { role: 'inner', geometry: geom(rect(750, 50, 10, 10)) }] },
-  { type: 'relation', id: 5, tags: { type: 'multipolygon', natural: 'water' }, members: [{ role: 'outer', geometry: geom([P(-500, 0), P(-500, 200)]) }] },
+  { type: 'relation', id: 4, tags: { type: 'multipolygon', landuse: 'forest' }, members: [{ role: 'outer', geometry: geom(rect(700, 0, 300, 300)) }] },
+  { type: 'way', id: 5, tags: { waterway: 'canal' }, geometry: geom([P(-500, 0), P(-500, 200)]) },
   { type: 'node', id: 6, lat: LAT + 10 * M_LAT, lon: LON + 10 * M_LON, tags: { man_made: 'water_well' } },
   { type: 'way', id: 7, tags: { highway: 'primary' }, geometry: geom([P(0, 0), P(100, 0)]) },
 ] };
@@ -43,12 +43,19 @@ describe('Overpass land scan data', () => {
 
   it('classifies ways, nodes and multipolygon outer members', () => {
     const f = parseScanFeatures(overpassAnswer);
-    expect(f.water_lines).toHaveLength(2); // the stream and the open lake shore
+    if (!f) throw new Error('Expected valid full coverage');
+    expect(f.water_lines).toHaveLength(2); // the stream and canal
     expect(f.built_areas).toHaveLength(1);
     expect(f.farm_areas).toHaveLength(1);
     expect(f.forest_areas).toHaveLength(1);
     expect(f.water_points).toHaveLength(1);
-    expect(parseScanFeatures({ nope: 1 })).toEqual(emptyScanFeatures());
+    expect(parseScanFeatures({ nope: 1 })).toBeNull();
+    // Neither an open shore nor a forest with a hole can be encoded as a complete area.
+    const outer = { role: 'outer', geometry: geom(rect(700, 0, 300, 300)) };
+    const inner = { role: 'inner', geometry: geom(rect(750, 50, 10, 10)) };
+    const shore = { role: 'outer', geometry: geom([P(-500, 0), P(-500, 200)]) };
+    expect(parseScanFeatures({ elements: [{ type: 'relation', tags: { landuse: 'forest' }, members: [outer, inner] }] })).toBeNull();
+    expect(parseScanFeatures({ elements: [{ type: 'relation', tags: { natural: 'water' }, members: [shore] }] })).toBeNull();
   });
 
   it('sends one identified POST with a Referer, caches it, and returns null on failure', async () => {
@@ -65,7 +72,7 @@ describe('Overpass land scan data', () => {
     expect(headers.Referer).toBe('https://example.test/contact');
   });
 
-  it('falls back to mirrors and a lighter query, and logs each real failure', async () => {
+  it('uses full queries on explicitly authorized mirrors and logs safe failure categories', async () => {
     const log = vi.fn();
     const calls: { url: string; query: string }[] = [];
     const fetcher = vi.fn(async (url: string, init: RequestInit) => {
@@ -79,18 +86,19 @@ describe('Overpass land scan data', () => {
     expect(features!.built_areas).toHaveLength(1);
     expect(calls.map((c) => c.url)).toEqual(['https://a.test', 'https://b.test', 'https://c.test']);
     expect(calls[0]!.query).toContain('relation["landuse"]');
-    expect(calls[2]!.query).not.toContain('relation["landuse"]');
-    expect(log).toHaveBeenCalledWith(expect.stringContaining('HTTP 406 406 Not Acceptable'));
-    expect(log).toHaveBeenCalledWith(expect.stringContaining('Query timed out'));
+    expect(calls[2]!.query).toContain('relation["landuse"]');
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('HTTP 406 invalid HTTP response'));
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('HTTP 200 invalid or incomplete data'));
+    expect(log.mock.calls.flat().join(' ')).not.toMatch(/Not Acceptable|Query timed out/);
   }, 10_000);
 
   it('returns null after every try fails, and says so in the log', async () => {
     const log = vi.fn();
     const fetcher = vi.fn(async () => { throw new TypeError('fetch failed'); });
-    const source = createScanMapSource('c', 'https://a.test', { urls: ['https://a.test'], fetcher: fetcher as unknown as typeof fetch, directory: await mkdtemp(join(tmpdir(), 'scan-')), log });
+    const source = createScanMapSource('c', 'https://a.test', { urls: ['https://a.test', 'https://b.test'], fetcher: fetcher as unknown as typeof fetch, directory: await mkdtemp(join(tmpdir(), 'scan-')), log });
     expect(await source(bbox)).toBeNull();
     expect(fetcher).toHaveBeenCalledTimes(2);
-    expect(log).toHaveBeenCalledWith(expect.stringContaining('TypeError: fetch failed'));
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('no HTTP response request failed'));
     expect(log).toHaveBeenLastCalledWith(expect.stringContaining('hiçbir Overpass sunucusundan alınamadı'));
   }, 10_000);
 });

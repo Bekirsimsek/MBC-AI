@@ -54,6 +54,7 @@ Her görev tek bir branch ve tek bir PR'dır. Bitince kutuyu işaretle ve `REPOR
 
 Geliştirme sırasında ortaya çıkan işler buraya eklenir (`- [ ] açıklama — neden`).
 
+- [x] Arazi taramasında Overpass güvenilirliği — `p2/fix-land-scan-overpass`. Tam sorgu, güvenli yedek, veri ve önbellek doğrulaması, İstanbul ve Konya testleri tamamlandı.
 - [ ] Yol genişliği Overpass dayanıklılığı — `p2/fix-overpass-road-width`; Codex ortamında 478/478 test, typecheck ve build başarılı. Yerel canlı bağlantı HTTP 200, 1381 ms ile doğrulandı. Son entegrasyon testleri ve PR incelemesi bekleniyor.
 - [x] Görsel AI kanıta bağlı yorum iyileştirmesi — `p2/fix-ai-service-grounding`; 468/468 test, canlı Gemini fotoğraf ve uydu servisi testi başarılı. PR #18 main'e alındı. Uydu yorum doğruluğu sınırlı.
 - [x] Earth Data önbellek güvenilirliği — `p2/fix-earth-cache`. Mod izolasyonu, aylık NDVI yenilemesi, SoilGrids hata ve süre yönetimi, eşzamanlı sorgular ve canlı açık → kapalı → açık doğrulaması tamamlandı.
