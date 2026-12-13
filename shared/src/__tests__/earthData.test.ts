@@ -29,9 +29,9 @@ describe('NDVI', () => {
   it('flags a reading that contradicts the measurement', () => {
     const bare = summarizeNdvi(stats, scene);
     const dense = summarizeNdvi({ ...stats, mean: 0.7, median: 0.72 }, scene);
-    expect(ndviConflict(['trees', 'grass'], bare)).toContain('yeşil örtü');
+    expect(ndviConflict(['trees', 'grass'], bare)).toContain('yeşil olarak yorumladı');
     expect(ndviConflict(['trees', 'bare_soil'], bare)).toBeNull();
-    expect(ndviConflict(['built', 'paved'], dense)).toContain('bitki örtüsü görmedi');
+    expect(ndviConflict(['built', 'paved'], dense)).toContain('bitki görmedi');
     expect(ndviConflict(['unclear'], bare)).toBeNull();
     expect(ndviConflict(['trees'], ndviUnavailable())).toBeNull();
   });
@@ -78,5 +78,22 @@ describe('soil', () => {
     expect(summarizeSoil(masked)).toMatchObject({ status: 'no_data', texture: null, clay_pct: null });
     expect(summarizeSoil({}).status).toBe('unavailable');
     expect(summarizeSoil(null).status).toBe('unavailable');
+  });
+});
+
+import { NDVI_MEANING_TR, monthYearTr } from '../ndvi.js';
+import { soilMeaningTr, soilUnavailable } from '../soil.js';
+describe('plain meanings', () => {
+  it('has a digit-free sentence for every NDVI class and reads the month', () => {
+    expect(Object.values(NDVI_MEANING_TR).every((t) => !/\d/.test(t))).toBe(true);
+    expect(monthYearTr('2026-04-26')).toBe('Nisan 2026');
+    expect(monthYearTr(null)).toBeNull();
+  });
+  it('explains the soil texture and only notable pH', () => {
+    const s = summarizeSoil(answer);
+    expect(soilMeaningTr(s)).toContain('Killi tınlı');
+    expect(soilMeaningTr(s)).not.toContain('kireçli');
+    expect(soilMeaningTr({ ...s, texture: 'sand', ph: 5 })).toContain('asidik');
+    expect(soilMeaningTr(soilUnavailable())).toBeNull();
   });
 });

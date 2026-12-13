@@ -91,7 +91,23 @@ export function ndviConflict(kinds: string[], ndvi: NdviSummary | null): string 
   if (!ndvi || ndvi.status !== 'ok' || !ndvi.class) return null;
   const seen = kinds.filter((k) => k !== 'unclear' && k !== 'water');
   if (seen.length === 0) return null;
-  if (ndvi.class === 'bare' && seen.every((k) => GREEN.has(k))) return `Yapay zekâ alanı yeşil örtü olarak yorumladı, ölçülen NDVI ise "${NDVI_CLASS_TR.bare}" gösteriyor.`;
-  if (ndvi.class === 'dense' && seen.every((k) => NON_GREEN.has(k))) return `Yapay zekâ alanda bitki örtüsü görmedi, ölçülen NDVI ise "${NDVI_CLASS_TR.dense}" gösteriyor.`;
+  if (ndvi.class === 'bare' && seen.every((k) => GREEN.has(k))) return 'Yapay zekâ alanı yeşil olarak yorumladı, oysa uydu ölçümüne göre alanda bitki örtüsü yok denecek kadar az.';
+  if (ndvi.class === 'dense' && seen.every((k) => NON_GREEN.has(k))) return 'Yapay zekâ alanda bitki görmedi, oysa uydu ölçümüne göre alanda yoğun bitki örtüsü var.';
   return null;
+}
+
+/** What the measured class means for the user, in plain Turkish, without numbers. */
+export const NDVI_MEANING_TR: Record<NdviClass, string> = {
+  water: 'Alan uydudan büyük ölçüde su veya gölge olarak görünüyor.',
+  bare: 'Alanda bitki örtüsü yok denecek kadar az; çoğunlukla çıplak toprak, taş veya yapı var.',
+  very_sparse: 'Bitki örtüsü çok seyrek; yer yer ot var, toprağın çoğu açıkta.',
+  sparse: 'Seyrek bitki örtüsü var; çalı, ot veya kuru tarla ağırlıklı. Dikim için açık yer bulunabilir.',
+  moderate: 'Orta yoğunlukta bitki örtüsü var; mevcut yeşili koruyarak tamamlayıcı dikim yapılabilir.',
+  dense: 'Yoğun bitki örtüsü var; mevcut ağaç ve bitkileri korumak öncelikli olmalı.',
+};
+const MONTHS_TR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+/** "Nisan 2026" from "2026-04-26"; null when unknown. */
+export function monthYearTr(date: string | null): string | null {
+  const m = date ? /^(\d{4})-(\d{2})/.exec(date) : null;
+  return m ? `${MONTHS_TR[Number(m[2]) - 1]} ${m[1]}` : null;
 }

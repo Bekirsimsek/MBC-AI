@@ -55,7 +55,7 @@ describe('satellite reading checked against measured NDVI', () => {
     expect(calls[0]).toContain('NDVI');
     expect(calls[1]).toContain('Düzeltilmesi gereken');
     expect(result.reading?.certainty).toBe('low');
-    expect(result.checks_tr?.[0]).toContain('Ölçüm esas alınmalı');
+    expect(result.checks_tr?.[0]).toContain('Uydu ölçümü esas alınmalı');
     expect(result.ndvi?.class).toBe('bare');
     expect(result.soil?.status).toBe('no_data');
   });

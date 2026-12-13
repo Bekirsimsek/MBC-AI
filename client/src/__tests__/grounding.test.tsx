@@ -10,19 +10,19 @@ const soil: SoilSummary = { status: 'ok', clay_pct: 33.4, sand_pct: 27.3, silt_p
 const html = (el: React.ReactElement) => renderToString(el).replaceAll('<!-- -->', '');
 
 describe('ölçülmüş bitki örtüsü ve toprak', () => {
-  it('shows NDVI with its date and class, and soil labelled as a model estimate', () => {
+  it('shows plain conclusions without technical numbers', () => {
     const h = html(<EarthFacts ndvi={ndvi} soil={soil} scope="lot" />);
-    expect(h).toContain('Seyrek bitki örtüsü');
-    expect(h).toContain('0,40');
-    expect(h).toContain('2026-05-20');
-    expect(h).toContain('Uydu ölçümü');
-    expect(h).toContain('Killi tın');
-    expect(h).toContain('Model tahmini, 250 m');
-    expect(h).toContain('pH 7,6');
+    expect(h).toContain('Seyrek bitki örtüsü var');
+    expect(h).toContain('Mayıs 2026');
+    expect(h).toContain('Killi tınlı, suyu iyi tutan');
+    expect(h).not.toMatch(/NDVI|0,40|pH|SoilGrids|USGS|250 m/);
+  });
+  it('mentions limey soil only when it matters', () => {
+    expect(html(<EarthFacts ndvi={null} soil={{ ...soil, ph: 8.1 }} scope="lot" />)).toContain('kireçli');
   });
   it('hides a card whose data did not come back', () => {
     const h = html(<EarthFacts ndvi={ndvi} soil={{ ...soilUnavailable(), status: 'no_data' }} scope="lot" />);
-    expect(h).toContain('Seyrek bitki örtüsü');
+    expect(h).toContain('Seyrek bitki örtüsü var');
     expect(h).not.toContain('Toprak');
     expect(html(<EarthFacts ndvi={null} soil={soilUnavailable()} scope="region" />)).toBe('');
     expect(html(<EarthFacts ndvi={null} soil={null} scope="lot" />)).toBe('');

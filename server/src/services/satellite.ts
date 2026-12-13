@@ -70,7 +70,7 @@ export function validatedSatelliteReader(name: Provider, model: string, generate
         if (attempt === 0) { reason = conflict; continue; }
         // Still contradicts the measurement: keep the reading but say so and lower its certainty.
         return { reading: { ...parsed.data, certainty: 'low', unknowns_tr: [...parsed.data.unknowns_tr, conflict].slice(-5) }, source,
-          checks_tr: [conflict + ' Ölçüm esas alınmalı; yorumun güveni düşük olarak işaretlendi.'] };
+          checks_tr: [conflict + ' Uydu ölçümü esas alınmalı; bu yorumun güveni düşük.'] };
       } catch { /* Never log provider payloads, credentials or images. */ }
     }
     return { reading: null, source: 'failed' };
