@@ -27,6 +27,11 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 - 606 test ve üretim derlemesi geçti. Vite paket boyutu uyarısı verdi. Ayrı P2 sunucusu (`e44d32f`) deneme anahtarıyla çalıştırıldı. Chromium'da benzetilmiş TileJSON ve karolarla @2x Hybrid, standart Hybrid, 403 sonrası Satellite, konum, sokak ve çokgen doğrulandı.
 - Canlı anahtar bu ortamda yok. Ereğli görüntüsünün gerçek ayrıntısı ve hesap erişimi doğrulanmadı. Kurulum için [MAPTILER.md](MAPTILER.md) belgesine bakın.
 
+### 13 Ara 06:00 · PR 32 main'e alınırken: MapTiler atfı güvenli hale getirildi
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-80djbf` (Mustafa'nın `p1/high-resolution-satellite` + güncel main).
+- **Ne yapıldı:** PR 28'deki fikir (TileJSON atfını olduğu gibi HTML'e koymamak) PR 32'ye taşındı: `safeAttribution` yalnız https bağlantılarını tutar, diğer her şeyi kaçışlar. PR 28 başka bir şey içermediği için kapatıldı.
+- **Testler:** `baseLayers.test.ts` (+1); client 180/180, typecheck ve build yeşil. **Sözleşme etkisi:** yok.
+
 ### 13 Ara · PR #32 geri bildirim düzeltmesi · MapTiler çözünürlük sınırı
 
 - **Ne yapıldı:** 10 m çözünürlük ve bulanıklık uyarısının kaynağı olan Sentinel-2 katmanı ile yeni MapTiler Satellite/Hybrid katmanları ayrıştırıldı. MapTiler katmanları artık 10 m notu veya 10 m zoom varsayımı taşımıyor; TileJSON'ın gerçek `maxzoom` değeri ile 512 px karo için `zoomOffset: -1` kullanılıyor. TileJSON doğal ayrıntı sınırı aşılırsa yalnızca dijital yakınlaştırmanın yeni görüntü ayrıntısı sağlamadığı belirtiliyor.

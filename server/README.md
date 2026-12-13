@@ -46,8 +46,69 @@ Görevler: C5, C6, C10. İlgili plan bölümleri ([../docs/plan.md](../docs/plan
 Repo kökünde Node 20.19+ (veya 22.12+) ve npm kullanın: `npm ci`, `npm test`, `npm run typecheck`, `npm run build`.
 PowerShell'de `Copy-Item .env.example server/.env` (yalnız dosya yoksa) ile yerel yapılandırmayı oluşturun.
 Gerçek AI için `AI_PROVIDER=gemini`, `GEMINI_MODEL=gemini-2.5-flash` ve kendi anahtarınızı kullanın.
-`APP_CONTACT` için ekibin iletişim bilgisini yazın; uydu değerleri yoksa OSM kullanılır. Anahtarı ve fotoğrafı commit etmeyin.
+`APP_CONTACT` için ekibin iletişim bilgisini yazın; özel uydu ayarları boşsa EOX Sentinel-2 sunulur. Anahtarı ve fotoğrafı commit etmeyin.
 Sunucu: `npm run start -w server`; bütün uygulama: `npm run dev`. Health: `GET /api/health`.
+
+### MapTiler görsel altlıkları (isteğe bağlı)
+
+1. MapTiler panelinde yalnız tarayıcı için ayrı bir **public** anahtar oluşturun. İzin verilen origin'leri
+   geliştirme arayüzü (ör. `http://localhost:5173`) ve gerçek uygulama adresiyle sınırlayın. Genel erişime açık
+   `/api/health` yanıtı ve tarayıcı bu anahtarı görür. Sunucu, paneldeki izinleri doğrulayamaz. Gizli anahtar
+   kullanmayın. Yanıtı, anahtarlı adresleri ve tarayıcı ağ kayıtlarını loglamayın veya paylaşmayın.
+2. Hesabın panelinden erişebildiğiniz **raster** kaynağın kimliğini ve gerçek karo boyutunu doğrulayın.
+   `server/.env` içinde `MAPTILER_API_KEY` ile birlikte her katman için aşağıdaki iki değeri girin.
+   Kimlikteki N sürüm numarasıdır. URL veya `style.json` girmeyin. Belirsiz bir katmanı boş bırakın.
+
+   | Katman | Kimlik | Piksel cinsinden en ve boy |
+   | --- | --- | --- |
+   | Satellite | `MAPTILER_SATELLITE_ID` = `satellite-vN` | `MAPTILER_SATELLITE_TILE_SIZE` = `256` veya `512` |
+   | Hybrid | `MAPTILER_HYBRID_ID` = `hybrid` veya `hybrid-vN` | `MAPTILER_HYBRID_TILE_SIZE` = `256` veya `512` |
+
+   Ham Tiles API kaynağına boyut eki eklenmez. Raster Maps API için 256 piksel seçimi `/256/tiles.json`,
+   512 piksel seçimi `/tiles.json` yolunu kullanır. Bu bilgi yer çözünürlüğünü veya çekim tarihini belirtmez.
+   Ayar değiştiğinde sunucuyu yeniden başlatın ve sayfayı yenileyin. MapTiler, Sentinel-2 analizinden bağımsızdır.
+3. Windows PowerShell'de depo kökünden `npm run start -w server` çalıştırın. İkinci pencerede yalnız
+   yapılandırma durumunu ve boyutları görüntüleyin (varsayılan port).
+
+   ```powershell
+   $h = Invoke-RestMethod 'http://localhost:3001/api/health'
+   [pscustomobject]@{
+     OK = $h.ok
+     Sentinel = $h.satellite_configured
+     SatellitePx = $h.maptiler.satellite.tile_size
+     HybridPx = $h.maptiler.hybrid.tile_size
+   }
+   ```
+
+4. PR #32 arayüzünü izin verilen origin'de bu sunucuya bağlayın. Yapılandırılan her katmanı sırayla açın.
+   Tarayıcının Ağ panelinde TileJSON için **HTTP 200** ve beklenen kimliği kontrol edin. İlk `tiles` şablonu
+   HTTPS üzerinden `api.maptiler.com` alanına gitmeli ve aynı kaynak kimliğini taşımalı. Raster uzantısı
+   (`jpg`, `jpeg`, `png`, `webp`), varsa `format` ve görünen karonun Content-Type değeri uyumlu olmalı.
+   `maxzoom` 0–24 aralığında tam sayı olmalı. P1, 512 px için doğal Leaflet sınırına bir ekler.
+   Görünen bir karonun **gerçek** piksel boyutunu tarayıcının görüntü önizlemesinde iki eksende kontrol edin.
+   Varsa `tileSize` veya `tilesize` de aynı olmalı. Metadata tek başına boyutu kanıtlamaz.
+   401/403/429, uyuşmazlık veya doğrulanamayan değer durumunda ilgili katmanın ayarlarını kaldırıp yeniden başlatın.
+   Sunucu erişim testi yapmaz. P1 çalışma anında geçersiz metadata dönen katmanı eler.
+
+#### S3 taslağı · P3 için `docs/api.md` ek önerisi
+
+P2 yayıncıdır. Sözleşme dondurulduğu için ekip ve P1 onayı ile `[contract]` süreci bekleniyor.
+`GET /api/health` gövdesiz çağrılır. Aşağıdaki HTTP 200 yanıt **parçası** yalnız biçim örneğidir.
+Kimlikler ve piksel değerleri örnek test verisidir.
+
+```json
+{
+  "maptiler": {
+    "satellite": { "tilejson_url": "https://api.maptiler.com/tiles/satellite-v4/tiles.json?key=PUBLIC_TEST", "tile_size": 256 },
+    "hybrid": { "tilejson_url": "https://api.maptiler.com/maps/hybrid-v4/tiles.json?key=PUBLIC_TEST", "tile_size": 512 }
+  }
+}
+```
+
+Mevcut alanlar korunur. Public anahtar veya geçerli katman yoksa `maptiler` gönderilmez.
+Eksik veya hatalı katman bağımsız olarak çıkarılır. `tile_size` sayıdır (256 veya 512).
+`tilejson_url` yalnız MapTiler HTTPS metadata adresidir. Sağlayıcı erişimi veya kota garantisi vermez.
+P1, raster şablonunu, atfı ve kaynak yakınlaştırma sınırlarını doğrudan TileJSON'dan alır.
 
 ### Toprak ve bitki örtüsü (uydu kontrolünden ayrı)
 

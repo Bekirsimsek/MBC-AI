@@ -222,3 +222,14 @@ describe('completed visible tile batches', () => {
     expect(shouldFallback(nextView)).toBe(false);
   });
 });
+
+describe('MapTiler attribution from TileJSON', () => {
+  it('keeps https credit links and escapes any other markup', async () => {
+    const { safeAttribution } = await import('../map/layerCatalog');
+    const credit = '<a href="https://www.maptiler.com/copyright/" target="_blank">&copy; MapTiler</a> <a href="https://www.openstreetmap.org/copyright">© OSM</a>';
+    expect(safeAttribution(credit)).toBe('<a href="https://www.maptiler.com/copyright/" target="_blank" rel="noopener noreferrer">&amp;copy; MapTiler</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OSM</a>');
+    const evil = safeAttribution('<img src=x onerror=alert(1)>Uydu <a href="javascript:alert(1)">x</a> <script>1</script>');
+    expect(evil).not.toMatch(/<img|<script|javascript:|onerror/i);
+    expect(evil).toContain('Uydu');
+  });
+});

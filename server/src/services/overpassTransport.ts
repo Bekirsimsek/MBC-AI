@@ -1,11 +1,11 @@
 import https from 'node:https';
 
-type PostOptions = { method: 'POST'; headers: Record<string, string>; body: string; signal: AbortSignal };
+type PostOptions = { method: 'POST'; redirect?: 'error'; headers: Record<string, string>; body: string; signal: AbortSignal };
 export type OverpassPost = (target: string, init: PostOptions) => Promise<Response>;
 
 /**
  * Node fetch ignores HTTPS_PROXY unless the process opts in. Use Node's proxyEnv
- * support (22.21+ / 24.5+) for public road queries only, without changing the
+ * support (22.21+ / 24.5+) for public Overpass queries only, without changing the
  * global dispatcher used for AI, photos or private endpoints.
  */
 export function publicOverpassPost(env: NodeJS.ProcessEnv): OverpassPost {
@@ -25,7 +25,10 @@ export function publicOverpassPost(env: NodeJS.ProcessEnv): OverpassPost {
         return;
       }
       resolve(new Response(res, {
-        status, headers: { 'content-type': res.headers['content-type'] ?? '' },
+        status, headers: {
+          'content-type': res.headers['content-type'] ?? '',
+          ...(res.headers['content-range'] ? { 'content-range': res.headers['content-range'] } : {}),
+        },
       }));
     });
     request.on('error', reject);

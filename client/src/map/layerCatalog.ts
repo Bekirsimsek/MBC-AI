@@ -20,6 +20,25 @@ export const OSM_LAYER: BaseLayer = {
   attribution: OSM_ATTRIBUTION, tileSize: 256, zoomOffset: 0, minZoom: 0, maxNativeZoom: OSM_MAX_ZOOM, maxZoom: OSM_MAX_ZOOM,
 };
 
+const escapeHtml = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+
+/**
+ * Leaflet renders attribution as HTML. Keep only plain https links from TileJSON (MapTiler credits its data sources with
+ * them) and escape everything else, so a changed or tampered metadata file cannot inject markup (idea from PR 28).
+ */
+export function safeAttribution(html: string): string {
+  const out: string[] = [];
+  const link = /<a\s+[^>]*?href="(https:\/\/[^"<>\s]+)"[^>]*>([^<]*)<\/a>/gi;
+  let last = 0;
+  for (const m of html.matchAll(link)) {
+    out.push(escapeHtml(html.slice(last, m.index).replace(/<[^>]*>/g, '')));
+    out.push(`<a href="${escapeHtml(m[1]!)}" target="_blank" rel="noopener noreferrer">${escapeHtml(m[2]!)}</a>`);
+    last = m.index! + m[0].length;
+  }
+  out.push(escapeHtml(html.slice(last).replace(/<[^>]*>/g, '')));
+  return out.join('').trim();
+}
+
 /** TileJSON is authoritative for URLs, attribution and source zooms. No API key is constructed here. */
 export function mapTilerLayer(metadata: unknown, kind: 'satellite' | 'hybrid', tileSize: 256 | 512): BaseLayer | null {
   if (!metadata || typeof metadata !== 'object' || (tileSize !== 256 && tileSize !== 512)) return null;
@@ -45,7 +64,7 @@ export function mapTilerLayer(metadata: unknown, kind: 'satellite' | 'hybrid', t
   const maxNativeZoom = data.maxzoom - zoomOffset;
   return {
     id: `maptiler-${kind}`, name: kind === 'satellite' ? 'MapTiler Satellite (yüksek ayrıntı)' : 'MapTiler Hybrid (uydu + etiketler)',
-    tileUrl, attribution: `${data.attribution} | ${MAPTILER_ATTRIBUTION} | ${OSM_ATTRIBUTION}`,
+    tileUrl, attribution: `${safeAttribution(data.attribution)} | ${MAPTILER_ATTRIBUTION} | ${OSM_ATTRIBUTION}`,
     tileSize, zoomOffset, minZoom: minzoom - zoomOffset, maxNativeZoom, maxZoom: Math.max(22, maxNativeZoom),
   };
 }
