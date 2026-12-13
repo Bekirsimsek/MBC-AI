@@ -21,6 +21,15 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 05:00 · Denetim 3 düzeltmeleri (arayüz)
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-80djbf`.
+- **Ne yapıldı:** (1) Sokak planında bant adları ağaç dairelerinin altında kalmıyor; adların arkasına beyaz kutu çiziliyor. (2) Arsa sonucunda bitki örtüsü ve toprak kartları düğmeye basmadan geliyor (`POST /api/satellite/earth`, görüntü ve yapay zekâ çağrısı yok). (3) Kayıtlı demolar listesi sunucudan geliyor; bu bilgisayarda kaydedilen gerçek demolar örnek verinin önünde. Örnek veride "fixture" ve geliştirici notları kaldırıldı, "Seçtiğiniz seçenek" yerine demoda "Kayıttaki seçenek". (4) Sonuç sayfasının altında "Sonucu sakla": JSON indirme ve canlı sonuçta "Demo olarak kaydet". (5) Mobilde kısa sayfa: ağaç listesinde 3 seçenek açık, gerisi "Diğer N seçeneği göster" içinde; bölüm bağlantıları tek satırda yana kayıyor. (6) Uydu katmanı adlarında 10 m, büyütülünce haritada "bulanık görünür" notu.
+- **Değişen dosyalar:** `results/{StreetPlanSvg,SatelliteCheck,LandUsePlan,ResultExport(yeni),explain}.tsx/ts`, `DemoPicker.tsx`, `demos.ts`, `ResultsStep.tsx`, `api.ts`, `map/{BaseLayers.tsx,mapLayers.ts}`, `styles.css`; testler `resultExport.test.tsx` (yeni), `results`, `satellite`, `demo`, `streetPlanConsistency`.
+- **Testler:** client 128/128, typecheck ve build yeşil.
+- **Elle doğrulama:** Playwright (dış servisler sahte): sokak planı, arsa (masaüstü/mobil), tarama, demo listesi; arayüz hatası yok. Mobil arsa sonucu ~5.650 px'ten ~4.700 px'e indi.
+- **Sözleşme etkisi:** yeni uçlar kullanılıyor (P2 kaydına bakın).
+- **Açık işler / riskler:** Gerçek demo kayıtları ancak canlı servislerle, ekip bilgisayarında yapılabilir.
+
 ### 13 Ara 03:40 · Ek iş · Kesit ve plan aynı hesaptan, hibrit harita katmanı
 - **Yapan:** Bekir (+ Claude Code), `claude/project-thread-6t0hka`.
 - **Ne yapıldı:** `CrossSection` "Sonra" satırı `streetPlan` bantlarından çiziliyor (plan yoksa aynı parametrelerle bugünkü kaldırım). Üç haritada ortak `BaseLayers`: Harita / Uydu / Uydu + harita (hibrit, OSM %45 saydam). OSM için maxZoom = maxNativeZoom = 19, harita en fazla 19'a yakınlaşıyor; uydu sunucunun verdiği maxNativeZoom'dan büyütülüyor.

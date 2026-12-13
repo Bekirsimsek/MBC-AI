@@ -6,6 +6,8 @@ const LEFT = 8;
 const PX_PER_M = 26;
 const ROAD_DRAWN_M = 4; // the road is only drawn as context, shortened
 const MIN_BAND_PX = 16;
+/** Rough width of a 13 px bold label; only sizes the box drawn behind it. */
+const labelWidth = (text: string) => Math.ceil(text.length * 7.8) + 10;
 const FILL: Record<PlanBand['kind'], string> = { property: '#e7e2d8', walk: '#d9d9d9', strip: '#cfe8c4', road: '#6b6f73' };
 
 /** Bird's-eye schematic of one sidewalk and the road, drawn from the computed design (no image model). */
@@ -44,7 +46,15 @@ export function StreetPlanSvg({ analysis }: { analysis: Analysis }) {
         <text x={sx(o.start_m)} y={(strip?.top ?? buildingH) - 2} className="plan-label small">{o.reason}</text>
       </g>)}
       <g clipPath="url(#plan-clip)">{strip && plan.trees_m.map((t) => <circle key={`tree-${t}`} cx={sx(t)} cy={strip.top + strip.h / 2} r={crown / 2 + 4} fill="#3f8f3a" fillOpacity="0.8" stroke="#22561f" />)}</g>
-      {placed.map((b) => <text key={`label-${b.kind}`} x={LEFT + 6} y={b.top + Math.min(b.h - 3, 14)} className={b.kind === 'road' ? 'plan-label light' : 'plan-label halo'}>{b.kind === 'road' ? `${b.label} (kısaltılmış çizildi)` : b.label}</text>)}
+      {placed.map((b) => {
+        const baseline = b.top + Math.min(b.h - 3, 14);
+        if (b.kind === 'road') return <text key={`label-${b.kind}`} x={LEFT + 6} y={baseline} className="plan-label light">{`${b.label} (kısaltılmış çizildi)`}</text>;
+        // A solid box behind the label keeps it readable over tree crowns and pits.
+        return <g key={`label-${b.kind}`}>
+          <rect x={LEFT + 2} y={baseline - 12} width={labelWidth(b.label)} height={16} rx={3} className="plan-label-box" />
+          <text x={LEFT + 6} y={baseline} className="plan-label">{b.label}</text>
+        </g>;
+      })}
       <line x1={LEFT} x2={W - LEFT} y1={H - 16} y2={H - 16} stroke="#555" />
       <text x={LEFT} y={H - 3} className="plan-label small">0 m</text>
       <text x={W - LEFT} y={H - 3} textAnchor="end" className="plan-label small">{String(Math.round(plan.length_m)).replace('.', ',')} m</text>

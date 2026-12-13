@@ -380,3 +380,13 @@ export type ScenarioInput = z.infer<typeof ScenarioInputSchema>;
 export type Location = z.infer<typeof LocationSchema>;
 export type Analysis = z.infer<typeof AnalysisSchema>;
 export type ApiError = z.infer<typeof ApiErrorSchema>;
+
+/** One saved demo as GET /api/demo lists it; `fixture` marks made-up sample data. */
+export const DemoSummarySchema = z.object({
+  name: z.string(),
+  label: z.string().nullable(),
+  mode: GeometryModeSchema,
+  fixture: z.boolean(),
+  created_at: z.string(),
+});
+export type DemoSummary = z.infer<typeof DemoSummarySchema>;

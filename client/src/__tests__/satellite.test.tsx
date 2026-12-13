@@ -2,7 +2,7 @@ import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import lotFixture from '../../../shared/fixtures/lot.analysis.json' with { type: 'json' };
 import streetFixture from '../../../shared/fixtures/street.analysis.json' with { type: 'json' };
-import { AnalysisSchema, type Analysis, type SatelliteResult } from '@urban2053/shared';
+import { AnalysisSchema, type Analysis, type NdviSummary, type SatelliteResult } from '@urban2053/shared';
 import { SatelliteCheck, satelliteRequest } from '../results/SatelliteCheck';
 import { getSatelliteLayerConfig } from '../api';
 
@@ -24,6 +24,13 @@ describe('uydu kontrolü', () => {
   });
   it('waits for the user before asking for an image', () => {
     expect(html(null)).toContain('Uydu görüntüsüyle kontrol et');
+  });
+  it('shows vegetation and soil before the image is asked for', () => {
+    const ndvi: NdviSummary = { status: 'ok', scene_id: 'S2', scene_date: '2026-09-12', cloud_pct: 1, mean: 0.1, median: 0.1, p2: 0, p98: 0.2, valid_pixels: 900,
+      class: 'bare', class_tr: 'çıplak', note_tr: '', source_tr: 's', source_url: 'u' };
+    const h = renderToString(<SatelliteCheck analysis={lot()} landUseTr="Ağaçlandırma" initialEarth={{ ndvi, soil: null }} />).replaceAll('<!-- -->', '');
+    expect(h).toContain('Bitki örtüsü');
+    expect(h).toContain('Uydu görüntüsüyle kontrol et');
   });
   it('shows the image, the attribution, the detail level and the AI findings labelled as from the satellite', () => {
     const h = html(result());

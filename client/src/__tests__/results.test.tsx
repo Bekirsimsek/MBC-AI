@@ -169,6 +169,19 @@ describe('sade alan sonucu (ağaç / tarım)', () => {
     expect(html).not.toContain(records.find((r) => r.type !== 'tree')!.name_tr);
   });
 
+  it('shows three trees in full and keeps the rest behind one button so a phone page stays short', () => {
+    const analysis = lotWith('trees', 'non_fruit', []);
+    const trees = records.filter((r) => r.type === 'tree' && r.edible !== 'yes').slice(0, 5);
+    expect(trees).toHaveLength(5);
+    analysis.plant_candidates = trees.map((r) => ({ ...r, fit: 'suitable' as const, reasons: [], count: null }));
+    const html = render(analysis);
+    const list = html.slice(html.indexOf('trees-heading'));
+    const more = list.indexOf('class="more-plants"');
+    expect(more).toBeGreaterThan(0);
+    expect(list.slice(0, more).match(/class="tree-name"/g)).toHaveLength(3);
+    expect(list).toMatch(/Diğer \d+ seçeneği göster/);
+  });
+
   it('says when no fruit tree fits instead of listing other trees', () => {
     const html = render(lotWith('trees', 'fruit'));
     expect(html).toContain('meyveli ağaç dikimine ayrılabilir');

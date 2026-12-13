@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import streetFixture from '../../../shared/fixtures/street.analysis.json' with { type: 'json' };
 import { AnalysisSchema, streetPlan, type Analysis, type StreetPlan } from '@urban2053/shared';
 import { CrossSection, afterBands } from '../results/CrossSection';
-import { HYBRID_OSM_OPACITY, OSM_ATTRIBUTION, OSM_MAX_ZOOM } from '../map/mapLayers';
+import { HYBRID_OSM_OPACITY, OSM_ATTRIBUTION, OSM_MAX_ZOOM, SATELLITE_HYBRID_NAME, SATELLITE_NAME, satelliteZoomNote } from '../map/mapLayers';
 
 const street = () => AnalysisSchema.parse(structuredClone(streetFixture)) as Analysis;
 const plan = (over: Partial<StreetPlan> = {}): StreetPlan => ({
@@ -41,5 +41,13 @@ describe('harita katmanları', () => {
     expect(OSM_ATTRIBUTION).toBe('© OpenStreetMap contributors');
     expect(HYBRID_OSM_OPACITY).toBeGreaterThan(0);
     expect(HYBRID_OSM_OPACITY).toBeLessThan(1);
+  });
+  it('says the satellite image is 10 m and blurry only when it is enlarged past its real detail', () => {
+    expect(SATELLITE_NAME).toContain('10 m');
+    expect(SATELLITE_HYBRID_NAME).toContain('10 m');
+    expect(satelliteZoomNote('Harita', 18, 14)).toBeNull();
+    expect(satelliteZoomNote(SATELLITE_NAME, 14, 14)).toBeNull();
+    expect(satelliteZoomNote(SATELLITE_NAME, 17, 14)).toContain('bulanık');
+    expect(satelliteZoomNote(SATELLITE_HYBRID_NAME, 16, undefined)).toContain('10 m');
   });
 });

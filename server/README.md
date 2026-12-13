@@ -49,6 +49,11 @@ Gerçek AI için `AI_PROVIDER=gemini`, `GEMINI_MODEL=gemini-2.5-flash` ve kendi 
 `APP_CONTACT` için ekibin iletişim bilgisini yazın; uydu değerleri yoksa OSM kullanılır. Anahtarı ve fotoğrafı commit etmeyin.
 Sunucu: `npm run start -w server`; bütün uygulama: `npm run dev`. Health: `GET /api/health`.
 
+### Toprak ve bitki örtüsü (uydu kontrolünden ayrı)
+
+- `POST /api/satellite/earth` gövde `{ polygon }`: yalnız NDVI (Sentinel-2) ve SoilGrids özetini döndürür; görüntü ve
+  yapay zekâ çağrısı yapmaz. Arsa sonucu açılınca bir kez çağrılır, iki kaynak da kendi önbelleğini kullanır.
+
 ### Yol genişliği ve Overpass bağlantısı
 
 - `POST /api/map/road-width` için `OVERPASS_URL` boşsa Türkiye çevresinde önce
@@ -68,6 +73,9 @@ Sunucu: `npm run start -w server`; bütün uygulama: `npm run dev`. Health: `GET
 - Canlı analizde geometri ve ölçüm kaydedilip en az bir geçerli senaryo üretildikten sonra, yerel operatör izinli sonuçları
   `POST /api/analyses/:id/demo/:name` (gövdesiz) ile kaydeder. 201 yanıtı S1 Analysis, is_demo:true. Aynı isim 409;
   eksik analiz 409, geçersiz isim 400. İsim 1–80 ASCII harf/rakam/alt çizgi/tire. Canlı analiz değişmez.
+- Arayüzde: canlı sonucun en altındaki "Sonucu sakla → Demo olarak kaydet" bölümü aynı endpointi çağırır.
+- `GET /api/demo` bu bilgisayardaki geçerli demoları listeler (`DemoSummary`: ad, konum etiketi, mod, örnek veri mi, tarih);
+  başlangıç ekranındaki "Kayıtlı demolar" listesi buradan dolar, gerçek kayıtlar örnek verinin önünde görünür.
 - `GET /api/demo/:name` kayıtlı anlık görüntüyü okur; fotoğraf dosyası veya API anahtarı saklanmaz.
   Yeni yerel demo JSON dosyaları gitignore ile dışlanır; kişisel bilgi/konum kontrolü ve izin olmadan paylaşmayın.
 - Hazır örnek: `GET /api/demo/ornek-arazi`. P3 fixture kopyasıdır, mock ve örnek veridir; gerçek saha analizi değildir.

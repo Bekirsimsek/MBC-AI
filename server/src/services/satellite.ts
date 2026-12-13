@@ -1,7 +1,7 @@
 import {
   AiSatelliteReadingSchema, SATELLITE_ATTRIBUTION_TR, ndviConflict, ndviFactLines, soilFactLines, SATELLITE_PROMPT, aiSatelliteReadingJsonSchema, readingHasNoDigits,
   satelliteDetail, satelliteFactLines, satelliteFrame, satelliteImageUrl,
-  type AiSatelliteReading, type SatelliteRequest, type SatelliteResult, type SatelliteFrame,
+  type AiSatelliteReading, type SatelliteRequest, type SatelliteResult, type SatelliteFrame, type EarthFactsRequest, type EarthFactsResult,
 } from '@urban2053/shared';
 import { cacheDirectory, cacheKey, readCache, writeCache } from './cache.js';
 import { postJson } from './ai/index.js';
@@ -121,14 +121,26 @@ export function createSatelliteReader(env: NodeJS.ProcessEnv = process.env): Sat
   }
 }
 
-export interface SatelliteService { check(req: SatelliteRequest): Promise<SatelliteResult | null> }
+export interface SatelliteService {
+  check(req: SatelliteRequest): Promise<SatelliteResult | null>;
+  /** NDVI and soil only (one request each, both cached by their sources); null when the lot is too large. */
+  earth?(req: EarthFactsRequest): Promise<EarthFactsResult | null>;
+}
 
 /** Image and reading for a drawn lot; null when the lot is too large. Results are cached per lot and inputs. */
 export interface EarthSources { ndvi: NdviSource; soil: SoilSource }
 const OFF_EARTH: EarthSources = { ndvi: offNdviSource, soil: offSoilSource };
 
 export function createSatelliteService(fetchImage: FetchImage, reader: SatelliteReader, directory = cacheDirectory, earth: EarthSources = OFF_EARTH): SatelliteService {
-  return { async check(req) {
+  return { async earth(req) {
+    if (!satelliteFrame(req.polygon)) return null;
+    const [ndvi, soil] = await Promise.all([
+      earth.ndvi(req.polygon).catch(() => null),
+      earth.soil(polygonCenter(req.polygon)).catch(() => null),
+    ]);
+    return { ndvi, soil };
+  },
+  async check(req) {
     const frame = satelliteFrame(req.polygon);
     if (!frame) return null;
     const { detail, note_tr } = satelliteDetail(req.polygon);

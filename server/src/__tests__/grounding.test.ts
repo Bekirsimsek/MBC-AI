@@ -2,11 +2,11 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { AnalysisSchema, SatelliteResultSchema, adviceFacts, summarizeNdvi, type SatelliteRequest } from '@urban2053/shared';
+import { AnalysisSchema, EarthFactsResultSchema, SatelliteResultSchema, adviceFacts, summarizeNdvi, type SatelliteRequest } from '@urban2053/shared';
 import fixture from '../../../shared/fixtures/street.analysis.json' with { type: 'json' };
 import { mockOutput, validatedAnalyzer } from '../services/ai/index.js';
 import { validatedAdviceWriter } from '../services/ai/advice.js';
-import { createSatelliteService, mockSatelliteReading, validatedSatelliteReader } from '../services/satellite.js';
+import { createSatelliteReader, createSatelliteService, mockSatelliteReading, validatedSatelliteReader } from '../services/satellite.js';
 import { createNdviSource, createSoilSource, PC_STATS_URL, PC_STAC_URL, SOILGRIDS_URL } from '../services/earthData.js';
 
 const png = { bytes: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jX1sAAAAASUVORK5CYII=', 'base64'), mime: 'image/png' as const };
@@ -69,6 +69,18 @@ describe('satellite reading checked against measured NDVI', () => {
     const reader = validatedSatelliteReader('gemini', 't', async () => green);
     const result = await createSatelliteService(async () => jpeg, reader, await tmp(), { ndvi: async () => { throw new Error('x'); }, soil: async () => { throw new Error('x'); } }).check(req);
     expect(result).toMatchObject({ status: 'ok', reading_source: 'ai', ndvi: null, soil: null });
+  });
+  it('gives NDVI and soil alone, without an image or an AI reading', async () => {
+    const fetchImage = vi.fn(async () => jpeg);
+    const read = vi.fn();
+    const service = createSatelliteService(fetchImage, { ...createSatelliteReader({ AI_PROVIDER: 'mock' }), read }, await tmp(), { ndvi, soil });
+    const facts = EarthFactsResultSchema.parse(await service.earth!({ polygon: req.polygon }));
+    expect(facts.ndvi?.class).toBe('bare');
+    expect(facts.soil?.status).toBe('no_data');
+    expect(fetchImage).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
+    const D = 0.05;
+    expect(await service.earth!({ polygon: { type: 'Polygon', coordinates: [[[29, 41], [29 + D, 41], [29 + D, 41 + D], [29, 41 + D], [29, 41]]] } })).toBeNull();
   });
 });
 

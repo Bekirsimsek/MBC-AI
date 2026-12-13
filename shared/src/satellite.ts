@@ -54,6 +54,10 @@ export const SatelliteRequestSchema = z.strictObject({
 });
 export type SatelliteRequest = z.infer<typeof SatelliteRequestSchema>;
 
+/** Only the drawn lot: measured vegetation and modelled soil are fetched without the image or an AI reading. */
+export const EarthFactsRequestSchema = SatelliteRequestSchema.pick({ polygon: true });
+export type EarthFactsRequest = z.infer<typeof EarthFactsRequestSchema>;
+
 export const SatelliteResultSchema = z.object({
   status: z.enum(['ok', 'failed']),
   image: z.object({ data_url: z.string(), bbox_3857: z.tuple([z.number(), z.number(), z.number(), z.number()]), width_px: z.number(), height_px: z.number() }).nullable(),
@@ -118,3 +122,9 @@ export function satelliteFactLines(req: SatelliteRequest): string[] {
     req.photo_notes_tr.length ? `Saha fotoğrafından gözlemler: ${req.photo_notes_tr.join('; ')}` : 'Saha fotoğrafı yok.',
   ];
 }
+
+export const EarthFactsResultSchema = z.object({
+  ndvi: NdviSummarySchema.nullable(),
+  soil: SoilSummarySchema.nullable(),
+});
+export type EarthFactsResult = z.infer<typeof EarthFactsResultSchema>;

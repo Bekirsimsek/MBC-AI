@@ -17,6 +17,7 @@ import { StreetPlanSvg } from './results/StreetPlanSvg';
 import { AlternativeCompare } from './results/AlternativeCompare';
 import { LotPlanSvg } from './results/LotPlanSvg';
 import { SatelliteCheck } from './results/SatelliteCheck';
+import { ResultExport } from './results/ResultExport';
 import { PageNav } from './results/PageNav';
 import { PhotoComment } from './PhotoStep';
 import { explainResult, keyFacts } from './results/explain';
@@ -91,5 +92,6 @@ export function ResultsStep({ analysis, placeLabel = null, streetLabel = null, s
         <SourcesPanel analysis={analysis} />
       </div>
     </details>
+    <ResultExport analysis={analysis} />
   </section>;
 }
