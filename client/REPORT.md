@@ -21,6 +21,12 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 06:15 · MapTiler denetimi: atıfta "&copy;" görünmesi ve yinelenen atıf
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-80djbf`.
+- **Ne yapıldı:** `safeAttribution` HTML varlıklarını (`&copy;` vb.) önce karaktere çeviriyor, böylece atıfta "&copy; MapTiler" yazısı çıkmıyor. TileJSON atfı MapTiler ve OSM bağlantısını zaten içeriyorsa aynı atıf ikinci kez eklenmiyor.
+- **Elle doğrulama:** Playwright, sahte MapTiler (tarayıcı istekleri yakalandı): anahtarsız → OSM varsayılan, MapTiler isteği yok; anahtarla → Hybrid varsayılan, logo ve atıf; hibrit 403 → MapTiler Satellite + "Katmanı yeniden dene"; tüm MapTiler 403 → Sentinel-2; 2× ekranda `@2x` 403 → normal karo. Gerçek MapTiler anahtarıyla denenmedi.
+- **Testler:** `baseLayers.test.ts` (+1); client 181/181. **Sözleşme etkisi:** yok.
+
 ### 13 Ara · MapTiler Hybrid varsayılanı
 
 - `p1/high-resolution-satellite` dalı PR #32 (`6c2485b`) tabanında. Konum, çizim ve tarama haritaları önce Hybrid seçer. Yüksek yoğunluklu ekranlarda Maps API @2x kullanılır. Standart Hybrid, Satellite, Sentinel-2 ve OSM yedekleri korunur.

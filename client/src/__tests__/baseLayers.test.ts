@@ -227,9 +227,21 @@ describe('MapTiler attribution from TileJSON', () => {
   it('keeps https credit links and escapes any other markup', async () => {
     const { safeAttribution } = await import('../map/layerCatalog');
     const credit = '<a href="https://www.maptiler.com/copyright/" target="_blank">&copy; MapTiler</a> <a href="https://www.openstreetmap.org/copyright">© OSM</a>';
-    expect(safeAttribution(credit)).toBe('<a href="https://www.maptiler.com/copyright/" target="_blank" rel="noopener noreferrer">&amp;copy; MapTiler</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OSM</a>');
+    expect(safeAttribution(credit)).toBe('<a href="https://www.maptiler.com/copyright/" target="_blank" rel="noopener noreferrer">© MapTiler</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OSM</a>');
     const evil = safeAttribution('<img src=x onerror=alert(1)>Uydu <a href="javascript:alert(1)">x</a> <script>1</script>');
     expect(evil).not.toMatch(/<img|<script|javascript:|onerror/i);
     expect(evil).toContain('Uydu');
+  });
+});
+
+describe('MapTiler credits are readable and not repeated', () => {
+  it('shows entities as characters and adds MapTiler and OSM credits only once', async () => {
+    const { mapTilerLayer, safeAttribution } = await import('../map/layerCatalog');
+    expect(safeAttribution('&copy; A &amp; B &#169; &lt;b&gt;')).toBe('© A &amp; B © &lt;b&gt;');
+    const layer = mapTilerLayer({ tiles: ['https://api.maptiler.com/maps/hybrid-v4/256/{z}/{x}/{y}.jpg?key=k'], maxzoom: 22,
+      attribution: '<a href="https://www.maptiler.com/copyright/">&copy; MapTiler</a> <a href="https://www.openstreetmap.org/copyright">&copy; OpenStreetMap contributors</a>' }, 'hybrid', 256)!;
+    expect(layer.attribution).not.toContain('&amp;copy;');
+    expect(layer.attribution.match(/maptiler\.com\/copyright/g)).toHaveLength(1);
+    expect(layer.attribution.match(/openstreetmap\.org\/copyright/g)).toHaveLength(1);
   });
 });
