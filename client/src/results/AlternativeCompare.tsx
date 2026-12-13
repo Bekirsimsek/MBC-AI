@@ -16,9 +16,14 @@ export function AlternativeCompare({ analysis }: { analysis: Analysis }) {
         <tbody>{c.criteria.map((cr) => <tr key={cr.id}>
           <th scope="row">{cr.label}<small>{cr.how}</small></th>
           {c.alternatives.map((a) => { const cell = a.cells[cr.id]; return <td key={a.scenario_id} data-label={a.label + (a.scenario_id === c.recommended ? ' (en dengeli)' : '')} className={`rank-${cell.rank}`}>{cell.display}<small>{RANK_TR[cell.rank]}</small></td>; })}
-        </tr>)}</tbody>
+        </tr>)}
+        {c.bike && <tr className="bike-row">
+          <th scope="row">{c.bike.label}<small>{c.bike.how}</small></th>
+          {c.alternatives.map((a) => <td key={a.scenario_id} data-label={a.label} className="rank-equal">{c.bike!.display}<small>{RANK_TR.equal}</small></td>)}
+        </tr>}</tbody>
       </table>
     </div>
+    {c.bike && <p className="note bike-note">{c.bike.summary}</p>}
     {c.missing.length > 0 && <ul className="note-list">{c.missing.map((m) => <li key={m}>{m.replace(' TODO(kaynak)', '')}</li>)}</ul>}
   </section>;
 }

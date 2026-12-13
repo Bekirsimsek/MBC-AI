@@ -8,7 +8,7 @@ const SCHEMATIC_M = 1.5; // drawing width for building and road bands; not a mea
 const SCALE = 100; // px per metre in the SVG viewBox
 const MIN_LABEL_PX = 90; // narrower bands are labelled in the legend below
 
-const CLASS: Record<Exclude<PlanBand['kind'], 'road'>, string> = { property: 'cs-buffer', walk: 'cs-walk', strip: 'cs-strip' };
+const CLASS: Record<Exclude<PlanBand['kind'], 'road'>, string> = { property: 'cs-buffer', walk: 'cs-walk', strip: 'cs-strip', bike: 'cs-bike', bike_buffer: 'cs-bike-buffer' };
 
 /**
  * The "after" bands come from the same computed plan as the bird's-eye plan (shared streetPlan), so both drawings show
@@ -16,6 +16,7 @@ const CLASS: Record<Exclude<PlanBand['kind'], 'road'>, string> = { property: 'cs
  */
 export function afterBands(plan: StreetPlan): Band[] {
   const label = (b: PlanBand): string => b.kind === 'property' ? 'Bina önü payı' : b.kind === 'walk' ? 'Yürüme alanı'
+    : b.kind === 'bike' ? 'Bisiklet yolu' : b.kind === 'bike_buffer' ? 'Emniyet şeridi'
     : plan.fill === 'paving' ? 'Su geçiren şerit' : 'Yeşil şerit';
   const sidewalk = plan.bands.filter((b) => b.kind !== 'road' && (b.width_m ?? 0) > 0)
     .map((b) => ({ label: label(b), width_m: b.width_m, className: CLASS[b.kind as keyof typeof CLASS] }));
@@ -47,7 +48,7 @@ export function measuredPlan(analysis: Analysis, sidewalk: number): StreetPlan {
   const strip = analysis.measurements.find((m) => m.key === 'candidate_strip_width')?.value ?? null;
   const hasStrip = strip !== null && strip > 0;
   const buffer = hasStrip ? analysis.params.buffer_m : 0;
-  return { length_m: 0, fill: 'planting', trees_m: [], pit_m: 0, obstacles: [], plant_name: null, basis: '',
+  return { length_m: 0, fill: 'planting', trees_m: [], pit_m: 0, obstacles: [], plant_name: null, basis: '', bike_note: null,
     bands: [{ kind: 'property', width_m: buffer, label: '' }, { kind: 'walk', width_m: Math.max(sidewalk - buffer - (hasStrip ? strip : 0), 0), label: '' },
       { kind: 'strip', width_m: hasStrip ? strip : 0, label: '' }, { kind: 'road', width_m: null, label: '' }] };
 }

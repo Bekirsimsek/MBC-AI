@@ -1,3 +1,4 @@
+import { assessBikeLane } from './bikeLane.js';
 import { CORRIDOR_EXTRA_PEDESTRIAN_M, GOAL_TR, WATER_TR } from './scenarios.js';
 import type { Analysis, Scenario } from './schemas.js';
 
@@ -31,6 +32,11 @@ export interface AlternativeComparison {
   recommended: string | null;
   recommendation: string;
   missing: string[];
+  /**
+   * Bicycle path row for a street: depends on the road width only, so it is the same in every alternative and is not
+   * used to pick the most balanced one. Null for a vacant lot.
+   */
+  bike: { label: string; how: string; display: string; summary: string } | null;
 }
 
 export const CRITERIA: Criterion[] = [
@@ -89,6 +95,15 @@ function normalized(values: (number | null)[], better: 'higher' | 'lower'): (num
   return nums.map((v) => (max === min ? 1 : better === 'higher' ? (v - min) / (max - min) : (max - v) / (max - min)));
 }
 
+const fmt1 = (v: number): string => String(Math.round(v * 100) / 100).replace('.', ',');
+function bikeRow(analysis: Analysis): AlternativeComparison['bike'] {
+  if (analysis.mode !== 'corridor') return null;
+  const b = assessBikeLane(analysis);
+  const display = b.status === 'fits' || b.status === 'fits_no_parking' ? `İki yana ${fmt1(b.path_m)} m`
+    : b.status === 'too_narrow' ? 'Önerilmedi: yol dar' : 'Yol genişliği bilinmiyor';
+  return { label: 'Bisiklet yolu', how: `Yol genişliğine bağlıdır, seçenekten bağımsızdır; en dengeli seçimi etkilemez. Gereken yol genişliği en az ${fmt1(b.needed_road_m)} m.`, display, summary: b.summary };
+}
+
 export function compareAlternatives(analysis: Analysis): AlternativeComparison | null {
   if (analysis.scenarios.length < 2) return null;
   const valid = analysis.scenarios.filter((s) => s.valid);
@@ -102,6 +117,7 @@ export function compareAlternatives(analysis: Analysis): AlternativeComparison |
     if (validIdx.length > 0 && n.some((v) => v === null)) missing.push(`${c.label}: bazı seçeneklerde veri yok.`);
   }
   missing.push(MAINTENANCE_GAP_TR);
+  const bike = bikeRow(analysis);
 
   const alternatives: Alternative[] = analysis.scenarios.map((s, i) => {
     const pos = validIdx.indexOf(i);
@@ -116,10 +132,10 @@ export function compareAlternatives(analysis: Analysis): AlternativeComparison |
     return { scenario_id: s.id, label: GOAL_TR[s.goal], valid: s.valid, cells };
   });
 
-  if (valid.length === 0) return { criteria: CRITERIA, alternatives, recommended: null, recommendation: 'Geçerli seçenek yok; karşılaştırma yapılamadı.', missing };
+  if (valid.length === 0) return { criteria: CRITERIA, alternatives, recommended: null, recommendation: 'Geçerli seçenek yok; karşılaştırma yapılamadı.', missing, bike };
   if (valid.length === 1) {
     return { criteria: CRITERIA, alternatives, recommended: valid[0]!.id,
-      recommendation: `Yalnız bir geçerli seçenek var (${GOAL_TR[valid[0]!.goal]}); karşılaştırma yapılamadı.`, missing };
+      recommendation: `Yalnız bir geçerli seçenek var (${GOAL_TR[valid[0]!.goal]}); karşılaştırma yapılamadı.`, missing, bike };
   }
   // Most balanced: last place on the fewest criteria; ties → larger normalized sum, then the requested goal (listed first).
   const usable = CRITERIA.filter((c) => norms[c.id]!.every((v) => v !== null));
@@ -142,7 +158,7 @@ export function compareAlternatives(analysis: Analysis): AlternativeComparison |
     'Bu kesin en iyi (optimum) çözüm değildir: ölçülen değerlere göre en az ölçütte sonda kalan seçenektir.',
     missing.length > 1 ? 'Bazı ölçütlerde veri eksik; öneri kesin değildir.' : 'Bakım verisi eksik olduğu için öneri kesin değildir.',
   ].filter(Boolean);
-  return { criteria: CRITERIA, alternatives, recommended: chosen.id, recommendation: parts.join(' '), missing };
+  return { criteria: CRITERIA, alternatives, recommended: chosen.id, recommendation: parts.join(' '), missing, bike };
 }
 
 /**

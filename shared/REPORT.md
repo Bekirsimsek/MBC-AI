@@ -21,6 +21,22 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 10:55 · Ek · Geniş sokaklara bisiklet yolu önerisi
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-zgj9at`.
+- **Ne yapıldı:** `shared/src/bikeLane.ts` eklendi. Bisiklet Yolları Yönetmeliği'ne (RG 12.12.2019, sayı 30976) göre
+  sokak yeterince genişse iki yana 1,3 m tek yönlü ayrılmış bisiklet yolu ve taşıt yolundan 60 cm (yol boyu parkta
+  100 cm) emniyet şeridi önerilir; dar sokakta neden önerilmediği yazılır. Sonuç şematik plana, kesite, "Bu sokağa özel
+  tasarım" tablosuna, alternatif karşılaştırmasına (seçenekten bağımsız satır) ve tasarım kararlarına (yeni 7. soru) yansır.
+- **Değişen dosyalar:** shared `bikeLane.ts`, `streetPlan.ts`, `streetDesign.ts`, `alternatives.ts`, `designDecisions.ts`,
+  `index.ts`; client `StreetPlanSvg.tsx`, `StreetPlanSymbols.tsx`, `CrossSection.tsx`, `AlternativeCompare.tsx`, `styles.css`.
+- **Testler:** `bikeLane.test.ts` (10 test), `streetPlanConsistency.test.tsx` (+2). shared 286, server 254, client 222 geçti; build yeşil.
+- **Elle doğrulama:** 20 m ve 12 m yol genişlikli sokak için plan, kesit ve tasarım tablosu render edilip görüldü.
+- **Sözleşme etkisi:** yok (yalnız yeni dışa aktarımlar; `StreetPlan.bike_note`, `AlternativeComparison.bike` ek alan).
+- **Varsayımlar / bilinmeyenler:** Yönetmelik yol genişliği eşiği vermiyor; eşik geometriktir: iki kaldırım (ağaç
+  şeritli yönetmelik kaldırımı) + iki bisiklet yolu + emniyet + en az 6 m taşıt yolu. 6 m prototip parametresidir,
+  mevzuat değildir (TODO(kaynak)). Hız sınırı 50 km/sa varsayıldı. Çift yönlü ayrılmış yol genişliği çıkarılmadı.
+- **Açık işler / riskler:** Hız ve park bilgisi kullanıcıdan alınmıyor; paylaşımlı yol / bisiklet şeridi seçenekleri yok.
+
 ### 13 Ara 10:45 · Ek · Maliyet ve ilk 3 yıl bakım takvimi
 - **Yapan:** Bekir (+ Claude Code), `claude/project-thread-l1ybqx`.
 - **Ne yapıldı:** `costPlan.ts`: sokak/arsa tasarımının adetlerinden (streetPlan, defaultLotTree, önerilen seçenek) yaklaşık maliyet satırları ve ilk 3 yılın sulama/budama takvimi. Fidan birim fiyatı OGM Elazığ OBM 2026 fidan satış kataloğu No:43 (686 ₺ + KDV); diğer birim fiyatlar `null` + `TODO(kaynak)`, kullanıcı ekranda girer. Takvim Fremont belediyesi, UMN, CSU ve Illinois rehberlerinden.

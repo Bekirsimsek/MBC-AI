@@ -5,6 +5,7 @@ import { lotTreeCount } from './lotPlan.js';
 import { recommendedScenario } from './alternatives.js';
 import { DRY_ARIDITY_INDEX, filterPlantsImpl } from './plants.js';
 import { GOAL_TR, landUsePlants } from './scenarios.js';
+import { assessBikeLane, BIKE_REGULATION_SHORT_TR } from './bikeLane.js';
 import { assessSidewalk, STREET_USE_TR, treeClearanceM, TREE_STRIP_MIN_M } from './sidewalkStandard.js';
 
 const REGULATION_SHORT_TR = 'Kaldırım yönetmeliği (RG 7.11.2023)';
@@ -156,6 +157,17 @@ export function streetDesign(analysis: Analysis): StreetDesign | null {
       basis: 'regulation', source: `${REGULATION_SHORT_TR}, md. 5 ve 8; bitki kataloğu${widen.road_m !== null ? '; yol genişliği' : ''}` });
   } else if (s.meets_minimum === 'no' || s.accessible === 'no') {
     rows.push({ current: `En dar kaldırım ${fmt(s.sidewalk_min_m ?? 0)} m`, change: `Kaldırımı en az ${fmt(s.required.total_m)} m'ye genişletme`, purpose: 'Yönetmeliğe uygunluk ve engelli erişimi', basis: 'regulation', source: REGULATION_SHORT_TR });
+  }
+  // Regulation: a bicycle path where the street is wide enough, or why not.
+  const bike = assessBikeLane(analysis);
+  if (bike.status === 'fits' || bike.status === 'fits_no_parking') {
+    rows.push({ current: `Yol binadan binaya ${fmtM(bike.road_width_m!)} m; bisiklet yolu yok`,
+      change: `İki yana ${fmtM(bike.path_m)} m tek yönlü ayrılmış bisiklet yolu, taşıt yolundan ${fmtM(bike.buffer_m)} m emniyet şeridiyle; taşıt yoluna ${fmtM(bike.carriageway_after_m!)} m kalır${bike.status === 'fits_no_parking' ? '; bisiklet yolu boyunca park kaldırılır' : ''}`,
+      purpose: 'Sürdürülebilir ulaşım ve bisikletli güvenliği', basis: 'regulation', source: `${BIKE_REGULATION_SHORT_TR}, md. 7, Ek-1 ve Ek-3; yol genişliği` });
+  } else if (bike.status === 'too_narrow') {
+    rows.push({ current: `Yol binadan binaya ${fmtM(bike.road_width_m!)} m`,
+      change: `Bisiklet yolu önerilmedi: iki yana bisiklet yolu için en az ${fmtM(bike.needed_road_m)} m gerekir; yer kaldırım ve ağaç şeridine bırakıldı`,
+      purpose: 'Yaya güvenliği ve gölge ağaçlarının korunması', basis: 'regulation', source: `${BIKE_REGULATION_SHORT_TR}; ${REGULATION_SHORT_TR}` });
   }
   // Climate: heat → shade trees.
   const hot = analysis.climate?.hot_days_over_30_per_year ?? null;

@@ -7,7 +7,7 @@ import { OSM_ATTRIBUTION, OSM_MAX_ZOOM, OSM_TILE_URL } from '../map/mapLayers';
 
 const street = () => AnalysisSchema.parse(structuredClone(streetFixture)) as Analysis;
 const plan = (over: Partial<StreetPlan> = {}): StreetPlan => ({
-  length_m: 20, fill: 'trees', trees_m: [1, 9], pit_m: 1, obstacles: [], plant_name: null, basis: 'test',
+  length_m: 20, fill: 'trees', trees_m: [1, 9], pit_m: 1, obstacles: [], plant_name: null, basis: 'test', bike_note: null,
   bands: [{ kind: 'property', width_m: 0.25, label: '' }, { kind: 'walk', width_m: 1.8, label: '' }, { kind: 'strip', width_m: 1.45, label: '' }, { kind: 'road', width_m: 5, label: '' }],
   ...over,
 });
@@ -57,5 +57,29 @@ describe('harita katmanları', () => {
     }, kind, 512);
     expect(layer).toMatchObject({ maxNativeZoom: 21, maxZoom: 22 });
     expect(layer?.name).not.toMatch(/Sentinel-2|10 m/);
+  });
+});
+
+describe('bisiklet yolu planda ve karşılaştırmada', () => {
+  const withRoad = (road: number): Analysis => {
+    const a = street();
+    return { ...a, measurements: [...a.measurements.filter((m) => m.key !== 'sidewalk_width_min'),
+      { key: 'road_width', value: road, unit: 'm', method: 'field', source: 'Saha ölçümü', uncertainty: null, conflict_with: [] }] };
+  };
+
+  it('draws the bicycle path and its safety strip on a wide street', async () => {
+    const { StreetPlanSvg } = await import('../results/StreetPlanSvg');
+    const html = renderToString(<StreetPlanSvg analysis={withRoad(20)} />).replaceAll('<!-- -->', '');
+    expect(html).toContain('Bisiklet yolu');
+    expect(html).toContain('Emniyet şeridi');
+    expect(html).toContain('Bisiklet yolu önerilir');
+    expect(afterBands(streetPlan(withRoad(20))!).map((b) => b.label)).toContain('Bisiklet yolu');
+  });
+
+  it('explains why a narrow street gets no bicycle path', async () => {
+    const { StreetPlanSvg } = await import('../results/StreetPlanSvg');
+    const html = renderToString(<StreetPlanSvg analysis={withRoad(12)} />).replaceAll('<!-- -->', '');
+    expect(html).toContain('Bisiklet yolu önerilmedi');
+    expect(html).not.toContain('Emniyet şeridi');
   });
 });
