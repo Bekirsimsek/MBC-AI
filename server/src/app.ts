@@ -7,6 +7,9 @@ import { createGeocodeRouter } from './routes/geocode.js';
 import { createDemoRouter } from './routes/demo.js';
 import { createMapRouter } from './routes/map.js';
 import { createSatelliteRouter } from './routes/satellite.js';
+import { createCitiesRouter } from './routes/cities.js';
+import { createCitySource, type CitySource } from './services/cityData.js';
+import { createCityPlanWriter, type CityPlanWriter } from './services/ai/cityPlan.js';
 import { createSatelliteReader, createSatelliteService, eoxImageFetcher, type EarthSources, type SatelliteService } from './services/satellite.js';
 import { publicMapTilerConfig } from './services/maptiler.js';
 import { publicDataTransport } from './services/publicDataTransport.js';
@@ -35,6 +38,9 @@ export interface AppOptions {
   /** Land scan inputs (tests pass mocks). */
   landScan?: Partial<LandScanSources>;
   satellite?: SatelliteService;
+  /** City report inputs (tests pass mocks). */
+  cities?: CitySource;
+  cityPlan?: CityPlanWriter;
 }
 
 export function createApp(options: AppOptions = {}) {
@@ -65,6 +71,7 @@ export function createApp(options: AppOptions = {}) {
   });
   app.use('/api/analyses', createAnalysesRouter(createAnalysisStore(), deps, options.demoDirectory));
   app.use('/api/catalog', createCatalogRouter(deps.catalog));
+  app.use('/api/cities', createCitiesRouter(options.cities ?? createCitySource(), options.cityPlan ?? createCityPlanWriter(env)));
   const contact = env.APP_CONTACT?.trim() || DEFAULT_APP_CONTACT;
   app.use('/api/geocode', createGeocodeRouter(options.geocode ?? createGeocoder(contact, publicFetch)));
   // Measured NDVI (Planetary Computer) and modelled soil (SoilGrids); EARTH_DATA=off turns both off without code changes.

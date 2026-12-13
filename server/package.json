@@ -10,7 +10,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "build": "tsc -p tsconfig.json",
     "smoke:ai": "tsx src/services/ai/smoke.ts",
-    "warm:demo": "tsx src/services/warmDemoCli.ts"
+    "warm:demo": "tsx src/services/warmDemoCli.ts",
+    "warm:cities": "tsx src/services/warmCitiesCli.ts"
   },
   "dependencies": {
     "@urban2053/shared": "*",

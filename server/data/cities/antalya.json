@@ -1,0 +1,226 @@
+{
+ "id": "antalya",
+ "name_tr": "Antalya",
+ "admin_id": "TUR.8_1",
+ "location": {
+  "lat": 36.89,
+  "lon": 30.71
+ },
+ "fetched_at": "2026-12-13",
+ "emissions": {
+  "year": 2023,
+  "gas": "co2e_100yr",
+  "asset_count": 365,
+  "by_sector_t": {
+   "electricity-generation": 2041690,
+   "international-aviation": 1882808,
+   "road-transportation": 2997872,
+   "non-residential-onsite-fuel-usage": 901924,
+   "residential-onsite-fuel-usage": 1142173,
+   "net-shrubgrass": 931517,
+   "forest-land-clearing": 762453,
+   "domestic-aviation": 186136,
+   "domestic-shipping": 227064,
+   "net-forest-land": 117484,
+   "removals": 179679,
+   "forest-land-fires": 111221,
+   "domestic-wastewater-treatment-and-discharge": 153584,
+   "international-shipping": 64069,
+   "net-soil-organic-carbon": 245747,
+   "synthetic-fertilizer-application": 93684,
+   "solid-waste-disposal": 75803,
+   "enteric-fermentation-cattle-pasture": 33291,
+   "water-reservoirs": 21091,
+   "manure-left-on-pasture-cattle": 9551,
+   "net-wetland": 4693,
+   "crop-residues": 6293,
+   "manure-applied-to-soils": 4823,
+   "cropland-fires": 2578,
+   "enteric-fermentation-cattle-operation": 533,
+   "shrubgrass-fires": 177,
+   "manure-management-cattle-operation": 34,
+   "wetland-fires": 1,
+   "rice-cultivation": 0,
+   "forest-land-degradation": 0
+  }
+ },
+ "era5": null,
+ "air_quality": {
+  "year": 2025,
+  "grid": {
+   "lat": 36.9,
+   "lon": 30.7
+  },
+  "months": [
+   {
+    "month": 1,
+    "hours": 744,
+    "valid_hours": {
+     "pm2_5": 744,
+     "pm10": 744,
+     "nitrogen_dioxide": 744,
+     "ozone": 744
+    },
+    "pm2_5_ugm3": 13.02,
+    "pm10_ugm3": 16.33,
+    "no2_ugm3": 9.8,
+    "o3_ugm3": 60.01
+   },
+   {
+    "month": 2,
+    "hours": 672,
+    "valid_hours": {
+     "pm2_5": 672,
+     "pm10": 672,
+     "nitrogen_dioxide": 672,
+     "ozone": 672
+    },
+    "pm2_5_ugm3": 9.56,
+    "pm10_ugm3": 12.06,
+    "no2_ugm3": 6.02,
+    "o3_ugm3": 73
+   },
+   {
+    "month": 3,
+    "hours": 744,
+    "valid_hours": {
+     "pm2_5": 744,
+     "pm10": 744,
+     "nitrogen_dioxide": 744,
+     "ozone": 744
+    },
+    "pm2_5_ugm3": 13.31,
+    "pm10_ugm3": 20.7,
+    "no2_ugm3": 7.54,
+    "o3_ugm3": 71.14
+   },
+   {
+    "month": 4,
+    "hours": 720,
+    "valid_hours": {
+     "pm2_5": 720,
+     "pm10": 720,
+     "nitrogen_dioxide": 720,
+     "ozone": 720
+    },
+    "pm2_5_ugm3": 9.33,
+    "pm10_ugm3": 13.49,
+    "no2_ugm3": 5.12,
+    "o3_ugm3": 79.61
+   },
+   {
+    "month": 5,
+    "hours": 744,
+    "valid_hours": {
+     "pm2_5": 744,
+     "pm10": 744,
+     "nitrogen_dioxide": 744,
+     "ozone": 744
+    },
+    "pm2_5_ugm3": 10.7,
+    "pm10_ugm3": 19.75,
+    "no2_ugm3": 4.99,
+    "o3_ugm3": 74.42
+   },
+   {
+    "month": 6,
+    "hours": 720,
+    "valid_hours": {
+     "pm2_5": 720,
+     "pm10": 720,
+     "nitrogen_dioxide": 720,
+     "ozone": 720
+    },
+    "pm2_5_ugm3": 8.84,
+    "pm10_ugm3": 12.18,
+    "no2_ugm3": 4.62,
+    "o3_ugm3": 80.99
+   },
+   {
+    "month": 7,
+    "hours": 744,
+    "valid_hours": {
+     "pm2_5": 744,
+     "pm10": 744,
+     "nitrogen_dioxide": 744,
+     "ozone": 744
+    },
+    "pm2_5_ugm3": 11.24,
+    "pm10_ugm3": 16.34,
+    "no2_ugm3": 4.14,
+    "o3_ugm3": 85.67
+   },
+   {
+    "month": 8,
+    "hours": 744,
+    "valid_hours": {
+     "pm2_5": 744,
+     "pm10": 744,
+     "nitrogen_dioxide": 744,
+     "ozone": 744
+    },
+    "pm2_5_ugm3": 12.21,
+    "pm10_ugm3": 19.03,
+    "no2_ugm3": 4.26,
+    "o3_ugm3": 84.99
+   },
+   {
+    "month": 9,
+    "hours": 720,
+    "valid_hours": {
+     "pm2_5": 720,
+     "pm10": 720,
+     "nitrogen_dioxide": 720,
+     "ozone": 720
+    },
+    "pm2_5_ugm3": 9.66,
+    "pm10_ugm3": 14.75,
+    "no2_ugm3": 4.71,
+    "o3_ugm3": 76.49
+   },
+   {
+    "month": 10,
+    "hours": 744,
+    "valid_hours": {
+     "pm2_5": 744,
+     "pm10": 744,
+     "nitrogen_dioxide": 744,
+     "ozone": 744
+    },
+    "pm2_5_ugm3": 6.39,
+    "pm10_ugm3": 10.42,
+    "no2_ugm3": 5.33,
+    "o3_ugm3": 69.14
+   },
+   {
+    "month": 11,
+    "hours": 720,
+    "valid_hours": {
+     "pm2_5": 720,
+     "pm10": 720,
+     "nitrogen_dioxide": 720,
+     "ozone": 720
+    },
+    "pm2_5_ugm3": 12.29,
+    "pm10_ugm3": 18.78,
+    "no2_ugm3": 8,
+    "o3_ugm3": 60.59
+   },
+   {
+    "month": 12,
+    "hours": 744,
+    "valid_hours": {
+     "pm2_5": 744,
+     "pm10": 744,
+     "nitrogen_dioxide": 744,
+     "ozone": 744
+    },
+    "pm2_5_ugm3": 10.74,
+    "pm10_ugm3": 13.7,
+    "no2_ugm3": 8.2,
+    "o3_ugm3": 52.41
+   }
+  ]
+ },
+ "cmip6": null
+}

@@ -21,6 +21,16 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 11:00 · Şehir karnesi 2053 (şehir durumu + 2053 önerileri)
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-rp6dxb`.
+- **Ne yapıldı:** Seçilen il için açık verilerle (Climate TRACE emisyon, CAMS hava kalitesi, ERA5 iklim, CMIP6 projeksiyon) gösterge kartı ve kapalı eylem listesinden seçilen, kurallarla denetlenen 2053 yol haritası. Sayılar `shared/src/cityReport.ts` içinde hesaplanır; AI yalnız metin yazar ve listeden eylem seçer.
+- **Değişen dosyalar:** `shared/src/cityReport.ts`, `server/src/{routes/cities.ts,services/cityData.ts,services/ai/cityPlan.ts,services/warmCities*.ts,app.ts}`, `server/data/cities/*.json`, `client/src/city/*`, `client/src/App.tsx`, `client/src/api.ts`, `docs/api.md`, `docs/veri-kaynaklari-turkiye.md`.
+- **Testler:** `shared` cityReport (14), `server` cities (7), `client` cityReport (6); tüm `npm test` ve `npm run build` yeşil.
+- **Elle doğrulama:** İlk ekranda "Şehir karnesi 2053" → İstanbul → "2053 önerilerini hazırla" (anahtarsız: etiketli kural planı).
+- **Sözleşme etkisi:** S3'e üç yeni uç nokta eklendi (geriye uyumlu); S1/S2 değişmedi.
+- **Varsayımlar / bilinmeyenler:** Climate TRACE varlık toplamı resmî il envanteri değildir. İl sınırı GADM (ticari olmayan kullanım).
+- **Açık işler / riskler:** Open-Meteo verisi önbellekte eksikse ilgili kartlar "bilinmiyor" görünür; `npm run warm:cities -w server -- all` ile doldurulur.
+
 ### 13 Ara 11:15 · Ek · Maliyet isteğe bağlı, "tahmini doldur" düğmesi
 - **Yapan:** Bekir (+ Claude Code), `claude/maliyet-tahmin-*`.
 - **Ne yapıldı:** Maliyet hesabı kapalı gelir, "Maliyet hesabını göster" ile açılır. "Boş fiyatları genel verilerle tahmini doldur" düğmesi fiyatı olmayan kalemleri `ESTIMATE_PRICES` ile doldurur; her satır "Tahmin" etiketli, kaynak linkli ve uyarılı. Kaynaklar: İller Bankası 43.695.1011 (fidan dikimi, 2024) ve 43.695.1001 (çim ve çiçek ekimi, 2024), ÇŞB 15.435.1004 (beton parke, Aralık 2025), İSKİ konut su bedeli (Kasım 2026). Yağmur bahçesi ve kent tarımı için genel veri yok, boş kalır.

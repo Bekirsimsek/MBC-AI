@@ -23,6 +23,9 @@ Bu dosya, endpoint uygulandıkça P2 tarafından örnek istek/yanıtlarla doldur
 | GET | `/api/catalog/plants`, `/api/catalog/interventions` | katalog JSON |  |
 | GET | `/api/demo/:name` | `Analysis` (`is_demo: true`) | Arayüzde "Kayıtlı demo" rozeti |
 | POST | `/api/analyses/:id/demo/:name` | gövdesiz → `Analysis` (`is_demo: true`), 201 | Yerel operatör işlemi; kimlik doğrulama yok, yalnız yerel ağda kullanın |
+| GET | `/api/cities` | `[{ id, name_tr, fetched_at }]` | Şehir karnesi: `server/data/cities/*.json` önbelleğindeki şehirler (çevrimdışı çalışır) |
+| GET | `/api/cities/:id` | `CityProfile` (`indicators[]`: değer, birim, dönem, kaynak, DSÖ düzeyi; `emission_groups`, `challenges`, `sources`) | Sayılar `buildCityProfile` ile hesaplanır; bilinmeyen değer `null`. Yoksa 404 `CITY_NOT_FOUND` |
+| POST | `/api/cities/:id/plan` | gövdesiz → `CityPlan` (`source: ai\|mock\|rules`, `situation_tr`, `actions[]`: kapalı listeden `action_id`, dönem, gerekçe, dayandığı göstergeler, IPCC/DSÖ kaynakları) | AI yanıtında rakam, liste dışı eylem, ölçülen soruna karşılık gelmeyen eylem veya bilinmeyen gösterge varsa bir kez yeniden sorulur, sonra etiketli kural planı döner. Sunucu açıkken şehir başına bir AI yanıtı saklanır |
 
 ## Hata biçimi
 
