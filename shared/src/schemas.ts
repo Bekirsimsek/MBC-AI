@@ -179,6 +179,8 @@ export const PlantRecordSchema = z.object({
   invasive_risk: YesNoUnknownSchema,
   edible: YesNoUnknownSchema.default('unknown'), // gives an edible crop (fruit, nut, vegetable); "yes" needs a source
   greenhouse: YesNoUnknownSchema.default('unknown'), // named as a greenhouse crop by a source; "yes" needs a source
+  // Additive (13 Dec): the source's "Attracts" field lists bees, butterflies or pollinators; "yes" needs a source.
+  pollinator: YesNoUnknownSchema.default('unknown'),
   allergen_note: z.string().nullable(), // health note: allergy or toxicity, sourced
   // Trees: height of the sapling at planting, metres (nursery stock standard), sourced; null when no source.
   planting_height_m: z.object({ min: z.number().positive(), max: z.number().positive() }).nullable().default(null),

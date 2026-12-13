@@ -1,0 +1,20 @@
+.eco-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.eco-head h3 { margin: 0; }
+.eco-estimate { padding: 0.1rem 0.55rem; border-radius: 999px; background: var(--amber-100); color: var(--amber-800); font-size: 0.78rem; font-weight: 700; }
+.eco-grid { list-style: none; margin: 0.9rem 0 0.4rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.75rem; }
+.eco-tile { border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: var(--radius-sm); padding: 0.8rem 0.9rem; background: var(--green-50); min-width: 0; }
+.eco-tile.eco-good { border-left-color: var(--green-600); }
+.eco-tile.eco-fair { border-left-color: #c79a1c; }
+.eco-tile.eco-weak { border-left-color: #b5473a; }
+.eco-tile-head { display: flex; align-items: center; gap: 0.4rem; }
+.eco-tile-head h4 { margin: 0; font-size: 0.95rem; color: var(--ink-soft); }
+.eco-value { margin: 0.35rem 0 0.2rem; font-size: 1.3rem; font-weight: 800; color: var(--green-900); }
+.eco-level { margin: 0 0 0.3rem; font-size: 0.85rem; }
+.eco-meaning { margin: 0; font-size: 0.88rem; color: var(--ink-soft); }
+.eco-method { margin-top: 0.5rem; font-size: 0.82rem; }
+.eco-method summary { cursor: pointer; color: var(--green-700); font-weight: 600; }
+.eco-method p { margin: 0.35rem 0 0; }
+.eco-sources a { color: var(--green-700); }
+@media print {
+  .eco-tile { break-inside: avoid; }
+}

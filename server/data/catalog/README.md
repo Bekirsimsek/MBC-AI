@@ -50,6 +50,11 @@ Her sayısal değerin `sources[]` içinde aynı `field` adıyla bir kaynak URL's
   aralık verilmeyen veya çok geniş verilen türde `null`.
 - **`allergen_note`:** NCSU zehirlilik notu veya kaynaktaki sağlık/yetiştirme uyarısı (ör. cevizin juglon salgısı), Türkçe özet.
 
+## Tozlayıcı (13 Ara 2026)
+- **`pollinator`:** bitkinin kaynak sayfasındaki (MBG veya NCSU) "Attracts" satırı arı (Bees), kelebek (Butterflies) veya tozlayıcı
+  (Pollinators) sayıyorsa `yes`, kaynak `sources[]` içinde `field: "pollinator"` ile; satır yoksa veya bunları saymıyorsa `unknown`
+  ("çekmez" anlamına gelmez). Sebzelerin sayfaları okunmadı, `unknown`. TODO(kaynak). Ekolojik karne bu alanı kullanır.
+
 ## Bilinmeyenler (null)
 - Ağaç dışı bitkilerin `min_strip_width_m` değeri: kaynak bulunamadı. Koridor modunda kaynaklı genişlikle sığan bitki
   yoksa motor bu bitkilerden birini (önce yer örtücü) "genişliği doğrulanmamış koşullu aday" olarak seçer; ağaç asla zorlanmaz. TODO(kaynak)

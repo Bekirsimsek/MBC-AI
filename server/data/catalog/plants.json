@@ -20,6 +20,7 @@
     "invasive_risk": "no",
     "edible": "unknown",
     "greenhouse": "unknown",
+    "pollinator": "yes",
     "allergen_note": null,
     "sources": [
       {
@@ -65,6 +66,10 @@
       {
         "field": "planting_height_m",
         "url": "https://www.oaklandca.gov/files/assets/city/v/1/transportation/documents/engineering-public-infrastructure-amp-permits/standard-specifications-and-plan-for-street-trees.pdf"
+      },
+      {
+        "field": "pollinator",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=280444"
       }
     ],
     "planting_height_m": {
@@ -94,6 +99,7 @@
     "invasive_risk": "no",
     "edible": "unknown",
     "greenhouse": "unknown",
+    "pollinator": "unknown",
     "allergen_note": null,
     "sources": [
       {
@@ -171,6 +177,7 @@
     "invasive_risk": "no",
     "edible": "unknown",
     "greenhouse": "unknown",
+    "pollinator": "yes",
     "allergen_note": null,
     "sources": [
       {
@@ -216,6 +223,10 @@
       {
         "field": "planting_height_m",
         "url": "https://www.oaklandca.gov/files/assets/city/v/1/transportation/documents/engineering-public-infrastructure-amp-permits/standard-specifications-and-plan-for-street-trees.pdf"
+      },
+      {
+        "field": "pollinator",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=287392"
       }
     ],
     "planting_height_m": {
@@ -245,6 +256,7 @@
     "invasive_risk": "no",
     "edible": "unknown",
     "greenhouse": "unknown",
+    "pollinator": "yes",
     "allergen_note": null,
     "sources": [
       {
@@ -294,6 +306,10 @@
       {
         "field": "growth_rate",
         "url": "https://extension.usu.edu/treebrowser/catalog/linden-silver"
+      },
+      {
+        "field": "pollinator",
+        "url": "https://plants.ces.ncsu.edu/plants/tilia-tomentosa/"
       }
     ],
     "planting_height_m": {
@@ -322,6 +338,7 @@
     "invasive_risk": "no",
     "edible": "unknown",
     "greenhouse": "unknown",
+    "pollinator": "unknown",
     "allergen_note": null,
     "sources": [
       {
@@ -395,6 +412,7 @@
     "invasive_risk": "no",
     "edible": "unknown",
     "greenhouse": "unknown",
+    "pollinator": "unknown",
     "allergen_note": null,
     "sources": [
       {
@@ -452,6 +470,7 @@
     "invasive_risk": "no",
     "edible": "unknown",
     "greenhouse": "unknown",
+    "pollinator": "yes",
     "allergen_note": null,
     "sources": [
       {
@@ -485,6 +504,10 @@
       {
         "field": "invasive_risk",
         "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:326271-2"
+      },
+      {
+        "field": "pollinator",
+        "url": "https://plants.ces.ncsu.edu/plants/viburnum-tinus/"
       }
     ]
   },
@@ -509,6 +532,7 @@
     "invasive_risk": "unknown",
     "edible": "unknown",
     "greenhouse": "unknown",
+    "pollinator": "yes",
     "allergen_note": "Kedi, köpek ve atlar için düşük düzeyde zehirli (NC State Extension).",
     "sources": [
       {
@@ -542,6 +566,10 @@
       {
         "field": "allergen_note",
         "url": "https://plants.ces.ncsu.edu/plants/lavandula-angustifolia"
+      },
+      {
+        "field": "pollinator",
+        "url": "https://plants.ces.ncsu.edu/plants/lavandula-angustifolia"
       }
     ]
   },
@@ -566,6 +594,7 @@
     "invasive_risk": "no",
     "edible": "unknown",
     "greenhouse": "unknown",
+    "pollinator": "yes",
     "allergen_note": "Yutulursa ciddi zehirlenme ve temas dermatiti yapabilir; hızla yayılır (NC State Extension).",
     "sources": [
       {
@@ -603,6 +632,10 @@
       {
         "field": "allergen_note",
         "url": "https://plants.ces.ncsu.edu/plants/hypericum-calycinum"
+      },
+      {
+        "field": "pollinator",
+        "url": "https://plants.ces.ncsu.edu/plants/hypericum-calycinum"
       }
     ]
   },
@@ -626,6 +659,7 @@
     "invasive_risk": "no",
     "edible": "unknown",
     "greenhouse": "unknown",
+    "pollinator": "yes",
     "allergen_note": null,
     "sources": [
       {
@@ -663,6 +697,10 @@
       {
         "field": "invasive_risk",
         "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=279381"
+      },
+      {
+        "field": "pollinator",
+        "url": "https://www.missouribotanicalgarden.org/PlantFinder/PlantFinderDetails.aspx?taxonid=279381"
       }
     ]
   },
@@ -686,6 +724,7 @@
     "invasive_risk": "unknown",
     "edible": "unknown",
     "greenhouse": "unknown",
+    "pollinator": "yes",
     "allergen_note": null,
     "sources": [
       {
@@ -715,6 +754,10 @@
       {
         "field": "native_tr",
         "url": "https://plants.ces.ncsu.edu/plants/festuca-glauca/common-name/blue-fescue/"
+      },
+      {
+        "field": "pollinator",
+        "url": "https://plants.ces.ncsu.edu/plants/festuca-glauca/common-name/blue-fescue/"
       }
     ]
   },
@@ -739,6 +782,7 @@
     "invasive_risk": "no",
     "edible": "unknown",
     "greenhouse": "unknown",
+    "pollinator": "yes",
     "allergen_note": "Düşük düzeyde zehirli; özsuyu ciltte tahriş yapabilir (NC State Extension).",
     "sources": [
       {
@@ -776,6 +820,10 @@
       {
         "field": "allergen_note",
         "url": "https://plants.ces.ncsu.edu/plants/iris-sibirica/common-name/siberian-iris"
+      },
+      {
+        "field": "pollinator",
+        "url": "https://plants.ces.ncsu.edu/plants/iris-sibirica/common-name/siberian-iris"
       }
     ]
   },
@@ -799,6 +847,7 @@
     "invasive_risk": "no",
     "edible": "unknown",
     "greenhouse": "unknown",
+    "pollinator": "yes",
     "allergen_note": "Temas dermatiti yapabilir; evcil hayvanlar için sorunlu; kök ve tohumla agresif yayılabilir (NC State Extension).",
     "sources": [
       {
@@ -836,6 +885,10 @@
       {
         "field": "allergen_note",
         "url": "https://plants.ces.ncsu.edu/plants/achillea-millefolium/common-name/yarrow/"
+      },
+      {
+        "field": "pollinator",
+        "url": "https://plants.ces.ncsu.edu/plants/achillea-millefolium/common-name/yarrow/"
       }
     ]
   },
@@ -859,6 +912,7 @@
     "invasive_risk": "no",
     "edible": "yes",
     "greenhouse": "unknown",
+    "pollinator": "unknown",
     "allergen_note": "Kökleri juglon salgılar; domates, biber, patates gibi bitkilere zarar verir. Sebze bahçesinin yanına dikilmemeli.",
     "sources": [
       {
@@ -933,6 +987,7 @@
     "invasive_risk": "no",
     "edible": "yes",
     "greenhouse": "unknown",
+    "pollinator": "yes",
     "allergen_note": "Yaprak, çiçek, ham meyve ve çekirdekte siyanür bileşikleri (siyanojenik glikozit) vardır; orta şiddette zehirlilik.",
     "sources": [
       {
@@ -986,6 +1041,10 @@
       {
         "field": "growth_rate",
         "url": "https://extension.usu.edu/treebrowser/catalog/cherry-sweet-mazzard"
+      },
+      {
+        "field": "pollinator",
+        "url": "https://plants.ces.ncsu.edu/plants/prunus-avium/"
       }
     ],
     "planting_height_m": null,
@@ -1011,6 +1070,7 @@
     "invasive_risk": "unknown",
     "edible": "yes",
     "greenhouse": "yes",
+    "pollinator": "unknown",
     "allergen_note": "Yaprak ve gövdesi (tomatin, solanin) çok miktarda yenirse zararlıdır; yenen kısım meyvedir. Don riski geçtikten sonra dikilir.",
     "sources": [
       {
@@ -1071,6 +1131,7 @@
     "invasive_risk": "unknown",
     "edible": "yes",
     "greenhouse": "unknown",
+    "pollinator": "unknown",
     "allergen_note": "Çiğ veya az pişmiş tohumları (özellikle barbunya) şiddetli bulantı, kusma ve ishale yol açar; pişirilerek yenir.",
     "sources": [
       {
@@ -1116,6 +1177,7 @@
     "invasive_risk": "unknown",
     "edible": "yes",
     "greenhouse": "yes",
+    "pollinator": "unknown",
     "allergen_note": "Özsuyu ciltte tahrişe (kontakt dermatit) yol açabilir; düşük şiddet. İlkbahar ve sonbaharın serin havasını sever.",
     "sources": [
       {
@@ -1172,6 +1234,7 @@
     "invasive_risk": "unknown",
     "edible": "yes",
     "greenhouse": "yes",
+    "pollinator": "unknown",
     "allergen_note": null,
     "sources": [
       {
@@ -1224,6 +1287,7 @@
     "invasive_risk": "unknown",
     "edible": "yes",
     "greenhouse": "yes",
+    "pollinator": "unknown",
     "allergen_note": null,
     "sources": [
       {

@@ -12,7 +12,8 @@ import { rect } from './helpers.js';
 
 const catalog = validateCatalog(plantsJson, interventionsJson);
 if (!catalog.ok) throw new Error('catalog');
-const plants = filterPlants(catalog.value.plants, climate(), { mode: 'polygon', candidate_strip_width_m: null, irrigation: 'no', light: 'sun' });
+const { plants: catalogPlants, interventions } = catalog.value;
+const plants = filterPlants(catalogPlants, climate(), { mode: 'polygon', candidate_strip_width_m: null, irrigation: 'no', light: 'sun' });
 
 function lot(w: number, h: number, tree_kind: 'fruit' | 'non_fruit' = 'non_fruit'): Analysis {
   const base = AnalysisSchema.parse(JSON.parse(JSON.stringify(lotFixture))) as Analysis;
@@ -28,9 +29,9 @@ function street(): Analysis {
   const measurements = base.measurements.map((m) =>
     m.key === 'sidewalk_width_min' || m.key === 'sidewalk_width_max' ? { ...m, value: 3.5 }
       : m.key === 'candidate_strip_width' ? { ...m, value: 1.5 } : m.key === 'candidate_area' ? { ...m, value: 30 } : m);
-  const plant_candidates = filterPlants(catalog.value.plants, clim, { mode: 'corridor', candidate_strip_width_m: 1.5, irrigation: 'no', light: 'sun' });
+  const plant_candidates = filterPlants(catalogPlants, clim, { mode: 'corridor', candidate_strip_width_m: 1.5, irrigation: 'no', light: 'sun' });
   const run = buildScenarios({ mode: 'corridor', goal: 'balanced', params: base.params, measurements, excluded_intervals: [], climate: clim,
-    plant_candidates, interventions: catalog.value.interventions, photo_facts: null });
+    plant_candidates, interventions, photo_facts: null });
   if (!run.ok) throw new Error('scenarios');
   return { ...base, climate: clim, measurements, plant_candidates, scenarios: run.value.scenarios };
 }
