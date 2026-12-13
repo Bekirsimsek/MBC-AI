@@ -27,7 +27,7 @@ describe('uydu kontrolü', () => {
   });
   it('shows the image, the attribution, the detail level and the AI findings labelled as from the satellite', () => {
     const h = html(result());
-    expect(h).toContain('Uydu görüntüsünden');
+    expect(h).toContain('Görsel yorum, tahmin');
     expect(h).toContain('s2maps.eu by EOX');
     expect(h).toContain('Görüntü ayrıntısı: düşük');
     expect(h).toContain('Çıplak toprak:');

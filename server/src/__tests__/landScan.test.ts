@@ -3,7 +3,7 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { CLIMATE_SOURCE, LandScanSchema, emptyScanFeatures, type ClimateSummary, type Position, type ScanFeatures } from '@urban2053/shared';
+import { CLIMATE_SOURCE, LandScanSchema, NdviSummarySchema, SoilSummarySchema, emptyScanFeatures, ndviUnavailable, soilUnavailable, type ClimateSummary, type Position, type ScanFeatures } from '@urban2053/shared';
 import { createApp } from '../app.js';
 import { createElevationSource, createScanMapSource, parseScanFeatures, scanQuery } from '../services/landScan.js';
 
@@ -125,7 +125,7 @@ describe('POST /api/land-scan', () => {
   let elevations: (number | null)[] | null = Array.from({ length: 100 }, () => 900);
   let climateValue: ClimateSummary | null = climate;
   beforeAll(async () => {
-    server = createApp({ env: {}, landScan: { map: async () => features, elevation: async () => elevations, climate: async () => climateValue } }).listen(0, '127.0.0.1');
+    server = createApp({ env: {}, landScan: { map: async () => features, elevation: async () => elevations, climate: async () => climateValue, ndvi: async () => ndviUnavailable(), soil: async () => { throw new Error('down'); } } }).listen(0, '127.0.0.1');
     await new Promise<void>((resolve) => server.once('listening', () => resolve()));
     url = 'http://127.0.0.1:' + (server.address() as AddressInfo).port + '/api/land-scan';
   });
@@ -142,6 +142,14 @@ describe('POST /api/land-scan', () => {
     expect(scan.counts.trees).toBeGreaterThan(0);
     expect(scan.counts.unsuitable).toBeGreaterThan(0);
     expect(body.warnings).toEqual([]);
+  });
+
+  it('adds measured NDVI and soil beside the scan, and keeps working when they fail', async () => {
+    const body = await (await post({ bbox })).json() as { scan: unknown; ndvi: unknown; soil: unknown };
+    expect(NdviSummarySchema.parse(body.ndvi).status).toBe('unavailable');
+    expect(body.soil).toBeNull();
+    LandScanSchema.parse(body.scan);
+    expect(SoilSummarySchema.parse(soilUnavailable()).status).toBe('unavailable');
   });
 
   it('still answers without elevation and climate, with warnings', async () => {

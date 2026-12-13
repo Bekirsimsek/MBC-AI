@@ -21,6 +21,13 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 01:30 · Ek iş · Kanıt denetimi, NDVI ve toprak çekirdeği
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-sq91j7`.
+- **Ne yapıldı:** `grounding.ts` (fotoğraf/öneri kanıt denetimi, bitki adı denetimi), `ndvi.ts` (USGS sınıf sınırları, NDVI–yorum çelişki denetimi), `soil.ts` (SoilGrids özeti, USDA doku üçgeni, USDA pH sınıfları). `AiAdviceSchema` önerileri artık `{ text, basis }`; `AdviceSchema.recommendations_basis` ve `SatelliteResultSchema.ndvi/soil/checks_tr` isteğe bağlı eklendi.
+- **Testler:** `earthData.test.ts`, `grounding.test.ts` (14 yeni); shared 246/246.
+- **Sözleşme etkisi:** S1 ekleme (isteğe bağlı alanlar), `CONTRACT_VERSION` değişmedi. AI öneri yanıt şeması (S4 içi) değişti.
+- **Varsayımlar:** NDVI eşikleri USGS'den; doku ve pH sınıfları USDA NRCS'ten. Bitki adı listesi kataloğun dışında sık önerilen türleri kapsar, tam değildir.
+
 ### 12 Ara 00:09 · Arazi taraması: yapılaşmış parça eşiği
 - **Yapan:** Bekir (+ Claude Code)
 - **PR/branch:** claude/project-thread-80djbf

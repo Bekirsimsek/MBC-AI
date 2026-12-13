@@ -6,12 +6,12 @@ import { createApp } from '../app.js';
 import { createAdviceWriter, geminiAdviceWriter, rulesAdviceWriter, validatedAdviceWriter } from '../services/ai/advice.js';
 
 const facts = adviceFacts(AnalysisSchema.parse(fixture), { place_label: 'Kale Sokak' })!;
-const good = { comment: 'Kaldırım yönetmeliğin istediği genişlikte; direk yürüme alanının dışında kalmalı.', recommendations: ['Yol tarafına ağaç dikin.'] };
+const good = { comment: 'Kaldırım yönetmeliğin istediği genişlikte; direk yürüme alanının dışında kalmalı.', recommendations: [{ text: 'Engelsiz yürüme alanını koruyun.', basis: 'regulation' as const }] };
 
 describe('street advice writer', () => {
   it('accepts plain text from the model', async () => {
     const advice = await validatedAdviceWriter('gemini', 'g', async () => good).write(facts);
-    expect(advice).toEqual({ source: 'ai', model: 'g', comment_tr: good.comment, recommendations_tr: good.recommendations, fallback_reason_tr: null });
+    expect(advice).toEqual({ source: 'ai', model: 'g', comment_tr: good.comment, recommendations_tr: ['Engelsiz yürüme alanını koruyun.'], recommendations_basis: ['regulation'], fallback_reason_tr: null });
   });
 
   it('passes unknown widths, unverified standards and photo uncertainties to the model', async () => {
@@ -32,7 +32,7 @@ describe('street advice writer', () => {
     const generate = vi.fn().mockResolvedValueOnce({ ...good, comment: 'Kaldırım 2 m.' }).mockResolvedValueOnce(good);
     expect((await validatedAdviceWriter('groq', 'q', generate).write(facts)).source).toBe('ai');
     expect(generate).toHaveBeenCalledTimes(2);
-    const always = vi.fn(async () => ({ ...good, recommendations: ['3 ağaç dikin.'] }));
+    const always = vi.fn(async () => ({ ...good, recommendations: [{ text: '3 ağaç dikin.', basis: 'regulation' as const }] }));
     const fallback = await validatedAdviceWriter('groq', 'q', always).write(facts);
     expect(fallback).toMatchObject({ source: 'rules', model: null });
     expect(fallback.fallback_reason_tr).toContain('kurallara uymadı');

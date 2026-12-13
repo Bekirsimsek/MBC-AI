@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { polygonAreaM2 } from './geometry.js';
 import { PolygonSchema, type Polygon } from './schemas.js';
 import { hasDigits } from './advice.js';
+import { NdviSummarySchema } from './ndvi.js';
+import { SoilSummarySchema } from './soil.js';
 
 /**
  * Satellite check of a drawn lot. The image is EOX Sentinel-2 cloudless (open, CC BY-NC-SA 4.0, about 10 m per pixel).
@@ -63,6 +65,12 @@ export const SatelliteResultSchema = z.object({
   reading_source: z.enum(['ai', 'mock', 'off', 'failed']),
   model: z.string().nullable(),
   message_tr: z.string().nullable(),
+  /** Measured NDVI over the lot (Sentinel-2 L2A); optional so older results stay valid. */
+  ndvi: NdviSummarySchema.nullable().optional(),
+  /** Modelled topsoil at the lot centre (SoilGrids 250 m). */
+  soil: SoilSummarySchema.nullable().optional(),
+  /** Server-side checks of the reading against the measurements, in plain Turkish. */
+  checks_tr: z.array(z.string()).optional(),
 });
 export type SatelliteResult = z.infer<typeof SatelliteResultSchema>;
 

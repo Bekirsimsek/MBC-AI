@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Analysis, Polygon, SatelliteRequest, SatelliteResult } from '@urban2053/shared';
 import { LAND_COVER_TR, photoFacts } from '@urban2053/shared';
 import { checkSatellite } from '../api';
+import { EarthFacts } from './EarthFacts';
 
 const CERTAINTY_TR = { low: 'düşük', medium: 'orta', high: 'yüksek' } as const;
 const AGREEMENT_TR = { consistent: 'Uyumlu', conflict: 'Çelişki', cannot_tell: 'Bu çözünürlükte anlaşılamıyor' } as const;
@@ -37,7 +38,7 @@ export function SatelliteCheck({ analysis, landUseTr, initial = null }: { analys
   const r = result?.reading ?? null;
   return <section className="result-card satellite-check" aria-labelledby="satellite-heading" aria-busy={busy}>
     <h3 id="satellite-heading">Uydu görüntüsüyle kontrol</h3>
-    <p className="note">Alanın açık kaynaklı Sentinel-2 uydu görüntüsü alınır. Yapay zekâ görüntüde gördüklerini sizin seçiminiz ve fotoğraftaki gözlemlerle karşılaştırır. Ölçü ve adetler yine hesap motorundan gelir; uydu yorumu sayı üretmez.</p>
+    <p className="note">Alanın açık kaynaklı Sentinel-2 uydu görüntüsü alınır, bitki örtüsü (NDVI) uydu verisinden ölçülür ve model toprak verisi eklenir. Yapay zekâ görüntüde gördüklerini bu ölçümlerle, sizin seçiminizle ve fotoğraftaki gözlemlerle karşılaştırır; ölçümle çelişen yorum işaretlenir. Ölçü ve adetler yine hesap motorundan gelir; uydu yorumu sayı üretmez.</p>
     {!result && <button type="button" className="secondary" onClick={run} disabled={busy}>{busy ? 'Uydu görüntüsü alınıyor…' : 'Uydu görüntüsüyle kontrol et'}</button>}
     {error && <p role="alert" className="note">{error}</p>}
     {result && <>
@@ -50,8 +51,10 @@ export function SatelliteCheck({ analysis, landUseTr, initial = null }: { analys
       </figure>}
       <p className={`satellite-detail detail-${result.detail}`}><strong>Görüntü ayrıntısı: {result.detail === 'low' ? 'düşük' : 'orta'}.</strong> {result.detail_note_tr}</p>
       {result.message_tr && <p className="note" role="status">{result.message_tr}</p>}
+      <EarthFacts ndvi={result.ndvi} soil={result.soil} scope="lot" />
+      {result.checks_tr && result.checks_tr.length > 0 && <ul className="scan-warnings" role="status">{result.checks_tr.map((c) => <li key={c}>{c}</li>)}</ul>}
       {r && <div className="satellite-reading">
-        <h4>Uydu görüntüsünden {result.reading_source === 'mock' && <span className="badge">Deneme verisi</span>}</h4>
+        <h4>Yapay zekânın görüntü yorumu {result.reading_source === 'mock' ? <span className="badge">Deneme verisi</span> : <span className="badge badge-guess">Görsel yorum, tahmin</span>}</h4>
         <p>{r.summary_tr} <small>(güven: {CERTAINTY_TR[r.certainty]})</small></p>
         {r.land_cover.length > 0 && <ul className="advice-list">{r.land_cover.map((c, i) => <li key={i}><strong>{LAND_COVER_TR[c.kind]}:</strong> {c.where_tr}</li>)}</ul>}
         {r.agreement.length > 0 && <>

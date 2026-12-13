@@ -43,7 +43,7 @@ describe('third section on the first screen', () => {
     const html = renderToString(<LandScanView />);
     expect(html).toContain('Hangi bölgeyi tarayalım?');
     expect(html).toContain('ön taramadır, kesin tespit değildir');
-    expect(html).toContain('Toprak verisi kullanılmaz');
+    expect(html).toContain('toprak verisi olmadan sınıflanır');
     expect(html).toContain('Bölgeyi tara');
     expect(html).toContain('Henüz bölge seçilmedi');
   });

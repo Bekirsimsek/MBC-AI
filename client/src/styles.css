@@ -486,3 +486,13 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .demo-notice { margin: 0.5rem 0 0.75rem; padding: 0.75rem 1rem; border: 1px solid #c79a2a; border-left-width: 5px; border-radius: 10px; background: var(--amber-100); color: var(--amber-800); }
 .demo-notice p { margin: 0.15rem 0; }
 .mode-banner .badge { margin-right: 0.5rem; vertical-align: middle; }
+
+/* Evidence labels: data-backed basis vs guess, and measured earth data. */
+.badge.badge-basis { border-color: #5b8f6a; background: #e8f3ec; color: #24543a; font-weight: 600; }
+.badge.badge-guess { border-color: #b4532a; background: #fdebe1; color: #8a3a17; }
+.advice-list .badge { margin-left: 0.25rem; font-size: 0.72rem; vertical-align: middle; }
+.earth-facts { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); margin: 0.75rem 0; }
+.earth-fact { border: 1px solid #d9e2dc; border-radius: 0.6rem; padding: 0.75rem 0.9rem; background: #fbfdfb; }
+.earth-fact h4 { margin: 0 0 0.35rem; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.earth-fact p { margin: 0 0 0.35rem; }
+.earth-fact small { color: #4b5563; }

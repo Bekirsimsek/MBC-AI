@@ -1,14 +1,15 @@
 import { useCallback, useState } from 'react';
 import type { LatLngLiteral } from 'leaflet';
-import type { LandScan, LandScanCell, ScanBBox } from '@urban2053/shared';
+import type { LandScan, LandScanCell, NdviSummary, ScanBBox, SoilSummary } from '@urban2053/shared';
 import { geocode, requestLandScan, type GeocodeResult } from '../api';
 import { ScanMap } from './ScanMap';
+import { EarthFacts } from '../results/EarthFacts';
 import { CLASS_COLOR, CLASS_LABEL_TR, DATA_STATUS_TR, SCAN_ORDER, cellFacts, firstInterestingCell, scanHeadline, selectionStatus } from './scanView';
 
 /** Result panel for a finished scan: legend with counts, the chosen cell's reasons, region notes and sources. */
 export type InspectCell = (cell: LandScanCell) => void;
 
-export function ScanResult({ scan, warnings, selected, onCellSelect, onInspectCell }: { scan: LandScan; warnings: string[]; selected: { row: number; col: number } | null; onCellSelect: (cell: { row: number; col: number }) => void; onInspectCell?: InspectCell }) {
+export function ScanResult({ scan, warnings, selected, onCellSelect, onInspectCell, ndvi = null, soil = null }: { scan: LandScan; warnings: string[]; selected: { row: number; col: number } | null; onCellSelect: (cell: { row: number; col: number }) => void; onInspectCell?: InspectCell; ndvi?: NdviSummary | null; soil?: SoilSummary | null }) {
   const cell = scan.cells.find((c) => c.row === selected?.row && c.col === selected?.col) ?? null;
   const good = scan.cells.filter((c) => c.class !== 'unsuitable');
   return (
@@ -33,6 +34,11 @@ export function ScanResult({ scan, warnings, selected, onCellSelect, onInspectCe
         <summary>Uygun parçaların listesi ({good.length})</summary>
         <div className="details-body"><ul className="scan-cell-list">{good.map((c) => <li key={`${c.row}-${c.col}`}><button type="button" aria-pressed={c.row === selected?.row && c.col === selected?.col} onClick={() => onCellSelect({ row: c.row, col: c.col })}>Parça {c.row + 1}-{c.col + 1} · {CLASS_LABEL_TR[c.class]}</button></li>)}</ul></div>
       </details>}
+      {(ndvi || soil) && <div className="scan-notes">
+        <h3>Bölgenin bitki örtüsü ve toprağı</h3>
+        <p className="note">Parça renkleri bu verilerle değişmez; bölge geneli için ek bilgidir.</p>
+        <EarthFacts ndvi={ndvi} soil={soil} scope="region" />
+      </div>}
       <div className="scan-notes">
         <h3>Bölgenin iklimi</h3>
         <ul>{scan.climate_notes_tr.map((n) => <li key={n}>{n}</li>)}</ul>
@@ -60,6 +66,7 @@ export function LandScanView({ onInspectCell }: { onInspectCell?: InspectCell } 
   const [selection, setSelection] = useState<ScanBBox | null>(null);
   const [scan, setScan] = useState<LandScan | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
+  const [earth, setEarth] = useState<{ ndvi: NdviSummary | null; soil: SoilSummary | null }>({ ndvi: null, soil: null });
   const [selected, setSelected] = useState<{ row: number; col: number } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -84,7 +91,7 @@ export function LandScanView({ onInspectCell }: { onInspectCell?: InspectCell } 
     setLoading(true); setError(null);
     try {
       const answer = await requestLandScan(selection);
-      setScan(answer.scan); setWarnings(answer.warnings);
+      setScan(answer.scan); setWarnings(answer.warnings); setEarth({ ndvi: answer.ndvi ?? null, soil: answer.soil ?? null });
       const first = firstInterestingCell(answer.scan);
       setSelected(first ? { row: first.row, col: first.col } : null);
     } catch (e) { setError(e instanceof Error ? e.message : 'Tarama yapılamadı.'); }
@@ -96,7 +103,7 @@ export function LandScanView({ onInspectCell }: { onInspectCell?: InspectCell } 
       <div>
         <h2 id="scan-heading">Hangi bölgeyi tarayalım?</h2>
         <p>Haritada en fazla 2 km × 2 km bir dikdörtgen seçin. Bölgeyi küçük parçalara böler; her parça için su kaynaklarına uzaklık, eğim, iklim ve bugünkü kullanıma bakarak <strong>tarıma</strong> mı <strong>ağaçlandırmaya</strong> mı uygun olduğunu gösteririz.</p>
-        <p className="prototype-note">Bu bir ön taramadır, kesin tespit değildir. Toprak verisi kullanılmaz; karar vermeden önce toprak analizi ve saha incelemesi gerekir.</p>
+        <p className="prototype-note">Bu bir ön taramadır, kesin tespit değildir. Parçalar toprak verisi olmadan sınıflanır; bölge için uydudan ölçülen bitki örtüsü ve 250 m'lik model toprak bilgisi ayrıca gösterilir. Karar vermeden önce toprak analizi ve saha incelemesi gerekir.</p>
       </div>
       <div className="location-search">
         <label htmlFor="scan-query">Yer ara</label>
@@ -111,7 +118,7 @@ export function LandScanView({ onInspectCell }: { onInspectCell?: InspectCell } 
       {!scan && <div><button type="button" className="btn btn-primary" onClick={() => void run()} disabled={!status.ok || loading}>{loading ? 'Taranıyor…' : 'Bölgeyi tara'}</button></div>}
       {loading && <p role="status" className="loading-note">Harita, yükseklik ve iklim verisi alınıyor; harita sunucusu yoğunsa yedek sunucular denenir, bu bir dakikaya kadar sürebilir…</p>}
       {error && <p role="alert" className="error-banner">{error}</p>}
-      {scan && <ScanResult scan={scan} warnings={warnings} selected={selected} onCellSelect={setSelected} onInspectCell={onInspectCell} />}
+      {scan && <ScanResult scan={scan} warnings={warnings} selected={selected} onCellSelect={setSelected} onInspectCell={onInspectCell} ndvi={earth.ndvi} soil={earth.soil} />}
     </section>
   );
 }
