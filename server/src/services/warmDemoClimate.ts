@@ -1,9 +1,10 @@
 import { loadDemo, demoDirectory } from './demo.js';
+import { publicDataTransport } from './publicDataTransport.js';
 import { createClimateService } from './openMeteo.js';
 import { cacheDirectory } from './cache.js';
 
 export async function warmDemoClimate(names: string[], directory = demoDirectory, cache = cacheDirectory,
-  fetcher: typeof fetch = fetch, clock = () => new Date()) {
+  fetcher: typeof fetch = publicDataTransport(process.env), clock = () => new Date()) {
   const climate = createClimateService(fetcher, cache, clock);
   const cacheOnly = createClimateService(async () => { throw new Error('Offline verification'); }, cache, clock);
   const results: { name: string; ok: boolean; message: string }[] = [];
