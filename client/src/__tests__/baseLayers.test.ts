@@ -73,6 +73,20 @@ describe('TileJSON to Leaflet configuration', () => {
     expect(mapTilerLayer({ ...metadata, tilesize: 512 }, 'satellite', 256)).toBeNull();
   });
   it.each([
+    ['satellite', 'http://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}'],
+    ['satellite', 'https://api.maptiler.com.example.org/tiles/satellite-v2/{z}/{x}/{y}'],
+    ['satellite', 'https://user@api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}'],
+    ['satellite', 'https://api.maptiler.com/tiles/other/{z}/{x}/{y}'],
+    ['satellite', 'https://api.maptiler.com/tiles/satellite-v2/extra/{z}/{x}/{y}'],
+    ['satellite', 'https://api.maptiler.com/tiles/satellite-v2/{z}/{y}/{x}'],
+    ['satellite', 'https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/0.jpg?y={y}'],
+    ['hybrid', 'https://api.maptiler.com/maps/hybrid-v4/{z}/{x}/{y}'],
+    ['hybrid', 'https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}'],
+  ] as const)('rejects invalid %s tile template %#', async (kind, template) => {
+    const { mapTilerLayer } = await import('../map/layerCatalog');
+    expect(mapTilerLayer({ ...metadata, tiles: [template] }, kind, 512)).toBeNull();
+  });
+  it.each([
     null, {}, { ...metadata, maxzoom: null }, { ...metadata, maxzoom: 1.5 }, { ...metadata, maxzoom: 25 },
     { ...metadata, minzoom: 22 }, { ...metadata, scheme: 'tms' }, { ...metadata, attribution: '' },
     { ...metadata, tiles: ['https://evil.example/{z}/{x}/{y}.jpg'] },
@@ -96,6 +110,23 @@ describe('shared base layer catalog and failover', () => {
     expect(result.warning).toBeNull();
     expect(fetch).not.toHaveBeenCalled();
     expect((await loadBaseLayers({ ok: true })).layers.map((layer) => layer.id)).toEqual(['osm']);
+  });
+  it('loads extensionless 512px Satellite tiles alongside JPG Hybrid without rewriting either template', async () => {
+    const satellite = 'https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}?key=test-only';
+    const hybrid = 'https://api.maptiler.com/maps/hybrid-v4/{z}/{x}/{y}.jpg?key=test-only';
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json({
+      ...metadata, tileSize: 512, tiles: [url === satelliteUrl ? satellite : hybrid],
+      attribution: '&copy; imagery provider',
+    })));
+    const { loadBaseLayers, displayTileUrl } = await import('../map/layerCatalog');
+    const { layers, warning } = await loadBaseLayers(configured);
+    expect(warning).toBeNull();
+    expect(layers[0]).toMatchObject({ id: 'maptiler-hybrid', tileUrl: hybrid });
+    expect(layers[1]).toMatchObject({
+      id: 'maptiler-satellite', tileUrl: satellite, tileSize: 512, zoomOffset: -1,
+      attribution: expect.stringContaining('© imagery provider'),
+    });
+    expect(displayTileUrl(layers[1]!, 2)).toBe(satellite);
   });
   it('prioritizes hybrid, offers high-detail satellite, and never fetches tiles in advance', async () => {
     const fetch = vi.fn().mockImplementation(async (url: string) => new Response(JSON.stringify(url === hybridUrl
@@ -224,10 +255,14 @@ describe('completed visible tile batches', () => {
 });
 
 describe('MapTiler attribution from TileJSON', () => {
+  it('normalizes copyright text without interpreting arbitrary HTML entities', async () => {
+    const { safeAttribution } = await import('../map/layerCatalog');
+    expect(safeAttribution('&copy; A & B © C &lt;img&gt;')).toBe('© A &amp; B © C &amp;lt;img&amp;gt;');
+  });
   it('keeps https credit links and escapes any other markup', async () => {
     const { safeAttribution } = await import('../map/layerCatalog');
     const credit = '<a href="https://www.maptiler.com/copyright/" target="_blank">&copy; MapTiler</a> <a href="https://www.openstreetmap.org/copyright">© OSM</a>';
-    expect(safeAttribution(credit)).toBe('<a href="https://www.maptiler.com/copyright/" target="_blank" rel="noopener noreferrer">&amp;copy; MapTiler</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OSM</a>');
+    expect(safeAttribution(credit)).toBe('<a href="https://www.maptiler.com/copyright/" target="_blank" rel="noopener noreferrer">© MapTiler</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OSM</a>');
     const evil = safeAttribution('<img src=x onerror=alert(1)>Uydu <a href="javascript:alert(1)">x</a> <script>1</script>');
     expect(evil).not.toMatch(/<img|<script|javascript:|onerror/i);
     expect(evil).toContain('Uydu');

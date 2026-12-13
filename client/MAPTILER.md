@@ -11,8 +11,8 @@ MAPTILER_HYBRID_ID=hybrid-v4
 MAPTILER_HYBRID_TILE_SIZE=512
 ```
 
-İsteğe bağlı Satellite için `MAPTILER_SATELLITE_ID=satellite-v2` ve doğrulanan kaynak boyutuyla
-`MAPTILER_SATELLITE_TILE_SIZE` ayarlayın. Sunucuyu yeniden başlatıp sayfayı yenileyin.
+Ekibin doğruladığı Satellite kaynağı için `MAPTILER_SATELLITE_ID=satellite-v2` ve
+`MAPTILER_SATELLITE_TILE_SIZE=512` ayarlayın. Sunucuyu yeniden başlatıp sayfayı yenileyin.
 Katman seçicisinde “MapTiler Hybrid (uydu + etiketler)” seçili olmalı. Anahtarı paylaşmayın.
 Tarayıcıda görünen bu anahtarı yalnız izin verilen origin'lerle kullanın.
 
@@ -38,7 +38,7 @@ Tarayıcıda görünen bu anahtarı yalnız izin verilen origin'lerle kullanın.
 }
 ```
 
-Yukarıdaki anahtar, URL ve karo boyutu örnektir; hesaba ait canlı TileJSON ve karo boyutu P2 tarafından doğrulanmalıdır.
+Yukarıdaki adresler örnektir. Başka bir kaynak kullanıldığında gerçek karo boyutunu doğrulayın.
 `satellite-v4` Tiles API örneğinde yer alır; SDK kaynak belgesi ise ham veri için `satellite-v2` der.
 İstemci sürüm üretmez; sunucunun verdiği sürümlü uydu/Hybrid TileJSON adresini ve metadata içindeki gerçek karo adresini kullanır.
 
@@ -94,6 +94,11 @@ bu görsel altlık çalışmasından bağımsızdır; yüksek çözünürlüklü
 
 ## Karo özellikleri ve doğrulama sınırı
 
+Ekip, 512 × 512 piksel Satellite karoları için TileJSON yanıtında `/tiles/satellite-v2/{z}/{x}/{y}`,
+Hybrid için `/maps/hybrid-v4/{z}/{x}/{y}.jpg` yolunu doğruladı. İstemci Satellite adresine uzantı eklemez.
+Uzantısız şablon yalnızca `https://api.maptiler.com` üzerindeki sürümlü Satellite kaynağında kabul edilir.
+Hybrid için raster uzantısı gereklidir.
+
 Resmi [SDK kaynak belgesi](https://docs.maptiler.com/sdk-js/api/sources/), `satellite-v2`, `.jpg`, kaynak `maxzoom: 20`
 örneği verir. Resmi [raster kaynak örneği](https://docs.maptiler.com/sdk-js/examples/map-tiles/) 256 px,
 [veri kaynakları örneği](https://docs.maptiler.com/guides/map-design/editor/data-sources/) ise 512 px tanımlar.
@@ -123,13 +128,13 @@ arşivi veya servis-worker önbelleği eklenmemiştir.
 1. MapTiler alanı olmayan mevcut sunucuyla konum seç; OSM, Sentinel-2 ve 10 m hibrit seçeneklerini kontrol et.
    Hibritte OSM opaklığı 0,45 olmalı; doğal Sentinel-2 zoom'u aşılınca 10 m bulanıklık notu görünmeli.
 2. Sokak modunda çizgi; gelişmiş araçlarla yol/kaldırım enkesiti; arazi modunda saha/korunan çokgen çiz, düzenle ve sil.
-3. P2 uzantısı yayınlandığında sayfayı yenile. MapTiler Hybrid varsayılan, logo ve sağlayıcı atıfları görünür olmalı;
+3. MapTiler yapılandırılmışken sayfayı yenile. MapTiler Hybrid varsayılan, logo ve sağlayıcı atıfları görünür olmalı;
    MapTiler katmanında 10 m kısıt/notu görünmemeli, yalnız TileJSON doğal zoom sınırı aşılırsa dijital yakınlaştırma notu görünmeli.
-4. Satellite'a ve OSM/Sentinel-2'ye geç; konum, çizim ve Geoman araçları korunmalı. Yerel detay/görüntü tarihi uyarısını kontrol et.
+4. Satellite'a geç. Görüntünün yüklendiğini ve atıfta © işaretinin doğru göründüğünü kontrol et. OSM/Sentinel-2'ye geç; konum, çizim ve Geoman araçları korunmalı. Yerel detay/görüntü tarihi uyarısını kontrol et.
 5. Tek görünür karoyu engelle: katman ve diğer karolar korunmalı. Sonra görünümdeki tüm karoları engelle:
    en az üç farklı hata ve sıfır başarılı karo sonrasında MapTiler → Sentinel-2 → OSM geçişini kontrol et.
    Seçenekler görünür kalmalı; engeli kaldırıp “Katmanı yeniden dene” ile sayfa yenilemeden toparlanmayı dene.
    Network URL'lerini anahtar içerebileceği için kopyalama/loglama. Etkin olmayan katmanlardan karo isteği olmamalı.
 6. Sunucu MapTiler alanını çıkardığında yüksek ayrıntılı seçenekler kaybolmalı, uygulama anahtarsız çalışmalı.
 
-Canlı MapTiler ve hesaba özgü metadata doğrulaması, mevcut backend bu uzantıyı yayınlamadığından P2 görevine bağlıdır.
+Sunucu bu yapılandırmayı `/api/health` üzerinden sunar. Canlı görüntü kontrolü için izin verilen bir origin ve geçerli tarayıcı anahtarı gerekir.
