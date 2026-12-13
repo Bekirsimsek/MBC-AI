@@ -52,3 +52,14 @@ describe('şehir karnesi', () => {
     expect(page).toContain('IPCC');
   });
 });
+
+describe('API sunucusu kapalıyken', () => {
+  it('a non-JSON 5xx from the dev proxy names the stopped API server instead of a vague error', async () => {
+    const { getCities, invalidResponseMessage } = await import('../api');
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () => new Response('', { status: 500 })) as typeof fetch;
+    try { await expect(getCities()).rejects.toThrow('API sunucusu (3001 portu) çalışmıyor'); }
+    finally { globalThis.fetch = original; }
+    expect(invalidResponseMessage(200)).toBe('Sunucudan geçerli bir yanıt alınamadı.');
+  });
+});
