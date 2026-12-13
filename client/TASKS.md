@@ -55,3 +55,6 @@ Her görev tek bir branch ve tek bir PR'dır. Bitince kutuyu işaretle ve `REPOR
 ## Ek işler
 
 Geliştirme sırasında ortaya çıkan işler buraya eklenir (`- [ ] açıklama — neden`).
+
+- [x] MapTiler yüksek ayrıntılı uydu — P1 hazırlığı: ortak konum/çizim/tarama katmanları, isteğe bağlı Satellite/Hybrid TileJSON desteği, logo/atıf, oturumluk hata yedeği, dijital yakınlaştırma uyarısı; 42 yeni test. Branch: `p1/high-resolution-satellite`. İlk teslimde commit/push yapılmadı; sonraki kullanıcı talebi commit/push ve PR açılmasını yetkilendirdi. Merge yapılmaz.
+- [ ] MapTiler canlı entegrasyon kabulü — P2, `/api/health` üzerinden public TileJSON URL'leri ve gerçek karo boyutunu yayınlamalı; hesaba özgü tileset/format/maxzoom doğrulanmalı; canlı Satellite/Hybrid ve gerçek kota/erişim davranışı yeniden denenmeli. Ayrı P2 görev metni ve elle deneme adımları: [MAPTILER.md](MAPTILER.md).

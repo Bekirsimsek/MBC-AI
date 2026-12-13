@@ -1,0 +1,6 @@
+.map-layer-information { max-width: min(75%, 30rem); }
+.map-layer-information .leaflet-control { float: none; clear: both; }
+.maptiler-logo { display: block; width: 100px; background: #fff; border-radius: 4px; padding: 4px; }
+.maptiler-logo img { display: block; }
+.map-layer-note { padding: 4px 7px; background: rgb(255 255 255 / 94%); color: #183226; border-radius: 4px; font: 11px/1.35 system-ui, sans-serif; pointer-events: none; }
+.map-layer-note span { display: block; }

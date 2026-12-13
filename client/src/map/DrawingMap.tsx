@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { LayersControl, MapContainer, Polyline, TileLayer, useMap } from 'react-leaflet';
-import { useSatelliteLayer } from './useSatelliteLayer';
+import { MapContainer, Polyline, useMap } from 'react-leaflet';
+import { BaseLayers } from './MapBaseLayers';
 import L, { type Layer, type LatLngLiteral, type Map as LeafletMap } from 'leaflet';
 import '@geoman-io/leaflet-geoman-free';
 import '@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css';
@@ -145,20 +145,12 @@ function CenterOnLocation({ center }: { center: LatLngLiteral | null }) {
 export function DrawingMap({ mode, layers, onLayersChange, center = null, advanced = false, estimatedSection = null }: DrawingMapProps) {
   const [map, setMap] = useState<LeafletMap | null>(null);
   const pendingRole = useRef<DrawRole | null>(null);
-  const satellite = useSatelliteLayer();
   return (
     <div className="drawing-map-block">
       {map && <Controls map={map} mode={mode} pendingRole={pendingRole} advanced={advanced} />}
       <div className="drawing-map-wrapper">
         <MapContainer center={center ?? DEFAULT_CENTER} zoom={center ? SITE_ZOOM : DEFAULT_ZOOM} scrollWheelZoom className="drawing-map">
-          <LayersControl position="topright">
-            <LayersControl.BaseLayer checked name="Harita">
-              <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="© OpenStreetMap contributors" />
-            </LayersControl.BaseLayer>
-            {satellite && <LayersControl.BaseLayer name="Uydu (Sentinel-2, 10 m)">
-              <TileLayer url={satellite.tileUrl} attribution={satellite.attribution} maxNativeZoom={satellite.maxNativeZoom} maxZoom={19} />
-            </LayersControl.BaseLayer>}
-          </LayersControl>
+          <BaseLayers />
           <CenterOnLocation center={center} />
           {estimatedSection && <Polyline positions={estimatedSection.coordinates.map(([lon, lat]) => [lat, lon] as [number, number])} pathOptions={{ color: '#c2410c', dashArray: '3 6', weight: 3, interactive: false, pmIgnore: true } as L.PathOptions} />}
           <GeomanController layers={layers} onLayersChange={onLayersChange} pendingRole={pendingRole} onMapReady={setMap} />
