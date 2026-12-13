@@ -1,7 +1,7 @@
 import { biggestTreeFitting } from './designDecisions.js';
 import { plantingPositions } from './geometry.js';
 import { CORRIDOR_EXTRA_PEDESTRIAN_M, GOAL_TR } from './scenarios.js';
-import { assessSidewalk, TREE_PIT_MIN_M, TREE_STRIP_MIN_M } from './sidewalkStandard.js';
+import { assessSidewalk, treeClearanceM, TREE_PIT_MIN_M, TREE_STRIP_MIN_M } from './sidewalkStandard.js';
 import { designScenario, wideningOption } from './streetDesign.js';
 import type { Analysis } from './schemas.js';
 
@@ -33,6 +33,18 @@ export interface StreetPlan {
 const fmt = (v: number): string => String(Math.round(v * 100) / 100).replace('.', ',');
 const value = (a: Analysis, key: string): number | null => a.measurements.find((m) => m.key === key)?.value ?? null;
 
+/**
+ * The road band. `road_width` is measured building to building, so it is never shown as the carriageway: the carriageway
+ * is only given when both sidewalks can be taken off it (both assumed as wide as the drawn one), and then as "yaklaşık".
+ */
+function roadBand(roadM: number | null, sidewalkEachM: number | null, when = ''): PlanBand {
+  if (roadM === null) return { kind: 'road', width_m: null, label: 'Taşıt yolu (genişlik bilinmiyor)' };
+  if (sidewalkEachM === null) return { kind: 'road', width_m: null, label: `Yol binadan binaya ${fmt(roadM)} m (taşıt yolu ölçülmedi)` };
+  const carriageway = Math.round((roadM - 2 * sidewalkEachM) * 100) / 100;
+  if (carriageway <= 0) return { kind: 'road', width_m: null, label: `Yol binadan binaya ${fmt(roadM)} m: iki yana ${fmt(sidewalkEachM)} m kaldırım sığmıyor` };
+  return { kind: 'road', width_m: carriageway, label: `Taşıt yolu yaklaşık ${fmt(carriageway)} m${when} (binadan binaya ${fmt(roadM)} m eksi iki kaldırım)` };
+}
+
 export function streetPlan(analysis: Analysis): StreetPlan | null {
   if (analysis.mode !== 'corridor') return null;
   const length = value(analysis, 'corridor_length');
@@ -41,8 +53,8 @@ export function streetPlan(analysis: Analysis): StreetPlan | null {
   const road = value(analysis, 'road_width');
   const excluded = analysis.geometry?.excluded_intervals ?? [];
   const obstacles = excluded.map((i) => ({ start_m: Math.max(0, i.start_m), end_m: Math.min(length, i.end_m), reason: i.reason }));
-  const roadBand: PlanBand = { kind: 'road', width_m: road, label: road === null ? 'Taşıt yolu (genişlik bilinmiyor)' : `Taşıt yolu ${fmt(road)} m` };
-  const c = analysis.params.end_clearance_m;
+  // Trees stand at the pit centre: half a pit at least from every obstacle and street end (whole pit stays clear).
+  const c = treeClearanceM(analysis.params.end_clearance_m);
 
   const scenario = s.planting === 'none' ? null : designScenario(analysis);
   if (scenario?.valid) {
@@ -61,7 +73,7 @@ export function streetPlan(analysis: Analysis): StreetPlan | null {
         { kind: 'property', width_m: analysis.params.buffer_m, label: `Bina önü ${fmt(analysis.params.buffer_m)} m` },
         { kind: 'walk', width_m: analysis.params.pedestrian_clear_m + extra, label: `Engelsiz yürüme ${fmt(analysis.params.pedestrian_clear_m + extra)} m` },
         { kind: 'strip', width_m: strip, label: `${fill === 'paving' ? 'Su geçiren şerit' : 'Yeşil şerit'} ${fmt(strip)} m` },
-        roadBand,
+        roadBand(road, s.sidewalk_min_m),
       ],
       fill, trees_m: trees, pit_m: TREE_PIT_MIN_M, obstacles, plant_name: plant?.name_tr ?? null,
       basis: `${GOAL_TR[scenario.goal]} seçenek, bugünkü kaldırım${extra > 0 ? `; yürüme alanı ${fmt(extra * 100)} cm genişletildi, yeşil şerit o kadar daraldı` : ''}`,
@@ -75,7 +87,7 @@ export function streetPlan(analysis: Analysis): StreetPlan | null {
         { kind: 'property', width_m: s.required.property_m, label: `Bina önü ${fmt(s.required.property_m)} m` },
         { kind: 'walk', width_m: s.required.net_walk_m, label: `Engelsiz yürüme ${fmt(s.required.net_walk_m)} m` },
         { kind: 'strip', width_m: TREE_STRIP_MIN_M, label: `Ağaç şeridi ${fmt(TREE_STRIP_MIN_M)} m` },
-        roadBand,
+        roadBand(road, s.required.property_m + s.required.net_walk_m + TREE_STRIP_MIN_M, ', iki kaldırım böyle yenilenirse'),
       ],
       fill: tree ? 'trees' : 'planting',
       trees_m: tree ? plantingPositions(length, excluded, c, tree.spacing_m) ?? [] : [],
@@ -91,7 +103,7 @@ export function streetPlan(analysis: Analysis): StreetPlan | null {
         { kind: 'property', width_m: s.required.property_m, label: `Bina önü ${fmt(s.required.property_m)} m` },
         { kind: 'walk', width_m: s.required.net_walk_m, label: `Engelsiz yürüme ${fmt(s.required.net_walk_m)} m` },
         { kind: 'strip', width_m: TREE_STRIP_MIN_M, label: `Yeni ağaç şeridi ${fmt(TREE_STRIP_MIN_M)} m` },
-        { ...roadBand, label: widen.carriageway_after_m !== null ? `Taşıt yolu ${fmt(widen.carriageway_after_m)} m'ye daralır (iki kaldırım genişlerse)` : roadBand.label },
+        roadBand(road, widen.target_m, ', iki kaldırım genişlerse'),
       ],
       fill: 'trees', trees_m: plantingPositions(length, excluded, c, widen.tree.spacing_m) ?? [], pit_m: TREE_PIT_MIN_M, obstacles,
       plant_name: widen.tree.name_tr,
@@ -104,7 +116,7 @@ export function streetPlan(analysis: Analysis): StreetPlan | null {
     length_m: length,
     bands: [
       { kind: 'walk', width_m: total, label: `Bugünkü kaldırım ${fmt(total)} m (bitki şeridi yok)` },
-      roadBand,
+      roadBand(road, s.sidewalk_min_m),
     ],
     fill: 'none', trees_m: [], pit_m: TREE_PIT_MIN_M, obstacles, plant_name: null,
     basis: 'Bugünkü kaldırım: yürüme alanı korununca bitki şeridi kalmıyor',

@@ -5,7 +5,7 @@ import { lotTreeCount } from './lotPlan.js';
 import { recommendedScenario } from './alternatives.js';
 import { DRY_ARIDITY_INDEX, filterPlantsImpl } from './plants.js';
 import { GOAL_TR, landUsePlants } from './scenarios.js';
-import { assessSidewalk, STREET_USE_TR, TREE_STRIP_MIN_M } from './sidewalkStandard.js';
+import { assessSidewalk, STREET_USE_TR, treeClearanceM, TREE_STRIP_MIN_M } from './sidewalkStandard.js';
 
 const REGULATION_SHORT_TR = 'Kaldırım yönetmeliği (RG 7.11.2023)';
 import type { Analysis, PlantCandidate, Scenario } from './schemas.js';
@@ -71,7 +71,7 @@ function renewalTrees(analysis: Analysis): string | null {
     { mode: 'corridor', candidate_strip_width_m: TREE_STRIP_MIN_M, irrigation: analysis.params.irrigation, light: analysis.params.light });
   const tree = biggestTreeFitting(widened, TREE_STRIP_MIN_M);
   if (length === null || !tree) return null;
-  const count = plantingCount(freeSegments(length, analysis.geometry?.excluded_intervals ?? []), analysis.params.end_clearance_m, tree.spacing_m);
+  const count = plantingCount(freeSegments(length, analysis.geometry?.excluded_intervals ?? []), treeClearanceM(analysis.params.end_clearance_m), tree.spacing_m);
   return count === null ? null : `Kaldırım yönetmeliğe göre yenilenirse ${count} gölge ağacı, ${plantName(analysis, tree.id)}`;
 }
 
@@ -101,7 +101,7 @@ export function wideningOption(analysis: Analysis): Widening | null {
   const widened = filterPlantsImpl(analysis.plant_candidates, analysis.climate,
     { mode: 'corridor', candidate_strip_width_m: TREE_STRIP_MIN_M, irrigation: analysis.params.irrigation, light: analysis.params.light });
   const tree = biggestTreeFitting(widened, TREE_STRIP_MIN_M);
-  const trees = tree && length !== null ? plantingCount(freeSegments(length, analysis.geometry?.excluded_intervals ?? []), analysis.params.end_clearance_m, tree.spacing_m) : null;
+  const trees = tree && length !== null ? plantingCount(freeSegments(length, analysis.geometry?.excluded_intervals ?? []), treeClearanceM(analysis.params.end_clearance_m), tree.spacing_m) : null;
   const road = s.road_width_m;
   return { sidewalk_now_m: s.sidewalk_min_m, target_m: target, extra_m: Math.round((target - s.sidewalk_min_m) * 100) / 100, road_m: road,
     carriageway_after_m: road === null ? null : Math.round((road - 2 * target) * 100) / 100, tree, trees };

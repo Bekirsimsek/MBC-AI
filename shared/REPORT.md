@@ -21,6 +21,13 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 03:40 · Ek iş · Sokak planı denetim bulguları (P3)
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-6t0hka`.
+- **Ne yapıldı:** (1) `streetPlan` yol bandı artık binadan binaya genişliği taşıt yolu diye göstermiyor; taşıt yolu yalnız iki kaldırım çıkarılabiliyorsa "yaklaşık" yazılıyor, sığmıyorsa söyleniyor. (2) `treeClearanceM`: ağaç merkezi engelden ve sokak ucundan en az yarım çukur (0,5 m) uzakta; plan, senaryo motoru, tasarım tablosu ve kararlar aynı payı kullanıyor. (3) `streetFactsFromMap` tek orta noktaya en yakın yolu değil, çizgi boyunca 3 noktada ortalama en yakın ve yönü ≤35° uyan yolu seçiyor; uyan yol yoksa "bilinmiyor".
+- **Testler:** `streetDesign.test.ts` (+5), `roadWidth.test.ts` (+2); shared 253/253.
+- **Sözleşme etkisi:** yok (imza değişmedi; `treeClearanceM` ve `STREET_MATCH_*` sabitleri eklendi).
+- **Açık işler / riskler:** `end_clearance_m` 0,5'ten küçük verilirse ağaç sayısı azalabilir (arayüz bu değeri değiştirmiyor, varsayılan 1 m).
+
 ### 13 Ara 01:30 · Ek iş · Kanıt denetimi, NDVI ve toprak çekirdeği
 - **Yapan:** Bekir (+ Claude Code), `claude/project-thread-sq91j7`.
 - **Ne yapıldı:** `grounding.ts` (fotoğraf/öneri kanıt denetimi, bitki adı denetimi), `ndvi.ts` (USGS sınıf sınırları, NDVI–yorum çelişki denetimi), `soil.ts` (SoilGrids özeti, USDA doku üçgeni, USDA pH sınıfları). `AiAdviceSchema` önerileri artık `{ text, basis }`; `AdviceSchema.recommendations_basis` ve `SatelliteResultSchema.ndvi/soil/checks_tr` isteğe bağlı eklendi.
