@@ -53,7 +53,294 @@
    "forest-land-degradation": 0
   }
  },
- "era5": null,
+ "era5": {
+  "grid": {
+   "lat": 38.5,
+   "lon": 27.25
+  },
+  "years": [
+   {
+    "year": 1991,
+    "temp_mean_c": 17.23,
+    "hot_days_tx30": 94,
+    "precip_mm": 512.1,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 1992,
+    "temp_mean_c": 16.94,
+    "hot_days_tx30": 91,
+    "precip_mm": 429,
+    "days": 366,
+    "missing_days": 0
+   },
+   {
+    "year": 1993,
+    "temp_mean_c": 17.53,
+    "hot_days_tx30": 113,
+    "precip_mm": 638.2,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 1994,
+    "temp_mean_c": 18.61,
+    "hot_days_tx30": 131,
+    "precip_mm": 652,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 1995,
+    "temp_mean_c": 17.87,
+    "hot_days_tx30": 111,
+    "precip_mm": 836.7,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 1996,
+    "temp_mean_c": 17.67,
+    "hot_days_tx30": 107,
+    "precip_mm": 747.8,
+    "days": 366,
+    "missing_days": 0
+   },
+   {
+    "year": 1997,
+    "temp_mean_c": 17.24,
+    "hot_days_tx30": 90,
+    "precip_mm": 724.1,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 1998,
+    "temp_mean_c": 18.22,
+    "hot_days_tx30": 104,
+    "precip_mm": 888.2,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 1999,
+    "temp_mean_c": 19.1,
+    "hot_days_tx30": 127,
+    "precip_mm": 742.9,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 2000,
+    "temp_mean_c": 18.21,
+    "hot_days_tx30": 116,
+    "precip_mm": 510.8,
+    "days": 366,
+    "missing_days": 0
+   },
+   {
+    "year": 2001,
+    "temp_mean_c": 18.86,
+    "hot_days_tx30": 118,
+    "precip_mm": 881.9,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 2002,
+    "temp_mean_c": 18.25,
+    "hot_days_tx30": 96,
+    "precip_mm": 654.7,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 2003,
+    "temp_mean_c": 18.08,
+    "hot_days_tx30": 124,
+    "precip_mm": 744.8,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 2004,
+    "temp_mean_c": 18.28,
+    "hot_days_tx30": 109,
+    "precip_mm": 555.6,
+    "days": 366,
+    "missing_days": 0
+   },
+   {
+    "year": 2005,
+    "temp_mean_c": 18.12,
+    "hot_days_tx30": 102,
+    "precip_mm": 939.2,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 2006,
+    "temp_mean_c": 17.99,
+    "hot_days_tx30": 107,
+    "precip_mm": 578.9,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 2007,
+    "temp_mean_c": 18.92,
+    "hot_days_tx30": 126,
+    "precip_mm": 671,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 2008,
+    "temp_mean_c": 18.71,
+    "hot_days_tx30": 117,
+    "precip_mm": 452.8,
+    "days": 366,
+    "missing_days": 0
+   },
+   {
+    "year": 2009,
+    "temp_mean_c": 18.77,
+    "hot_days_tx30": 109,
+    "precip_mm": 1057.2,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 2010,
+    "temp_mean_c": 19.62,
+    "hot_days_tx30": 113,
+    "precip_mm": 959.9,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 2011,
+    "temp_mean_c": 17.45,
+    "hot_days_tx30": 105,
+    "precip_mm": 683.9,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 2012,
+    "temp_mean_c": 18.83,
+    "hot_days_tx30": 126,
+    "precip_mm": 772.4,
+    "days": 366,
+    "missing_days": 0
+   },
+   {
+    "year": 2013,
+    "temp_mean_c": 18.64,
+    "hot_days_tx30": 115,
+    "precip_mm": 806.8,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 2014,
+    "temp_mean_c": 18.92,
+    "hot_days_tx30": 102,
+    "precip_mm": 865.8,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 2015,
+    "temp_mean_c": 18.62,
+    "hot_days_tx30": 112,
+    "precip_mm": 747,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 2016,
+    "temp_mean_c": 18.96,
+    "hot_days_tx30": 114,
+    "precip_mm": 721.4,
+    "days": 366,
+    "missing_days": 0
+   },
+   {
+    "year": 2017,
+    "temp_mean_c": 18.51,
+    "hot_days_tx30": 103,
+    "precip_mm": 752.1,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 2018,
+    "temp_mean_c": 19.54,
+    "hot_days_tx30": 127,
+    "precip_mm": 714,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 2019,
+    "temp_mean_c": 19.17,
+    "hot_days_tx30": 117,
+    "precip_mm": 743.2,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 2020,
+    "temp_mean_c": 18.99,
+    "hot_days_tx30": 122,
+    "precip_mm": 587.9,
+    "days": 366,
+    "missing_days": 0
+   },
+   {
+    "year": 2021,
+    "temp_mean_c": 19.14,
+    "hot_days_tx30": 110,
+    "precip_mm": 884.4,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 2022,
+    "temp_mean_c": 18.79,
+    "hot_days_tx30": 124,
+    "precip_mm": 493.8,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 2023,
+    "temp_mean_c": 19.42,
+    "hot_days_tx30": 113,
+    "precip_mm": 984.7,
+    "days": 365,
+    "missing_days": 0
+   },
+   {
+    "year": 2024,
+    "temp_mean_c": 20.03,
+    "hot_days_tx30": 128,
+    "precip_mm": 684.4,
+    "days": 366,
+    "missing_days": 0
+   },
+   {
+    "year": 2025,
+    "temp_mean_c": 19.33,
+    "hot_days_tx30": 122,
+    "precip_mm": 568.2,
+    "days": 365,
+    "missing_days": 0
+   }
+  ]
+ },
  "air_quality": {
   "year": 2025,
   "grid": {
@@ -231,5 +518,497 @@
    }
   ]
  },
- "cmip6": null
+ "cmip6": {
+  "grid": {
+   "lat": 38.5,
+   "lon": 27.100006
+  },
+  "models": {
+   "EC_Earth3P_HR": null,
+   "MPI_ESM1_2_XR": [
+    {
+     "year": 1991,
+     "temp_mean_c": 16.25,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 1992,
+     "temp_mean_c": 17.78,
+     "days": 366,
+     "valid_days": 366
+    },
+    {
+     "year": 1993,
+     "temp_mean_c": 17.08,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 1994,
+     "temp_mean_c": 17.15,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 1995,
+     "temp_mean_c": 16.18,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 1996,
+     "temp_mean_c": 17.2,
+     "days": 366,
+     "valid_days": 366
+    },
+    {
+     "year": 1997,
+     "temp_mean_c": 16.29,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 1998,
+     "temp_mean_c": 17.5,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 1999,
+     "temp_mean_c": 19.06,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2000,
+     "temp_mean_c": 16.56,
+     "days": 366,
+     "valid_days": 366
+    },
+    {
+     "year": 2001,
+     "temp_mean_c": 16.75,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2002,
+     "temp_mean_c": 16.99,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2003,
+     "temp_mean_c": 18.44,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2004,
+     "temp_mean_c": 16.76,
+     "days": 366,
+     "valid_days": 366
+    },
+    {
+     "year": 2005,
+     "temp_mean_c": 16.94,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2006,
+     "temp_mean_c": 17.45,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2007,
+     "temp_mean_c": 19.1,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2008,
+     "temp_mean_c": 18.11,
+     "days": 366,
+     "valid_days": 366
+    },
+    {
+     "year": 2009,
+     "temp_mean_c": 18.05,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2010,
+     "temp_mean_c": 17.22,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2011,
+     "temp_mean_c": 17.4,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2012,
+     "temp_mean_c": 17.61,
+     "days": 366,
+     "valid_days": 366
+    },
+    {
+     "year": 2013,
+     "temp_mean_c": 18.14,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2014,
+     "temp_mean_c": 17.58,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2015,
+     "temp_mean_c": 17.21,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2016,
+     "temp_mean_c": 17.07,
+     "days": 366,
+     "valid_days": 366
+    },
+    {
+     "year": 2017,
+     "temp_mean_c": 17.53,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2018,
+     "temp_mean_c": 18.21,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2019,
+     "temp_mean_c": 18.1,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2020,
+     "temp_mean_c": 18.29,
+     "days": 366,
+     "valid_days": 366
+    },
+    {
+     "year": 2041,
+     "temp_mean_c": 17.65,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2042,
+     "temp_mean_c": 18.72,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2043,
+     "temp_mean_c": 19.84,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2044,
+     "temp_mean_c": 18.81,
+     "days": 366,
+     "valid_days": 366
+    },
+    {
+     "year": 2045,
+     "temp_mean_c": 19.98,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2046,
+     "temp_mean_c": 19.86,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2047,
+     "temp_mean_c": 18.73,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2048,
+     "temp_mean_c": 19.56,
+     "days": 366,
+     "valid_days": 366
+    },
+    {
+     "year": 2049,
+     "temp_mean_c": 20.1,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2050,
+     "temp_mean_c": 20.5,
+     "days": 365,
+     "valid_days": 365
+    }
+   ],
+   "MRI_AGCM3_2_S": [
+    {
+     "year": 1991,
+     "temp_mean_c": 17.15,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 1992,
+     "temp_mean_c": 15.88,
+     "days": 366,
+     "valid_days": 366
+    },
+    {
+     "year": 1993,
+     "temp_mean_c": 17.42,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 1994,
+     "temp_mean_c": 18.32,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 1995,
+     "temp_mean_c": 16.86,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 1996,
+     "temp_mean_c": 17.84,
+     "days": 366,
+     "valid_days": 366
+    },
+    {
+     "year": 1997,
+     "temp_mean_c": 16.42,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 1998,
+     "temp_mean_c": 17.38,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 1999,
+     "temp_mean_c": 17.19,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2000,
+     "temp_mean_c": 16.95,
+     "days": 366,
+     "valid_days": 366
+    },
+    {
+     "year": 2001,
+     "temp_mean_c": 18.14,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2002,
+     "temp_mean_c": 17.86,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2003,
+     "temp_mean_c": 17.82,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2004,
+     "temp_mean_c": 17.28,
+     "days": 366,
+     "valid_days": 366
+    },
+    {
+     "year": 2005,
+     "temp_mean_c": 17.69,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2006,
+     "temp_mean_c": 18.03,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2007,
+     "temp_mean_c": 18.43,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2008,
+     "temp_mean_c": 19.01,
+     "days": 366,
+     "valid_days": 366
+    },
+    {
+     "year": 2009,
+     "temp_mean_c": 17.97,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2010,
+     "temp_mean_c": 18.32,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2011,
+     "temp_mean_c": 18.09,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2012,
+     "temp_mean_c": 17.75,
+     "days": 366,
+     "valid_days": 366
+    },
+    {
+     "year": 2013,
+     "temp_mean_c": 17.8,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2014,
+     "temp_mean_c": 18.73,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2015,
+     "temp_mean_c": 17.68,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2016,
+     "temp_mean_c": 19.3,
+     "days": 366,
+     "valid_days": 366
+    },
+    {
+     "year": 2017,
+     "temp_mean_c": 17.7,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2018,
+     "temp_mean_c": 16.61,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2019,
+     "temp_mean_c": 17.51,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2020,
+     "temp_mean_c": 18.13,
+     "days": 366,
+     "valid_days": 366
+    },
+    {
+     "year": 2041,
+     "temp_mean_c": 18.09,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2042,
+     "temp_mean_c": 18.7,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2043,
+     "temp_mean_c": 18.58,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2044,
+     "temp_mean_c": 18.81,
+     "days": 366,
+     "valid_days": 366
+    },
+    {
+     "year": 2045,
+     "temp_mean_c": 19.22,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2046,
+     "temp_mean_c": 19.23,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2047,
+     "temp_mean_c": 18.66,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2048,
+     "temp_mean_c": 19.73,
+     "days": 366,
+     "valid_days": 366
+    },
+    {
+     "year": 2049,
+     "temp_mean_c": 18.92,
+     "days": 365,
+     "valid_days": 365
+    },
+    {
+     "year": 2050,
+     "temp_mean_c": 20.11,
+     "days": 365,
+     "valid_days": 365
+    }
+   ]
+  }
+ }
 }

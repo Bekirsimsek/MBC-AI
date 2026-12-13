@@ -20,7 +20,7 @@ export function createCitiesRouter(cities: CitySource, writer: CityPlanWriter) {
     const id = req.params.id;
     const profile = validCityId(id) ? await cities.profile(id) : null;
     if (!profile) { apiError(res, 404, 'CITY_NOT_FOUND', 'Bu şehir için kayıtlı veri bulunamadı.'); return; }
-    const key = id + '|' + profile.fetched_at;
+    const key = JSON.stringify(profile); // A climate recovery may change indicators within the same day.
     let plan = plans.get(key);
     if (!plan) {
       plan = writer.write(profile);
