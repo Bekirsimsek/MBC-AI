@@ -21,6 +21,16 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 10:45 · Ek · Maliyet ve ilk 3 yıl bakım takvimi
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-l1ybqx`.
+- **Ne yapıldı:** `costPlan.ts`: sokak/arsa tasarımının adetlerinden (streetPlan, defaultLotTree, önerilen seçenek) yaklaşık maliyet satırları ve ilk 3 yılın sulama/budama takvimi. Fidan birim fiyatı OGM Elazığ OBM 2026 fidan satış kataloğu No:43 (686 ₺ + KDV); diğer birim fiyatlar `null` + `TODO(kaynak)`, kullanıcı ekranda girer. Takvim Fremont belediyesi, UMN, CSU ve Illinois rehberlerinden.
+- **Değişen dosyalar:** `shared/src/costPlan.ts`, `shared/src/index.ts`, `shared/src/__tests__/costPlan.test.ts`; arayüz: `client/src/results/CostCarePlan.tsx`, `client/src/ResultsStep.tsx`, `client/src/styles.css`, `client/src/__tests__/costCare.test.tsx`.
+- **Testler:** shared 8, client 3 yeni test; `npm test` ve `npm run build` yeşil.
+- **Elle doğrulama:** sokak ve arsa (ağaçlandırma) sonucunda masaüstü, mobil ve yazdırma görünümü.
+- **Sözleşme etkisi:** yok (S2'ye yeni dışa aktarım eklendi, imza değişmedi).
+- **Varsayımlar / bilinmeyenler:** OGM kataloğunda tür adları görsel; No:43 tür adıyla değil özellikleriyle (saksılı, 2,00–2,50 m, yol ağacı) tanımlandı ve tüm süs ağaçları için temsilî fiyat olarak kullanıldı. Meyve ağacına uygulanmaz.
+- **Açık işler / riskler:** dikim işçiliği, m² bitkilendirme, yağmur bahçesi, geçirgen kaplama ve su tarifesi için kaynaklı fiyat yok (ÇŞB/OGM 2026 birim fiyat PDF'i okunamadı).
+
 ### 13 Ara 10:35 · Özellik · Ekolojik karne (gölge, karbon, yağmur suyu, tozlaşma)
 - **Yapan:** Bekir (+ Claude Code), `claude/project-thread-am9l35`.
 - **Ne yapıldı:** `ecoCard(analysis)` sokak ve arsa tasarımı için dört satırlık karne üretir: olgun taç gölgesi (katalog taç genişliği + plan/ızgara ağaç yerleri, 3-30-300 %30 hedefiyle kıyas), karbon (taç alanı × Nowak vd. 2013 ABD kent katsayıları, "tahmin"), yağmur suyu (ERA5 yıllık yağış × yeşil/geçirgen alan, üst sınır) ve tozlaşma (katalogdaki yeni kaynaklı `pollinator` alanı). Sonuç ekranına `EcoCard` kartı eklendi.
