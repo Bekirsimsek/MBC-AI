@@ -21,6 +21,13 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara · PR #32 geri bildirim düzeltmesi · MapTiler çözünürlük sınırı
+
+- **Ne yapıldı:** 10 m çözünürlük ve bulanıklık uyarısının kaynağı olan Sentinel-2 katmanı ile yeni MapTiler Satellite/Hybrid katmanları ayrıştırıldı. MapTiler katmanları artık 10 m notu veya 10 m zoom varsayımı taşımıyor; TileJSON'ın gerçek `maxzoom` değeri ile 512 px karo için `zoomOffset: -1` kullanılıyor. TileJSON doğal ayrıntı sınırı aşılırsa yalnızca dijital yakınlaştırmanın yeni görüntü ayrıntısı sağlamadığı belirtiliyor.
+- **Korunan davranış:** Sentinel-2 ve Sentinel-2 + OSM hibriti, mevcut 10 m notu ve %45 OSM bindirmesiyle korunuyor. MapTiler seçeneği yüksek ayrıntılı katman olarak öncelikli kalıyor; ölçüm, çizim, Geoman ve fallback davranışları değişmedi.
+- **Doğrulama:** MapTiler katman adları için 10 m notunun null kaldığını doğrulayan regresyon testi eklendi. MapTiler'ın gerçek yer çözünürlüğü ve hesaba özgü TileJSON değeri P2 health yayını olmadan doğrulanamaz; bu yüzden uygulama sabit metre değeri uydurmuyor.
+- **Üst ekibe not:** PR #32 güncellemesinde 10 m kısıtının yalnız Sentinel-2'ye ait olduğu, MapTiler'ın TileJSON doğal zoom seviyesini kullandığı ve P2'nin sunucu health uzantısının hâlâ ayrı bağımlılık olduğu açıkça belirtildi.
+
 ### 13 Ara 05:10 · PR #32 · Main uyumu, hibrit ve toparlanabilir karo hataları
 - **Yapan:** Codex (kullanıcının ilettiği inceleme talebiyle).
 - **PR / branch:** [#32](https://github.com/Bekirsimsek/MBC-AI/pull/32) / `p1/high-resolution-satellite`.

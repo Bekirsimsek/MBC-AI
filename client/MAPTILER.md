@@ -62,9 +62,11 @@ bu görsel altlık çalışmasından bağımsızdır; yüksek çözünürlüklü
   sunucunun sunduğu Sentinel-2 ve mevcut “Uydu + harita (hibrit, 10 m)” ayrıca seçilebilir.
   Bu hibrit, Sentinel-2 üzerine %45 saydam OSM bindirir; MapTiler Hybrid'den bağımsızdır ve anahtarsız kalır.
   Yapılandırılmayan MapTiler seçeneği gösterilmez.
-- OSM ve Sentinel-2 için main'in zoom 19 sınırı korunur. MapTiler seçildiğinde yalnız onun metadata sınırına
-  uygun yakınlaştırma açılır; OSM'ye dönünce harita yeniden en fazla 19'a getirilir. Sentinel-2 ve mevcut hibrit
-  doğal ayrıntısının üzerinde “Uydu görüntüsü 10 m çözünürlüklüdür; bu yakınlıkta bulanık görünür” notunu korur.
+- OSM ve Sentinel-2 için main'in zoom 19 sınırı korunur. MapTiler seçildiğinde 10 m Sentinel-2 kısıtı uygulanmaz;
+  yalnızca MapTiler TileJSON'ındaki gerçek `maxzoom` değerine göre yakınlaştırma açılır. 512 px MapTiler karolarında
+  Leaflet `tileSize: 512` ve `zoomOffset: -1` kullanır. MapTiler Satellite/Hybrid için 10 m bulanıklık notu
+  gösterilmez; bu not yalnız Sentinel-2 ve mevcut Sentinel-2 + OSM hibrit katmanına aittir. TileJSON'ın doğal ayrıntı
+  seviyesi aşılırsa arayüz bunu “Dijital yakınlaştırma; ek görüntü ayrıntısı sağlamaz” diye açıkça belirtir.
 - `/api/health` ve her yapılandırılmış TileJSON sayfa oturumunda bir kere alınır, StrictMode/ekran geçişleri paylaşır.
   Health ve metadata isteklerinde 5 saniye sınırı vardır. TileJSON, `api.ts` üzerinden doğrudan MapTiler'a gider;
   uygulama backend'iyle iletişim yine yalnız `api.ts` üzerindendir.
@@ -115,9 +117,10 @@ arşivi veya servis-worker önbelleği eklenmemiştir.
 ## Elle doğrulama
 
 1. MapTiler alanı olmayan mevcut sunucuyla konum seç; OSM, Sentinel-2 ve 10 m hibrit seçeneklerini kontrol et.
-   Hibritte OSM opaklığı 0,45 olmalı; doğal uydu zoom'u aşılınca 10 m bulanıklık notu görünmeli.
+   Hibritte OSM opaklığı 0,45 olmalı; doğal Sentinel-2 zoom'u aşılınca 10 m bulanıklık notu görünmeli.
 2. Sokak modunda çizgi; gelişmiş araçlarla yol/kaldırım enkesiti; arazi modunda saha/korunan çokgen çiz, düzenle ve sil.
-3. P2 uzantısı yayınlandığında sayfayı yenile. MapTiler Satellite varsayılan, logo ve sağlayıcı atıfları görünür olmalı.
+3. P2 uzantısı yayınlandığında sayfayı yenile. MapTiler Satellite varsayılan, logo ve sağlayıcı atıfları görünür olmalı;
+   MapTiler katmanında 10 m kısıt/notu görünmemeli, yalnız TileJSON doğal zoom sınırı aşılırsa dijital yakınlaştırma notu görünmeli.
 4. Hybrid'e ve OSM/Sentinel-2'ye geç; konum, çizim ve Geoman araçları korunmalı. Yerel detay/görüntü tarihi uyarısını kontrol et.
 5. Tek görünür karoyu engelle: katman ve diğer karolar korunmalı. Sonra görünümdeki tüm karoları engelle:
    en az üç farklı hata ve sıfır başarılı karo sonrasında MapTiler → Sentinel-2 → OSM geçişini kontrol et.
