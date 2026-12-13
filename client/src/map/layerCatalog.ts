@@ -71,11 +71,14 @@ export function mapTilerLayer(metadata: unknown, kind: 'satellite' | 'hybrid', t
   const tileUrl = data.tiles[0];
   let url: URL;
   try { url = new URL(tileUrl); } catch { return null; }
-  if (kind === 'hybrid' ? !url.pathname.startsWith('/maps/hybrid') : !url.pathname.startsWith('/tiles/satellite-v')) return null;
   if (url.origin !== 'https://api.maptiler.com' || url.username || url.password ||
-      !/^\/(tiles\/satellite-v\d+|maps\/hybrid(?:-v\d+)?)\//.test(url.pathname) ||
-      !/\.(jpg|jpeg|png|webp)$/.test(url.pathname) ||
-      !['{z}', '{x}', '{y}'].every((token) => tileUrl.includes(token))) return null;
+      !tileUrl.startsWith(url.origin + '/')) return null;
+  // URL.pathname encodes braces. Match the literal Leaflet template without query parameters or fragments.
+  const path = tileUrl.slice(url.origin.length).split(/[?#]/, 1)[0]!;
+  const template = kind === 'satellite'
+    ? /^\/tiles\/satellite-v\d+\/\{z\}\/\{x\}\/\{y\}(?:\.(?:jpg|jpeg|png|webp))?$/
+    : /^\/maps\/hybrid(?:-v\d+)?\/(?:256\/|512\/)?\{z\}\/\{x\}\/\{y\}(?:@2x)?\.(?:jpg|jpeg|png|webp)$/;
+  if (!template.test(path)) return null;
   // 512 px tiles cover the same extent as four 256 px tiles. Leaflet zoom is one above source zoom.
   const zoomOffset = tileSize === 512 ? -1 : 0;
   const maxNativeZoom = data.maxzoom - zoomOffset;

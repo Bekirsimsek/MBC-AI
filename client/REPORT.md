@@ -27,6 +27,13 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 - **Elle doğrulama:** Playwright, sahte MapTiler (tarayıcı istekleri yakalandı): anahtarsız → OSM varsayılan, MapTiler isteği yok; anahtarla → Hybrid varsayılan, logo ve atıf; hibrit 403 → MapTiler Satellite + "Katmanı yeniden dene"; tüm MapTiler 403 → Sentinel-2; 2× ekranda `@2x` 403 → normal karo. Gerçek MapTiler anahtarıyla denenmedi.
 - **Testler:** `baseLayers.test.ts` (+1); client 181/181. **Sözleşme etkisi:** yok.
 
+### 13 Ara · MapTiler Satellite karo adresi ve telif işareti
+
+- Codex, `p1/high-resolution-satellite`. `src/map/layerCatalog.ts` sürümlü Satellite kaynaklarının uzantısız XYZ şablonunu kabul ediyor. HTTPS, MapTiler alan adı ve katmana özgü yol kontrol ediliyor. Hybrid için raster uzantısı gerekli. Görünür atıf metninde `&copy;` tek bir © olarak gösteriliyor.
+- `src/__tests__/baseLayers.test.ts` içinde düzeltme öncesi dört hata yeniden üretildi. Sonrasında 55/55 katman testi ve toplam 685/685 test geçti. Üretim derlemesi başarılı. Vite 500 kB paket uyarısı verdi.
+- Chromium'da üretim derlemesi ve benzetilmiş yanıtlarla Hybrid → Satellite, uzantısız XYZ istekleri ve bağlantılı/düz metin atıfları doğrulandı. Gerçek API ve 512 × 512 karo doğrulaması ekipten geldi. Bu oturumda canlı API kullanılmadı.
+- `MAPTILER.md` ve `TASKS.md` güncellendi. P2 ve S3 sözleşmesi değişmedi.
+
 ### 13 Ara · MapTiler Hybrid varsayılanı
 
 - `p1/high-resolution-satellite` dalı PR #32 (`6c2485b`) tabanında. Konum, çizim ve tarama haritaları önce Hybrid seçer. Yüksek yoğunluklu ekranlarda Maps API @2x kullanılır. Standart Hybrid, Satellite, Sentinel-2 ve OSM yedekleri korunur.
