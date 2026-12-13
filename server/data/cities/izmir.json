@@ -54,6 +54,182 @@
   }
  },
  "era5": null,
- "air_quality": null,
+ "air_quality": {
+  "year": 2025,
+  "grid": {
+   "lat": 38.4,
+   "lon": 27.100002
+  },
+  "months": [
+   {
+    "month": 1,
+    "hours": 744,
+    "valid_hours": {
+     "pm2_5": 744,
+     "pm10": 744,
+     "nitrogen_dioxide": 744,
+     "ozone": 744
+    },
+    "pm2_5_ugm3": 27.59,
+    "pm10_ugm3": 34.68,
+    "no2_ugm3": 40.72,
+    "o3_ugm3": 27.61
+   },
+   {
+    "month": 2,
+    "hours": 672,
+    "valid_hours": {
+     "pm2_5": 672,
+     "pm10": 672,
+     "nitrogen_dioxide": 672,
+     "ozone": 672
+    },
+    "pm2_5_ugm3": 19.96,
+    "pm10_ugm3": 25.11,
+    "no2_ugm3": 31.25,
+    "o3_ugm3": 44.75
+   },
+   {
+    "month": 3,
+    "hours": 744,
+    "valid_hours": {
+     "pm2_5": 744,
+     "pm10": 744,
+     "nitrogen_dioxide": 744,
+     "ozone": 744
+    },
+    "pm2_5_ugm3": 24.15,
+    "pm10_ugm3": 34.65,
+    "no2_ugm3": 30.61,
+    "o3_ugm3": 54.01
+   },
+   {
+    "month": 4,
+    "hours": 720,
+    "valid_hours": {
+     "pm2_5": 720,
+     "pm10": 720,
+     "nitrogen_dioxide": 720,
+     "ozone": 720
+    },
+    "pm2_5_ugm3": 19.75,
+    "pm10_ugm3": 26.97,
+    "no2_ugm3": 31.48,
+    "o3_ugm3": 55.81
+   },
+   {
+    "month": 5,
+    "hours": 744,
+    "valid_hours": {
+     "pm2_5": 744,
+     "pm10": 744,
+     "nitrogen_dioxide": 744,
+     "ozone": 744
+    },
+    "pm2_5_ugm3": 14.18,
+    "pm10_ugm3": 25.24,
+    "no2_ugm3": 24.51,
+    "o3_ugm3": 62.65
+   },
+   {
+    "month": 6,
+    "hours": 720,
+    "valid_hours": {
+     "pm2_5": 720,
+     "pm10": 720,
+     "nitrogen_dioxide": 720,
+     "ozone": 720
+    },
+    "pm2_5_ugm3": 11.61,
+    "pm10_ugm3": 16.01,
+    "no2_ugm3": 17.54,
+    "o3_ugm3": 77.43
+   },
+   {
+    "month": 7,
+    "hours": 744,
+    "valid_hours": {
+     "pm2_5": 744,
+     "pm10": 744,
+     "nitrogen_dioxide": 744,
+     "ozone": 744
+    },
+    "pm2_5_ugm3": 13.55,
+    "pm10_ugm3": 18.86,
+    "no2_ugm3": 22.71,
+    "o3_ugm3": 81.14
+   },
+   {
+    "month": 8,
+    "hours": 744,
+    "valid_hours": {
+     "pm2_5": 744,
+     "pm10": 744,
+     "nitrogen_dioxide": 744,
+     "ozone": 744
+    },
+    "pm2_5_ugm3": 14.87,
+    "pm10_ugm3": 21.59,
+    "no2_ugm3": 22.21,
+    "o3_ugm3": 76.43
+   },
+   {
+    "month": 9,
+    "hours": 720,
+    "valid_hours": {
+     "pm2_5": 720,
+     "pm10": 720,
+     "nitrogen_dioxide": 720,
+     "ozone": 720
+    },
+    "pm2_5_ugm3": 14.36,
+    "pm10_ugm3": 21.36,
+    "no2_ugm3": 23.36,
+    "o3_ugm3": 62.31
+   },
+   {
+    "month": 10,
+    "hours": 744,
+    "valid_hours": {
+     "pm2_5": 744,
+     "pm10": 744,
+     "nitrogen_dioxide": 744,
+     "ozone": 744
+    },
+    "pm2_5_ugm3": 15.98,
+    "pm10_ugm3": 22.92,
+    "no2_ugm3": 34.69,
+    "o3_ugm3": 40.39
+   },
+   {
+    "month": 11,
+    "hours": 720,
+    "valid_hours": {
+     "pm2_5": 720,
+     "pm10": 720,
+     "nitrogen_dioxide": 720,
+     "ozone": 720
+    },
+    "pm2_5_ugm3": 23,
+    "pm10_ugm3": 32.04,
+    "no2_ugm3": 34.68,
+    "o3_ugm3": 37.27
+   },
+   {
+    "month": 12,
+    "hours": 744,
+    "valid_hours": {
+     "pm2_5": 744,
+     "pm10": 744,
+     "nitrogen_dioxide": 744,
+     "ozone": 744
+    },
+    "pm2_5_ugm3": 29.14,
+    "pm10_ugm3": 35.91,
+    "no2_ugm3": 37.77,
+    "o3_ugm3": 20.97
+   }
+  ]
+ },
  "cmip6": null
 }
