@@ -21,6 +21,13 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 05:30 · "Demo olarak kaydet" görünür hale getirildi
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-80djbf`.
+- **Ne yapıldı:** Kaydetme bölümü kapalı bir açılır başlığın içindeydi ve kaydedilemeyen sonuçta hiç gösterilmiyordu. Artık "Sonucu sakla" kartında başlık, ad kutusu ve "Demo olarak kaydet" düğmesi açıkça görünüyor; kaydedilemiyorsa nedeni yazıyor.
+- **Değişen dosyalar:** `client/src/results/ResultExport.tsx`, `client/src/styles.css`, `client/src/__tests__/resultExport.test.tsx`.
+- **Testler:** client 128/128, typecheck yeşil. **Elle doğrulama:** Playwright, sokak sonucu (dış servisler sahte).
+- **Sözleşme etkisi:** yok.
+
 ### 13 Ara 05:00 · Denetim 3 düzeltmeleri (arayüz)
 - **Yapan:** Bekir (+ Claude Code), `claude/project-thread-80djbf`.
 - **Ne yapıldı:** (1) Sokak planında bant adları ağaç dairelerinin altında kalmıyor; adların arkasına beyaz kutu çiziliyor. (2) Arsa sonucunda bitki örtüsü ve toprak kartları düğmeye basmadan geliyor (`POST /api/satellite/earth`, görüntü ve yapay zekâ çağrısı yok). (3) Kayıtlı demolar listesi sunucudan geliyor; bu bilgisayarda kaydedilen gerçek demolar örnek verinin önünde. Örnek veride "fixture" ve geliştirici notları kaldırıldı, "Seçtiğiniz seçenek" yerine demoda "Kayıttaki seçenek". (4) Sonuç sayfasının altında "Sonucu sakla": JSON indirme ve canlı sonuçta "Demo olarak kaydet". (5) Mobilde kısa sayfa: ağaç listesinde 3 seçenek açık, gerisi "Diğer N seçeneği göster" içinde; bölüm bağlantıları tek satırda yana kayıyor. (6) Uydu katmanı adlarında 10 m, büyütülünce haritada "bulanık görünür" notu.
