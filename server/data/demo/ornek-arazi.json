@@ -5,7 +5,7 @@
   "location": {
     "lat": 41,
     "lon": 28.98,
-    "label": "Örnek veri (fixture) · İstanbul boş arazi"
+    "label": "Örnek veri · İstanbul boş arazi"
   },
   "mode": "polygon",
   "area_type": {
@@ -182,7 +182,7 @@
         "Yağmur bahçesi drenaj doğrulanırsa uygulanabilir."
       ],
       "assumptions": [
-        "Örnek veri (fixture): dengeli şablon 40/25/20/15; C7 senaryo motoru tamamlanınca yeniden üretilecek."
+        "Örnek veri: dengeli şablon; gerçek hesap sonucu değildir."
       ]
     },
     {
@@ -245,14 +245,14 @@
         "Yağmur bahçesi drenaj doğrulanırsa uygulanabilir."
       ],
       "assumptions": [
-        "Örnek veri (fixture): ekolojik şablon 55/15/10/20; C7 senaryo motoru tamamlanınca yeniden üretilecek."
+        "Örnek veri: ekolojik şablon; gerçek hesap sonucu değildir."
       ]
     }
   ],
   "warnings": [
-    "Kayıtlı örnek demo: P3 fixture verisi; gerçek saha analizi değildir.",
-    "Örnek veri (fixture): canlı sonuç değildir.",
-    "Ölçüm ve senaryo değerleri plan örneğidir (30 m × 20 m saha, 8 m × 10 m korunan alan, 520 m² aday); C2/C7 motorları aynı ölçüm ve dağılımı veriyor.",
+    "Kayıtlı örnek demo: örnek veri; gerçek saha analizi değildir.",
+    "Örnek veri: canlı sonuç değildir.",
+    "Ölçüm ve senaryo değerleri plan örneğidir (30 m × 20 m saha, 8 m × 10 m korunan alan, 520 m² aday).",
     "İklim verisi yok: bitki önerileri en fazla koşullu olur."
   ]
 }

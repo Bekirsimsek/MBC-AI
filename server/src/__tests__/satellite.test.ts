@@ -84,6 +84,10 @@ describe('POST /api/satellite', () => {
       const big = await post({ ...req, polygon: { type: 'Polygon', coordinates: [[[29, 41], [29 + D, 41], [29 + D, 41 + D], [29, 41 + D], [29, 41]]] } });
       expect(big.status).toBe(400);
       expect(await big.json()).toMatchObject({ error: { code: 'AREA_TOO_LARGE' } });
+      const earth = await fetch(url + '/earth', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ polygon: req.polygon }) });
+      expect(earth.status).toBe(200);
+      expect(await earth.json()).toMatchObject({ ndvi: { status: 'unavailable' } });
+      expect((await fetch(url + '/earth', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status).toBe(400);
     } finally { await new Promise<void>((resolve) => server.close(() => resolve())); }
   });
 });

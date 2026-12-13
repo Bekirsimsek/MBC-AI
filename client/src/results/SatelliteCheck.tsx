@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import type { Analysis, Polygon, SatelliteRequest, SatelliteResult } from '@urban2053/shared';
+import { useEffect, useState } from 'react';
+import type { Analysis, EarthFactsResult, Polygon, SatelliteRequest, SatelliteResult } from '@urban2053/shared';
 import { LAND_COVER_TR, photoFacts } from '@urban2053/shared';
-import { checkSatellite } from '../api';
+import { checkSatellite, getEarthFacts } from '../api';
 import { EarthFacts } from './EarthFacts';
 
 const CERTAINTY_TR = { low: 'düşük', medium: 'orta', high: 'yüksek' } as const;
@@ -25,11 +25,20 @@ function Outline({ result }: { result: SatelliteResult }) {
   </svg>;
 }
 
-export function SatelliteCheck({ analysis, landUseTr, initial = null }: { analysis: Analysis; landUseTr: string | null; initial?: SatelliteResult | null }) {
+export function SatelliteCheck({ analysis, landUseTr, initial = null, initialEarth = null }: { analysis: Analysis; landUseTr: string | null; initial?: SatelliteResult | null; initialEarth?: EarthFactsResult | null }) {
   const request = satelliteRequest(analysis, landUseTr);
   const [result, setResult] = useState<SatelliteResult | null>(initial);
+  const [earth, setEarth] = useState<EarthFactsResult | null>(initialEarth);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const polygonKey = request ? JSON.stringify(request.polygon) : null;
+  // Vegetation and soil come without pressing the button: one cached request per opened result, no image and no AI.
+  useEffect(() => {
+    if (!polygonKey || initial || initialEarth) return;
+    let live = true;
+    getEarthFacts({ polygon: JSON.parse(polygonKey) as Polygon }).then((r) => { if (live) setEarth(r); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [polygonKey, initial, initialEarth]);
   if (!request) return null;
   const run = () => {
     setBusy(true); setError(null);
@@ -38,7 +47,8 @@ export function SatelliteCheck({ analysis, landUseTr, initial = null }: { analys
   const r = result?.reading ?? null;
   return <section className="result-card satellite-check" aria-labelledby="satellite-heading" aria-busy={busy}>
     <h3 id="satellite-heading">Uydu görüntüsüyle kontrol</h3>
-    <p className="note">Alanın uydu görüntüsü alınır; bitki örtüsü uydudan ölçülür ve toprak hakkında kısa bilgi eklenir. Yapay zekâ görüntüde gördüklerini bunlarla, sizin seçiminizle ve fotoğraftaki gözlemlerle karşılaştırır; ölçümle çelişen yorum işaretlenir.</p>
+    <p className="note">Bitki örtüsü uydudan ölçülür ve toprak hakkında kısa bilgi kendiliğinden gösterilir. Düğmeyle alanın uydu görüntüsü de alınır; yapay zekâ görüntüde gördüklerini bunlarla, sizin seçiminizle ve fotoğraftaki gözlemlerle karşılaştırır; ölçümle çelişen yorum işaretlenir.</p>
+    {!result && earth && <EarthFacts ndvi={earth.ndvi} soil={earth.soil} scope="lot" />}
     {!result && <button type="button" className="secondary" onClick={run} disabled={busy}>{busy ? 'Uydu görüntüsü alınıyor…' : 'Uydu görüntüsüyle kontrol et'}</button>}
     {error && <p role="alert" className="note">{error}</p>}
     {result && <>

@@ -21,6 +21,14 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 05:00 · Denetim 3 düzeltmeleri (P3 tarafı)
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-80djbf`.
+- **Ne yapıldı:** Arazi taraması notundaki "Toprak verisi yok" cümlesi, gösterilen toprak kartıyla çelişiyordu; not artık parça sınıfının topraksız belirlendiğini ve toprak bilgisinin bölge geneli model tahmini olduğunu söylüyor. `EarthFactsRequestSchema` / `EarthFactsResultSchema` (yalnız NDVI ve toprak) ve `DemoSummarySchema` (demo listesi) eklendi.
+- **Değişen dosyalar:** `shared/src/landScan.ts`, `shared/src/satellite.ts`, `shared/src/schemas.ts`.
+- **Testler:** shared 255/255 (şemalar sunucu ve arayüz testlerinde kullanılıyor).
+- **Sözleşme etkisi:** S3'e iki yeni uç için şema eklendi (`POST /api/satellite/earth`, `GET /api/demo`); mevcut şemalar değişmedi.
+- **Varsayımlar:** yok. **Açık işler:** yok.
+
 ### 13 Ara 03:40 · Ek iş · Sokak planı denetim bulguları (P3)
 - **Yapan:** Bekir (+ Claude Code), `claude/project-thread-6t0hka`.
 - **Ne yapıldı:** (1) `streetPlan` yol bandı artık binadan binaya genişliği taşıt yolu diye göstermiyor; taşıt yolu yalnız iki kaldırım çıkarılabiliyorsa "yaklaşık" yazılıyor, sığmıyorsa söyleniyor. (2) `treeClearanceM`: ağaç merkezi engelden ve sokak ucundan en az yarım çukur (0,5 m) uzakta; plan, senaryo motoru, tasarım tablosu ve kararlar aynı payı kullanıyor. (3) `streetFactsFromMap` tek orta noktaya en yakın yolu değil, çizgi boyunca 3 noktada ortalama en yakın ve yönü ≤35° uyan yolu seçiyor; uyan yol yoksa "bilinmiyor".

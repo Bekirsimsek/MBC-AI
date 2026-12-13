@@ -42,7 +42,8 @@ describe('Kayıtlı demolar', () => {
     expect(state.step).toBe(4);
     expect(state.mode).toBe('polygon');
     expect(state.analysis?.is_demo).toBe(true);
-    expect(state.placeLabel).toContain('fixture');
+    expect(state.placeLabel).toContain('Örnek veri');
+    expect(state.placeLabel).not.toContain('fixture');
     expect(state.climate).not.toBe('loading');
     expect(state.error).toBeNull();
     expect(wizardReducer(state, { type: 'reset' })).toEqual(initialWizardState);

@@ -21,6 +21,14 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 05:00 · Denetim 3 düzeltmeleri (sunucu)
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-80djbf`.
+- **Ne yapıldı:** `POST /api/satellite/earth` yalnız NDVI ve SoilGrids özetini döndürür (görüntü yok, yapay zekâ yok; iki kaynak kendi önbelleğinde). `GET /api/demo` diskteki geçerli demoları listeler. Örnek demo dosyasında "fixture", "C7 motoru" gibi geliştirici ifadeleri kullanıcıya görünen metinlerden çıkarıldı (kimlikler aynı). Eski PR 1 (C10) içeriği `main`'de olduğu için kapatıldı.
+- **Değişen dosyalar:** `routes/{satellite,demo}.ts`, `services/{satellite,demo}.ts`, `data/demo/ornek-arazi.json`, `README.md`; testler `satellite`, `grounding`, `resilience`.
+- **Testler:** server 156/156.
+- **Sözleşme etkisi:** S3'e iki yeni uç (geriye uyumlu).
+- **Açık işler / riskler:** `/api/satellite/earth` canlı NDVI/SoilGrids ile bu ortamdan denenemedi (dış ağ kapalı).
+
 ### 13 Ara 01:30 · Ek iş · Yapay zekâ doğruluğu: kanıta bağlama, sunucu doğrulaması, NDVI ve toprak
 - **Yapan:** Bekir (+ Claude Code), `claude/project-thread-sq91j7`.
 - **Ne yapıldı:** Fotoğraf yanıtı sayısal metin, kanıtsız sorun, tutarsız genişlik ve tekrar eden müdahale için denetlenir; bir kez gerekçeyle yeniden sorulur, sonra yalnız kanıtlı kısım tutulur. Sokak önerileri her madde için dayanak (`basis`) taşır; olmayan veriye dayandırma ve önerilmeyen bitki adı reddedilir. Uydu yorumu Planetary Computer'dan ölçülen Sentinel-2 NDVI ile karşılaştırılır; çelişki bir kez yeniden sorulur, sürerse güven düşürülür ve ekranda belirtilir. SoilGrids 0–30 cm toprak verisi uydu kontrolüne ve arazi taramasına eklendi (sınıflamayı değiştirmez).
