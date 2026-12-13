@@ -69,6 +69,14 @@ describe('city routes', () => {
   it('lists cities, serves a profile and a plan, and 404s unknown cities', async () => {
     const list = await (await fetch(base)).json() as { id: string; name_tr: string }[];
     expect(list.map((c) => c.name_tr)).toContain('İstanbul');
+    expect(list).toContainEqual(expect.objectContaining({ id: 'karabuk', name_tr: 'Karabük' }));
+    for (const id of ['istanbul', 'karabuk']) {
+      const city = await (await fetch(base + '/' + id)).json() as CityProfile;
+      expect(city.id).toBe(id);
+      for (const key of ['warming', 'projected_warming', 'pm2_5', 'emissions_total']) {
+        expect(city.indicators.find(i => i.key === key)?.value).toEqual(expect.any(Number));
+      }
+    }
     const profile = await (await fetch(base + '/ankara')).json() as CityProfile;
     expect(profile.name_tr).toBe('Ankara');
     const res = await fetch(base + '/ankara/plan', { method: 'POST' });
@@ -76,4 +84,25 @@ describe('city routes', () => {
     expect((await fetch(base + '/atlantis')).status).toBe(404);
     expect((await fetch(base + '/atlantis/plan', { method: 'POST' })).status).toBe(404);
   });
+});
+
+it('reuses a plan only while the same-day profile is unchanged', async () => {
+  const profile = (await cities.profile('istanbul'))!;
+  const mock = createCityPlanWriter({ AI_PROVIDER: 'mock' });
+  const write = vi.fn(mock.write);
+  const server = createApp({ env: {}, cities: { list: cities.list, profile: async () => profile },
+    cityPlan: { name: 'mock', write } }).listen(0, '127.0.0.1');
+  try {
+    await new Promise<void>(resolve => server.once('listening', resolve));
+    const url = 'http://127.0.0.1:' + (server.address() as AddressInfo).port + '/api/cities/istanbul/plan';
+    const request = async () => CityPlanSchema.parse(await (await fetch(url, { method: 'POST' })).json());
+    expect((await request()).source).toBe('mock');
+    await request();
+    expect(write).toHaveBeenCalledTimes(1);
+    profile.indicators = profile.indicators.filter(i => i.source !== 'cmip6');
+    await request();
+    expect(write).toHaveBeenCalledTimes(2);
+  } finally {
+    await new Promise<void>(resolve => server.close(() => resolve()));
+  }
 });

@@ -9,6 +9,8 @@ const providers = new Map([
   ['POST ' + PC_STATS_URL, 'ndvi'],
   ['GET ' + SOILGRIDS_URL, 'soilgrids'],
   ['GET https://archive-api.open-meteo.com/v1/archive', 'era5'],
+  ['GET https://climate-api.open-meteo.com/v1/climate', 'cmip6'],
+  ['GET https://air-quality-api.open-meteo.com/v1/air-quality', 'cams'],
   ['GET https://api.open-meteo.com/v1/elevation', 'elevation'],
   ['GET ' + SATELLITE_WMS_URL, 'eox'],
   ['GET https://nominatim.openstreetmap.org/search', 'search'],
