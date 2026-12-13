@@ -1,6 +1,7 @@
 import { biggestTreeFitting } from './designDecisions.js';
 import { plantingPositions } from './geometry.js';
 import { CORRIDOR_EXTRA_PEDESTRIAN_M, GOAL_TR } from './scenarios.js';
+import { assessBikeLane } from './bikeLane.js';
 import { assessSidewalk, treeClearanceM, TREE_PIT_MIN_M, TREE_STRIP_MIN_M } from './sidewalkStandard.js';
 import { designScenario, wideningOption } from './streetDesign.js';
 import type { Analysis } from './schemas.js';
@@ -9,7 +10,7 @@ import type { Analysis } from './schemas.js';
  * Bird's-eye schematic plan of one sidewalk, drawn from the computed design (no image model). All widths, positions and
  * counts come from the measurements, the regulation table and the scenario engine.
  */
-export type PlanBandKind = 'property' | 'walk' | 'strip' | 'road';
+export type PlanBandKind = 'property' | 'walk' | 'strip' | 'bike' | 'bike_buffer' | 'road';
 export interface PlanBand {
   kind: PlanBandKind;
   width_m: number | null;
@@ -28,6 +29,8 @@ export interface StreetPlan {
   plant_name: string | null;
   /** What the plan shows: a scenario, a regulation-renewed sidewalk, or today's sidewalk with nothing to plant. */
   basis: string;
+  /** Plain Turkish: the bicycle path drawn in the plan, or why the street gets none. Null when the road width is unknown. */
+  bike_note: string | null;
 }
 
 const fmt = (v: number): string => String(Math.round(v * 100) / 100).replace('.', ',');
@@ -45,7 +48,26 @@ function roadBand(roadM: number | null, sidewalkEachM: number | null, when = '')
   return { kind: 'road', width_m: carriageway, label: `Taşıt yolu yaklaşık ${fmt(carriageway)} m${when} (binadan binaya ${fmt(roadM)} m eksi iki kaldırım)` };
 }
 
+/**
+ * Adds the bicycle path (between the sidewalk and the carriageway) when the street is wide enough; the carriageway is
+ * then what is left after two sidewalks and two paths, the same number the design table gives.
+ */
 export function streetPlan(analysis: Analysis): StreetPlan | null {
+  const plan = sidewalkPlan(analysis);
+  if (!plan) return null;
+  const bike = assessBikeLane(analysis);
+  if (bike.status === 'unknown') return { ...plan, bike_note: null };
+  if (bike.status === 'too_narrow') return { ...plan, bike_note: bike.summary };
+  const bands = plan.bands.filter((b) => b.kind !== 'road');
+  bands.push(
+    { kind: 'bike', width_m: bike.path_m, label: `Bisiklet yolu ${fmt(bike.path_m)} m (tek yönlü)` },
+    { kind: 'bike_buffer', width_m: bike.buffer_m, label: `Emniyet şeridi ${fmt(bike.buffer_m)} m` },
+    { kind: 'road', width_m: bike.carriageway_after_m, label: `Taşıt yolu yaklaşık ${fmt(bike.carriageway_after_m!)} m (binadan binaya ${fmt(bike.road_width_m!)} m eksi iki yanda ${fmt(bike.sidewalk_each_m)} m kaldırım ve bisiklet yolu)` },
+  );
+  return { ...plan, bands, bike_note: bike.summary };
+}
+
+function sidewalkPlan(analysis: Analysis): Omit<StreetPlan, 'bike_note'> | null {
   if (analysis.mode !== 'corridor') return null;
   const length = value(analysis, 'corridor_length');
   if (length === null || length <= 0) return null;

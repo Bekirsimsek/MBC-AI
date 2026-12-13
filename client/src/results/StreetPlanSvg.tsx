@@ -12,7 +12,7 @@ const INK = '#344b46';
 const STRIP_TEXTURE = { trees: 'garden', planting: 'garden', paving: 'paving', pits_paving: 'paving', none: 'walk' } as const;
 const TEXTURE_LABEL = {
   property: 'Bina önü payı', walk: 'Kaldırım taşı', garden: 'Bitkili şerit', paving: 'Su geçiren kaplama',
-  road: 'Asfalt', obstacle: 'Engel · dikim yapılmaz',
+  bike: 'Bisiklet yolu', bike_buffer: 'Emniyet şeridi', road: 'Asfalt', obstacle: 'Engel · dikim yapılmaz',
 };
 
 function material(kind: PlanBand['kind'], fill: StreetPlan['fill']) {
@@ -24,6 +24,8 @@ function bandTitle(band: PlanBand, fill: StreetPlan['fill']) {
     case 'property': return 'Bina önü payı';
     case 'walk': return fill === 'none' ? 'Kaldırım' : 'Engelsiz yürüme';
     case 'strip': return fill === 'paving' ? 'Geçirgen şerit' : fill === 'planting' ? 'Bitkili şerit' : fill === 'none' ? 'Şerit' : 'Ağaç şeridi';
+    case 'bike': return 'Bisiklet yolu';
+    case 'bike_buffer': return 'Emniyet şeridi';
     case 'road': return 'Taşıt yolu';
   }
 }
@@ -71,6 +73,10 @@ function PlanDrawing({ plan, id }: { plan: StreetPlan; id: string }) {
     {bands.map(b => <g key={b.kind}>
       <rect x={LEFT} y={b.top} width={SPAN} height={b.h} stroke="#7e897e"
         fill={url(material(b.kind, plan.fill))} />
+      {b.kind === 'bike' && <g>
+        <path d={`M${LEFT} ${b.top + b.h / 2}h${SPAN}`} stroke="#f4f3e9" strokeWidth="2" strokeDasharray="14 12" />
+        {[0.2, 0.5, 0.8].map(f => <use key={f} href={'#' + id + 'bicycle'} x={LEFT + f * SPAN} y={b.top + b.h / 2} />)}
+      </g>}
       {b.kind === 'road' && <g>
         <rect x={LEFT} y={b.top} width={SPAN} height="9" fill={url('curb')} stroke="#535e5e" />
         <path d={`M${LEFT} ${b.top + 10}h${SPAN}`} stroke="#343d40" strokeWidth="3" opacity=".55" />
@@ -153,8 +159,10 @@ export function StreetPlanSvg({ analysis }: { analysis: Analysis }) {
       {plan.fill === 'planting' && <strong>Bitkilendirme</strong>}
       {plan.fill === 'paving' && <strong>Su geçiren kaplama</strong>}
       {plan.plant_name && (plan.trees_m.length > 0 || plan.fill === 'planting') && <span>{plan.plant_name}</span>}
+      {plan.bands.some(b => b.kind === 'bike') && <strong>Bisiklet yolu</strong>}
       {road && <span>{road.label}</span>}
     </div>
+    {plan.bike_note && <p className="street-bike-note"><strong>Bisiklet yolu</strong> {plan.bike_note}</p>}
     <PlanLegend plan={plan} id={id} />
     {plan.obstacles.length > 0 && <div className="street-exclusions">
       <h4>İşaretlenen engeller</h4>

@@ -38,6 +38,7 @@ export * from './plants.js';
 export * from './scenarios.js';
 export * from './suitability.js';
 export * from './sidewalkStandard.js';
+export * from './bikeLane.js';
 export * from './advice.js';
 export * from './roadWidth.js';
 export * from './designDecisions.js';

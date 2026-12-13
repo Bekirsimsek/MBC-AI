@@ -2,14 +2,15 @@ import type { Analysis, PlantCandidate } from './schemas.js';
 import { freeSegments, plantingCount } from './geometry.js';
 import { assessSidewalk, treeClearanceM, TREE_STRIP_MIN_M, type SidewalkAssessment } from './sidewalkStandard.js';
 import { recommendedScenario } from './alternatives.js';
+import { assessBikeLane } from './bikeLane.js';
 import { GOAL_TR } from './scenarios.js';
 
 /**
- * "Tasarım kararları": six questions a street design must answer, each from the engines, the map, the photo and the
+ * "Tasarım kararları": seven questions a street design must answer, each from the engines, the map, the photo and the
  * regulation. Every answer names its sources; when data is missing the answer says which input unlocks it.
  * No number is produced here that the engines do not already support (AGENTS.md §5.3–5.4).
  */
-export type DecisionId = 'side' | 'green_area' | 'trees' | 'existing_trees' | 'priority' | 'ai_effect';
+export type DecisionId = 'side' | 'green_area' | 'trees' | 'existing_trees' | 'bike' | 'priority' | 'ai_effect';
 export interface DesignDecision {
   id: DecisionId;
   question: string;
@@ -234,7 +235,17 @@ function aiEffectDecision(analysis: Analysis, s: SidewalkAssessment): DesignDeci
     detail: effects, sources: [`fotoğraf analizi (${photo.model})`], status: 'answered', unlock: null };
 }
 
-/** The six design decisions for a street analysis; null for a vacant lot. */
+function bikeDecision(analysis: Analysis): DesignDecision {
+  const b = assessBikeLane(analysis);
+  const road = analysis.measurements.find((m) => m.key === 'road_width');
+  const roadSource = !road || road.value === null ? null : road.method === 'field' ? 'sizin yazdığınız yol genişliği'
+    : road.method === 'ai_observation' ? 'fotoğraftan yol tahmini (düşük güven)' : 'haritadan yol genişliği (binadan binaya)';
+  return { id: 'bike', question: 'Bu sokağa bisiklet yolu yapılabilir mi?', answer: b.summary, detail: b.notes,
+    sources: [...b.sources, ...(roadSource ? [roadSource] : [])], status: b.status === 'unknown' ? 'missing' : 'answered',
+    unlock: b.status === 'unknown' ? 'Çizim adımında yol genişliğini (binadan binaya) yazın veya haritadan ölçtürün.' : null };
+}
+
+/** The seven design decisions for a street analysis; null for a vacant lot. */
 export function designDecisions(analysis: Analysis): DesignDecision[] | null {
   if (analysis.mode !== 'corridor') return null;
   const s = assessSidewalk(analysis.measurements, analysis.params);
@@ -243,6 +254,7 @@ export function designDecisions(analysis: Analysis): DesignDecision[] | null {
     greenAreaDecision(analysis, s),
     treesDecision(analysis, s),
     existingTreesDecision(analysis),
+    bikeDecision(analysis),
     priorityDecision(analysis, s),
     aiEffectDecision(analysis, s),
   ];

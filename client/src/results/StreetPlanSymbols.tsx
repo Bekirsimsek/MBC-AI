@@ -28,6 +28,18 @@ export function StreetPlanSymbols({ id }: { id: string }) {
       <path d="M3 3h2m12 5h1m8 10h2m-18 6h1m22-20h2M3 16h1m14 1h1m17 6h1" stroke="#899194" strokeWidth="1.1" />
       <path d="M7 9h1m17-5h1m-14 10h2m14 10h2m4-12h1M3 27h2m12-3h2" stroke="#4e575c" />
     </pattern>
+    <pattern id={id + 'bike'} width="40" height="40" patternUnits="userSpaceOnUse">
+      <rect width="40" height="40" fill="#7d9fc0" />
+      <path d="M6 9h1m19 14h1M14 31h1" stroke="#9db8d2" strokeWidth="1.2" />
+    </pattern>
+    <pattern id={id + 'bike_buffer'} width="12" height="12" patternUnits="userSpaceOnUse">
+      <rect width="12" height="12" fill="#d8dad3" />
+      <path d="M-1 13 13-1" stroke="#f7f7f2" strokeWidth="3" />
+    </pattern>
+    <g id={id + 'bicycle'} fill="none" stroke="#f7f7f2" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="-9" cy="3" r="6" /><circle cx="9" cy="3" r="6" />
+      <path d="M-9 3-3-7h10L9 3M-3-7 0 3h-9M0 3 7-7M-5-10h4M5-10h4" />
+    </g>
     <pattern id={id + 'curb'} width="34" height="9" patternUnits="userSpaceOnUse">
       <rect width="34" height="9" fill="#d3d1c9" />
       <path d="M1 0V9" stroke="#858c84" />
