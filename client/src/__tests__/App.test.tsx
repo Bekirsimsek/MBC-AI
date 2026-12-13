@@ -14,7 +14,8 @@ import { App } from '../App';
 describe('App skeleton', () => {
   it('renders the product name and describes it as a decision support system', () => {
     const html = renderToString(<App />);
-    expect(html).toContain('URBAN2053');
+    expect(html).toContain('Kentİz 2053');
+    expect(html).toContain('Sokaktan kente, sürdürülebilir tasarım.');
     expect(html).toContain('karar destek sistemi');
     expect(html).toContain('alternatifleri karşılaştıran ve geleceğin şehirlerini şematik planlarla görselleştiren bir karar destek sistemidir.');
   });

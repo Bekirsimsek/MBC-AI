@@ -1,5 +1,5 @@
 import { type Analysis, type GeometryMode, type PlantRecord } from '@urban2053/shared';
-import { Suspense, lazy, useEffect, useMemo, useReducer, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { createAnalysis, getAnalysis, getPlantCatalog, requestClimate, reverseGeocode, saveScenarios } from './api';
 import { LocationStep } from './LocationStep';
 import { DrawStep } from './DrawStep';
@@ -8,6 +8,8 @@ import { PreferencesStep } from './PreferencesStep';
 import { ResultsStep } from './ResultsStep';
 import { DemoPicker } from './DemoPicker';
 import { DEMO_BADGE_TR, type DemoEntry } from './demos';
+import { Hero } from './hero/Hero';
+import { PRODUCT_NAME_TR, PRODUCT_SLOGAN_TR, type HeroTask } from './hero/heroSlides';
 import { SCAN_TITLE_TR } from './landScan/scanView';
 import { lotReady, lotSuitability } from './lotSuitability';
 import { CLIMATE_STATUS_TR, MODE_TITLE_TR, canReuseAnalysis, stepLabel, initialWizardState, landUseReady, nextStep, paramsForMode, prevStep, stepsFor, wizardReducer } from './wizardState';
@@ -26,12 +28,32 @@ const SCAN_OPTION = { title: SCAN_TITLE_TR, text: 'Haritada bir bölge seçin; s
 /** Fourth choice: saved results that open offline, for the jury demo. */
 const DEMO_OPTION = { title: 'Kayıtlı demolar', text: 'Önceden kaydedilmiş bir analizi internet olmadan doğrudan sonuç ekranında açın. Canlı sonuç değildir, öyle etiketlenir.' };
 
+/** Brings the app (below the opening carousel) to the top of the screen. */
+function scrollToApp(smooth = true) {
+  if (typeof document === 'undefined') return;
+  const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.getElementById('uygulama')?.scrollIntoView?.({ behavior: smooth && !reduced ? 'smooth' : 'auto', block: 'start' });
+}
+
 export function App() {
   const [state, dispatch] = useReducer(wizardReducer, initialWizardState);
   const [scanning, setScanning] = useState(false);
   const [picking, setPicking] = useState(false);
   const [demoEntry, setDemoEntry] = useState<DemoEntry | null>(null);
   const isDemo = state.analysis?.is_demo === true && state.step === 4;
+  // The opening carousel sits above the first screen only; once a task is under way the app starts at the top.
+  const showHero = state.step === 0;
+  const lastStep = useRef(state.step);
+  useEffect(() => {
+    const from = lastStep.current; lastStep.current = state.step;
+    if (from === state.step) return;
+    if (state.step === 0) scrollToApp(false); else if (from === 0) window.scrollTo?.({ top: 0 });
+  }, [state.step]);
+  function startFromHero(task: HeroTask) {
+    if (task === 'scan') pickTask('scan');
+    else if (task) { pickTask('wizard'); dispatch({ type: 'mode', mode: task }); }
+    scrollToApp();
+  }
   function pickTask(task: 'wizard' | 'scan' | 'demo') { setScanning(task === 'scan'); setPicking(task === 'demo'); }
   function openDemo(analysis: Analysis, entry: DemoEntry) {
     setDemoEntry(entry); setPicking(false); setScanning(false);
@@ -103,14 +125,15 @@ export function App() {
     dispatch({ type: 'location', location: { lat: cell.center.lat, lng: cell.center.lon } });
     dispatch({ type: 'draftSite', site: { type: 'Polygon', coordinates: [[[b.west, b.south], [b.east, b.south], [b.east, b.north], [b.west, b.north], [b.west, b.south]]] } });
     dispatch({ type: 'step', step: 0 });
-    window.scrollTo?.({ top: 0, behavior: 'smooth' });
+    scrollToApp();
   }
 
   const primaryLabel = state.loading ? 'Bekleyin…' : state.step === 3 ? (state.mode === 'polygon' ? 'Planı oluştur' : 'Seçenekleri hazırla') : 'İleri';
   return <div className="app-shell">
-    <header className="app-header">
+    {showHero && <Hero onStart={startFromHero} />}
+    <header className="app-header" id="uygulama">
       <div className="app-header-inner">
-        <div className="brand"><span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 19c0-8 5.5-13 14-14-.5 8.5-5.5 14-14 14Z" /><path d="M5 19 13 11" /></svg></span><div><h1>URBAN2053</h1><p className="tagline">Sürdürülebilir sokak ve kent tasarımı için yapay zekâ destekli karar destek sistemi</p></div></div>
+        <div className="brand"><span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 19c0-8 5.5-13 14-14-.5 8.5-5.5 14-14 14Z" /><path d="M5 19 13 11" /></svg></span><div>{showHero ? <p className="brand-name">{PRODUCT_NAME_TR}</p> : <h1>{PRODUCT_NAME_TR}</h1>}<p className="tagline">{PRODUCT_SLOGAN_TR}</p></div></div>
       </div>
     </header>
     <main className="app-main">
@@ -120,7 +143,7 @@ export function App() {
       {state.analysis && state.step < 4 && <p className="climate-status" role="status"><span className={`climate-dot ${state.climate}`} aria-hidden="true" />{CLIMATE_STATUS_TR[state.climate]}</p>}
       <div className="step-card">
         {state.step === 0 && <section className="wizard-step">
-          <p className="product-intro">URBAN2053, mevcut şehir dokusunu yapay zekâ ile analiz eden; iklim, erişilebilirlik ve fiziksel kısıtları birlikte değerlendirerek sürdürülebilir sokak ve boş arazi tasarımları üreten, tarıma ve ağaçlandırmaya uygun arazileri tarayan, alternatifleri karşılaştıran ve geleceğin şehirlerini şematik planlarla görselleştiren bir karar destek sistemidir.</p>
+          <p className="product-intro">{PRODUCT_NAME_TR}, mevcut şehir dokusunu yapay zekâ ile analiz eden; iklim, erişilebilirlik ve fiziksel kısıtları birlikte değerlendirerek sürdürülebilir sokak ve boş arazi tasarımları üreten, tarıma ve ağaçlandırmaya uygun arazileri tarayan, alternatifleri karşılaştıran ve geleceğin şehirlerini şematik planlarla görselleştiren bir karar destek sistemidir.</p>
           <fieldset className="choice-group mode-choice"><legend><h2>Ne yapmak istiyorsunuz?</h2></legend><div className="choice-grid">{MODE_OPTIONS.map((option) => <label key={option.value} className={`choice-card big${!scanning && !picking && state.mode === option.value ? ' selected' : ''}`}><input type="radio" name="analysis-mode" value={option.value} checked={!scanning && !picking && state.mode === option.value} onChange={() => { pickTask('wizard'); dispatch({ type: 'mode', mode: option.value }); }} /><span className="choice-title">{option.title}</span><span className="choice-text">{option.text}</span></label>)}<label className={`choice-card big${scanning ? ' selected' : ''}`}><input type="radio" name="analysis-mode" value="scan" checked={scanning} onChange={() => pickTask('scan')} /><span className="choice-title">{SCAN_OPTION.title}</span><span className="choice-text">{SCAN_OPTION.text}</span></label><label className={`choice-card big demo-choice${picking ? ' selected' : ''}`}><input type="radio" name="analysis-mode" value="demo" checked={picking} onChange={() => pickTask('demo')} /><span className="choice-title">{DEMO_OPTION.title}</span><span className="choice-text">{DEMO_OPTION.text}</span></label></div></fieldset>
           {picking ? <DemoPicker onOpen={openDemo} /> : scanning ? <Suspense fallback={<p role="status" className="loading-note">Tarama ekranı açılıyor…</p>}><LandScanView onInspectCell={inspectCell} /></Suspense> : <LocationStep selectedPosition={state.location} onPositionSelect={(position) => dispatch({ type: 'location', location: position })} onStreetInfo={(info) => dispatch({ type: 'streetGuess', use: info?.street_use ?? null, evidence: info?.street_use_evidence ?? null, label: info?.label ?? null })} />}</section>}
         {state.step === 1 && state.analysis && <DrawStep key={state.analysis.id} draftSite={state.draftSite} analysisId={state.analysis.id} initialMode={state.mode} lockedMode center={state.location} savedGeometry={state.analysis.geometry} savedMeasurements={state.analysis.measurements} onModeChange={(mode) => dispatch({ type: 'mode', mode })} onSaved={() => { void refresh(state.analysis!.id); }} streetUse={state.params.street_use} />}
