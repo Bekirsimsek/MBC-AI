@@ -12,6 +12,7 @@ import { ScenarioCompare } from './results/ScenarioCompare';
 import { SourcesPanel } from './results/SourcesPanel';
 import { StreetAdvice } from './results/StreetAdvice';
 import { DesignDecisions } from './results/DesignDecisions';
+import { EcoCard } from './results/EcoCard';
 import { StreetDesignTable } from './results/StreetDesignTable';
 import { StreetPlanSvg } from './results/StreetPlanSvg';
 import { AlternativeCompare } from './results/AlternativeCompare';
@@ -72,6 +73,7 @@ export function ResultsStep({ analysis, placeLabel = null, streetLabel = null, s
     {sidewalk && <StreetPlanSvg analysis={analysis} />}
     {!landUse && !noPlanting && !designMode && <AlternativeCompare analysis={analysis} />}
     {sidewalk && <DesignDecisions analysis={analysis} />}
+    {!noPlanting && <EcoCard analysis={analysis} />}
     <section className="result-card climate-plain" aria-labelledby="place-heading">
       <h3 id="place-heading">{placeLabel ? `${placeLabel}: iklim` : 'Bu yerin iklimi'}</h3>
       {climateSentences(climate).map((line) => <p key={line}>{line}</p>)}

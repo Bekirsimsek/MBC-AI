@@ -21,6 +21,14 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 10:35 · Özellik · Ekolojik karne (gölge, karbon, yağmur suyu, tozlaşma)
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-am9l35`.
+- **Ne yapıldı:** `ecoCard(analysis)` sokak ve arsa tasarımı için dört satırlık karne üretir: olgun taç gölgesi (katalog taç genişliği + plan/ızgara ağaç yerleri, 3-30-300 %30 hedefiyle kıyas), karbon (taç alanı × Nowak vd. 2013 ABD kent katsayıları, "tahmin"), yağmur suyu (ERA5 yıllık yağış × yeşil/geçirgen alan, üst sınır) ve tozlaşma (katalogdaki yeni kaynaklı `pollinator` alanı). Sonuç ekranına `EcoCard` kartı eklendi.
+- **Değişen dosyalar:** `shared/src/ecoCard.ts`, `shared/src/schemas.ts` (ek alan `pollinator`, varsayılan `unknown`), `shared/src/index.ts`, `server/data/catalog/plants.json` + `README.md`, `client/src/results/EcoCard.tsx` + `ecoCard.css`, `client/src/ResultsStep.tsx` (tek satır), testler.
+- **Testler:** shared `ecoCard.test.ts` (9), client `ecoCard.test.tsx` (2); tüm testler ve build yeşil.
+- **Sözleşme etkisi:** S1'e geriye uyumlu ek alan (`pollinator`, varsayılanlı); CONTRACT_VERSION değişmedi.
+- **Varsayımlar / bilinmeyenler:** karbon katsayıları ABD kent ortalaması, Türkiye için doğrulanmadı; yağmur değeri buharlaşma/akış düşülmemiş üst sınır; kaynak sayfasında "Attracts" bilgisi olmayan bitki `unknown` (çekmez demek değil). Sebzeler için tozlayıcı kaynağı okunmadı, TODO(kaynak).
+
 ### 13 Ara 04:50 · Katalog · Türkiye aday türleri ve açık coğrafi veri kaynakları
 - **Yapan:** Bekir (+ Claude Code), `claude/project-thread-j3rm0i`.
 - **Ne yapıldı:** Türkiye'ye uygun 11 aday tür (saçlı meşe, gürgen, sedir, kızılağaç, Türk fındığı, zeytin, incir, nar, defne, biberiye, mercanköşk) NCSU/POWO/EUFORGEN/USU kaynaklarından okunup mevcut dönüştürme kurallarıyla `server/data/catalog/candidates/plants-tr.json` dosyasına yazıldı. Dosya sunucu tarafından **yüklenmez**; canlı katalogla birlikte aynı `validateCatalog` testinden geçer. Türkiye geneli açık coğrafi veri kaynak kataloğu `docs/veri-kaynaklari-turkiye.md` olarak eklendi (ham veri yok).

@@ -48,6 +48,7 @@ export * from './alternatives.js';
 export * from './streetPlan.js';
 export * from './lotPlan.js';
 export * from './landScan.js';
+export * from './ecoCard.js';
 export type { Result } from './result.js';
 
 
