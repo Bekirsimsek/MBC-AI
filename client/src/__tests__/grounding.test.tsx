@@ -20,8 +20,11 @@ describe('ölçülmüş bitki örtüsü ve toprak', () => {
     expect(h).toContain('Model tahmini, 250 m');
     expect(h).toContain('pH 7,6');
   });
-  it('says plainly when the data is missing and renders nothing without data', () => {
-    expect(html(<EarthFacts ndvi={null} soil={soilUnavailable()} scope="region" />)).toContain('şu an alınamadı');
+  it('hides a card whose data did not come back', () => {
+    const h = html(<EarthFacts ndvi={ndvi} soil={{ ...soilUnavailable(), status: 'no_data' }} scope="lot" />);
+    expect(h).toContain('Seyrek bitki örtüsü');
+    expect(h).not.toContain('Toprak');
+    expect(html(<EarthFacts ndvi={null} soil={soilUnavailable()} scope="region" />)).toBe('');
     expect(html(<EarthFacts ndvi={null} soil={null} scope="lot" />)).toBe('');
   });
 });

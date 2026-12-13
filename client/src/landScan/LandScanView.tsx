@@ -34,7 +34,7 @@ export function ScanResult({ scan, warnings, selected, onCellSelect, onInspectCe
         <summary>Uygun parçaların listesi ({good.length})</summary>
         <div className="details-body"><ul className="scan-cell-list">{good.map((c) => <li key={`${c.row}-${c.col}`}><button type="button" aria-pressed={c.row === selected?.row && c.col === selected?.col} onClick={() => onCellSelect({ row: c.row, col: c.col })}>Parça {c.row + 1}-{c.col + 1} · {CLASS_LABEL_TR[c.class]}</button></li>)}</ul></div>
       </details>}
-      {(ndvi || soil) && <div className="scan-notes">
+      {(ndvi?.status === 'ok' || soil?.status === 'ok') && <div className="scan-notes">
         <h3>Bölgenin bitki örtüsü ve toprağı</h3>
         <p className="note">Parça renkleri bu verilerle değişmez; bölge geneli için ek bilgidir.</p>
         <EarthFacts ndvi={ndvi} soil={soil} scope="region" />

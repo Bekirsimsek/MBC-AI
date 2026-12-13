@@ -5,7 +5,10 @@ const dec = (v: number | null, digits = 2) => (v === null ? '—' : v.toLocaleSt
 const pct = (v: number | null) => (v === null ? '—' : `%${v.toLocaleString('tr-TR', { maximumFractionDigits: 0 })}`);
 
 /** Measured vegetation and modelled topsoil, labelled with their sources; numbers come from the services, never from AI. */
-export function EarthFacts({ ndvi, soil, scope }: { ndvi: NdviSummary | null | undefined; soil: SoilSummary | null | undefined; scope: 'lot' | 'region' }) {
+export function EarthFacts({ ndvi: ndviIn, soil: soilIn, scope }: { ndvi: NdviSummary | null | undefined; soil: SoilSummary | null | undefined; scope: 'lot' | 'region' }) {
+  // A card without a value adds nothing: show only the measurements that came back.
+  const ndvi = ndviIn?.status === 'ok' ? ndviIn : null;
+  const soil = soilIn?.status === 'ok' ? soilIn : null;
   if (!ndvi && !soil) return null;
   const where = scope === 'lot' ? 'alanın' : 'bölgenin';
   return <div className="earth-facts" aria-label="Ölçülmüş bitki örtüsü ve toprak verisi">
