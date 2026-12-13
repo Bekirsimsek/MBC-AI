@@ -21,6 +21,10 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 08:47 · P2 · Gemini saha yanıtlarıyla sınıflandırma düzeltmesi
+- Codex, `p2/fix-photo-classification` dalında `56c6366` üzerine `photoClassification.ts` ve testlerini güncelledi. Üç gerçek cümle ilk sürümde başarısız oldu. Karma bitki gözlemi, yürüme alanı eksikliği ve kaldırım hasarı için sınırlı tam cümle kuralları eklendi.
+- Sahte sağlayıcıyla 18/18 sınıflandırma testi ve toplam 706/706 test geçti. Yeni canlı çağrı yapılmadı. [Kapsam, karşı örnekler ve kalan riskler](CODEX_P2_PHOTO_CLASSIFICATION_FIX.md).
+
 ### 13 Ara 08:41 · Ek iş · Fotoğraf sınıflandırması ve tavsiye güvenilirliği
 - **Yapan** P2 (Codex), `p2/fix-photo-classification`. Başlangıç `11145dd`.
 - **Kapsam** `src/services/ai/index.ts`, `photoClassification.ts` ve `advice.ts` içinde sınıflandırma, altyapı hasarı, dikim kısıtları ve tavsiye dayanağı kontrolleri eklendi. Sözleşmeler ve mevcut hata akışı korundu.

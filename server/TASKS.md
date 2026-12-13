@@ -61,4 +61,4 @@ Geliştirme sırasında ortaya çıkan işler buraya eklenir (`- [ ] açıklama 
 - [x] Earth Data önbellek güvenilirliği — `p2/fix-earth-cache`. Mod izolasyonu, aylık NDVI yenilemesi, SoilGrids hata ve süre yönetimi, eşzamanlı sorgular ve canlı açık → kapalı → açık doğrulaması tamamlandı.
 - [x] MapTiler backend MVP — `p2/maptiler-backend`. İsteğe bağlı Satellite ve Hybrid yapılandırması ile testler hazır. S3 onayı ve canlı hesap doğrulaması bekleniyor.
 - [x] Kamusal veri servislerinde bağlantı güvenilirliği — `p2/public-data-transport`. Kapsamı sınırlı proxy, iptal, güvenli hata günlükleri, 25 yeni test, İstanbul ve Konya canlı doğrulaması tamamlandı.
-- [x] Fotoğraf sınıflandırması ve tavsiye güvenilirliği — `p2/fix-photo-classification`. P2 kontrolleri ve 12 regresyon testi tamamlandı. [Rapor ve P3 bağımlılıkları](CODEX_P2_PHOTO_CLASSIFICATION_FIX.md).
+- [x] Fotoğraf sınıflandırması ve tavsiye güvenilirliği — `p2/fix-photo-classification`. Üç gerçek Gemini yanıtı ve karşı örneklerle birlikte 18 regresyon testi tamamlandı. [Rapor ve P3 bağımlılıkları](CODEX_P2_PHOTO_CLASSIFICATION_FIX.md).

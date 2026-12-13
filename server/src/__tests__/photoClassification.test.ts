@@ -143,3 +143,52 @@ describe('advice evidence and design targets', () => {
     expect(generate).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('Gemini field reports replayed through the mock provider', () => {
+  const mixed = { class: 'vegetation', certainty: 'high',
+    description: 'Sol tarafta eğimli yamaç üzerinde kuru otlar, çalılar ve ağaçlar bulunmaktadır.' };
+  const missing = obstacle('Yaya Yolu Eksikliği', 'Yol kenarında yürüme alanı bulunmadığından yaya geçişi kısıtlanmaktadır.');
+  // The report did not specify a type. Supply the required string without a classification hint.
+  const damage = obstacle('', 'Sol taraftaki kaldırımda eksik taşlar ve bozulmalar yürüme yolunu kısıtlamaktadır.');
+
+  it('preserves both the trees and the remaining vegetation at the reported location', async () => {
+    const photo = await analyze({ observations: [mixed] });
+    if (photo.status !== 'ok') throw Error('Invalid reply');
+    expect(photoFacts({ ...photo, model: 'test-provider' })).toMatchObject({
+      existing_trees: ['Sol tarafta eğimli yamaç üzerinde ağaçlar bulunmaktadır.'],
+      vegetation: ['Sol tarafta eğimli yamaç üzerinde kuru otlar ve çalılar bulunmaktadır.'],
+    });
+    expect(photo.observations.map(o => o.certainty)).toEqual(['high', 'high']);
+    expect(photo.candidate_zones).toEqual([]);
+  });
+
+  it.each([[missing, 'altyapı'], [damage, 'onarım']] as const)('records the evidence for %s as %s', async (item, issue) => {
+    expect(await analyze({ obstacles: [item] })).toMatchObject({
+      obstacles: [], observations: [{ class: 'sidewalk', description: item.description }],
+      sustainability_issues: [{ issue: expect.stringContaining(issue), evidence: item.description }],
+    });
+  });
+
+  it('keeps an already reported tree only once when splitting mixed cover', async () => {
+    const tree = { ...mixed, class: 'tree', description: 'Sol tarafta eğimli yamaç üzerinde ağaçlar bulunmaktadır.' };
+    expect(await analyze({ observations: [mixed, tree] })).toMatchObject({
+      observations: [{ class: 'vegetation', description: expect.stringContaining('kuru otlar ve çalılar') }, tree],
+    });
+  });
+
+  it('does not split negative, uncertain, low-confidence or future tree lists', async () => {
+    const observations = ['bulunmamaktadır', 'bulunabilir', 'dikilecektir', 'bulunup bulunmadığı bilinmiyor']
+      .map(end => ({ ...mixed, description: mixed.description.replace('bulunmaktadır', end) }));
+    observations.push({ ...mixed, certainty: 'low' }, { ...mixed, description: mixed.description.replace('.', '?') });
+    expect(await analyze({ observations })).toMatchObject({ observations });
+  });
+
+  it('keeps compound barriers even when the type alone indicates missing infrastructure', async () => {
+    const obstacles = [
+      { ...missing, description: 'Yol kenarında yürüme alanı bulunmadığından direk yaya geçişini kısıtlamaktadır.' },
+      obstacle('Direk', 'Sol taraftaki kaldırımda eksik taşlar ve elektrik direği yürüme yolunu kısıtlamaktadır.'),
+      obstacle('Tabela', damage.description + ' Tabela da geçişi engelliyor.'),
+    ];
+    expect(await analyze({ obstacles: [missing, ...obstacles, damage] })).toMatchObject({ obstacles });
+  });
+});

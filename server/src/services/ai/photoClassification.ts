@@ -4,6 +4,10 @@ import type { AiPhotoAnalysis } from '@urban2053/shared';
 const normalize = (s: string) => s.trim().toLocaleLowerCase('tr').replace(/\s+/g, ' ').replace(/[.!]$/, '');
 const location = /^(?:(?:yolun|sokağın|görüntünün|fotoğrafın) )?(?:sağda|solda|sağında|solunda|(?:sağ|sol|her iki) tarafta|(?:sağ|sol|her iki) tarafında|iki yanda|yol kenarında|kaldırımda|fotoğrafta)(?: da)? /;
 const visibleTree = /^(?:bir |mevcut |büyük |yetişkin |yüksek |uzun ){0,3}ağaç(?:lar)? (?:var|mevcut|görülüyor|görünüyor|bulunuyor|yer alıyor)$/;
+// Split only a closed botanical list sharing one affirmative present-tense predicate.
+const mixedTrees = /^((?:(?:sol|sağ) tarafta |yol kenarında )?(?:(?:eğimli )?yamaç üzerinde )?)((?:kuru )?otlar(?:, çalılar)?|çalılar) ve (ağaçlar) (bulunmaktadır|bulunuyor|görülüyor|var)[.!]?$/iu;
+const missingAccess = /^(?:yürüme alanı|yaya yolu|kaldırım) bulunmadığından yaya geçişi (?:kısıtlanmaktadır|kısıtlanıyor)$/;
+const pavementDamage = /^(?:(?:sol|sağ) taraftaki )?kaldırımda (?:eksik|kırık) taşlar(?: ve bozulmalar)? (?:yürüme yolunu|yaya geçişini) (?:kısıtlamaktadır|kısıtlıyor)$/;
 const missingPath = /^(?:kaldırım|yaya yolu|yaya kaldırımı) (?:yok|yoktur|bulunmuyor|bulunmamaktadır|mevcut değil|eksik|eksikliği|yokluğu|bulunmaması)$/;
 const damagedSurface = /^(?:kaldırım|yaya yolu|yol|zemin)(?: yüzeyi| kaplaması)? (?:bozuk|kırık|hasarlı|çatlak|düzensiz)$/;
 const surfaceDefect = /^(?:bozuk|kırık|hasarlı|çatlak) (?:kaldırım|zemin|kaldırım yüzeyi|yol yüzeyi)$/;
@@ -12,8 +16,8 @@ const sensitiveSite = /(?:^|[^\p{L}])(?:yamaç|yamac[ıa]|istinat duvar|duvarın
 
 function infrastructureIssue(text: string) {
   const statement = text.replace(location, '').replace(/^(sağ|sol) /, '');
-  if (missingPath.test(statement)) return { kind: 'sidewalk', issue: 'Yaya altyapısı eksik.' } as const;
-  if (damagedSurface.test(statement) || surfaceDefect.test(statement) || visibleDefect.test(text) || visibleDefect.test(statement)) {
+  if (missingPath.test(statement) || missingAccess.test(statement)) return { kind: 'sidewalk', issue: 'Yaya altyapısı eksik.' } as const;
+  if (pavementDamage.test(text) || damagedSurface.test(statement) || surfaceDefect.test(statement) || visibleDefect.test(text) || visibleDefect.test(statement)) {
     const kind = statement.includes('zemin') ? 'other' : /(?:^| )yol(?:da)? /.test(statement) ? 'road' : 'sidewalk';
     return { kind, issue: 'Zemin hasarı için yerinde inceleme ve onarım gerekiyor.' } as const;
   }
@@ -22,15 +26,24 @@ function infrastructureIssue(text: string) {
 /** Only operates on a fresh, schema-checked response after shared evidence filtering. */
 export function classifyPhoto(data: AiPhotoAnalysis): void {
   const trees = new Set(data.observations.filter(o => o.class === 'tree').map(o => normalize(o.description)));
-  data.observations = data.observations.filter(o => {
-    if (o.class !== 'vegetation') return true;
+  data.observations = data.observations.flatMap(o => {
+    if (o.class !== 'vegetation') return [o];
     const description = normalize(o.description);
-    if (trees.has(description)) return false;
+    const list = o.certainty === 'high' && mixedTrees.exec(o.description.trim());
+    if (list) {
+      const [, place, cover, tree, predicate] = list;
+      const vegetation = { ...o, description: `${place}${cover!.replace(', ', ' ve ')} ${predicate}.` };
+      const treeText = `${place}${tree} ${predicate}.`;
+      if (trees.has(normalize(treeText)) || trees.has(description)) return [vegetation];
+      trees.add(normalize(treeText));
+      return [vegetation, { ...o, class: 'tree' as const, description: treeText }];
+    }
+    if (trees.has(description)) return [];
     if (o.certainty !== 'low' && visibleTree.test(description.replace(location, ''))) {
       o.class = 'tree';
       trees.add(description);
     }
-    return true;
+    return [o];
   });
 
   // A missing path or a damaged surface cannot be moved out of the walking lane.
