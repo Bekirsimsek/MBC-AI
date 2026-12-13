@@ -21,6 +21,11 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 11:10 · API sunucusu kapalıyken anlaşılır hata
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-rp6dxb`.
+- **Ne yapıldı:** Vite vekili API sunucusuna ulaşamayınca boş 502 döner; arayüz bunu "Sunucudan geçerli bir yanıt alınamadı" diye gösteriyordu. Artık 5xx ve JSON olmayan yanıtta API sunucusunun (3001) çalışmadığı ve nasıl yeniden başlatılacağı yazıyor.
+- **Testler:** client `cityReport.test.tsx` +1; tüm testler yeşil.
+
 ### 13 Ara 11:00 · Şehir karnesi 2053 (şehir durumu + 2053 önerileri)
 - **Yapan:** Bekir (+ Claude Code), `claude/project-thread-rp6dxb`.
 - **Ne yapıldı:** Seçilen il için açık verilerle (Climate TRACE emisyon, CAMS hava kalitesi, ERA5 iklim, CMIP6 projeksiyon) gösterge kartı ve kapalı eylem listesinden seçilen, kurallarla denetlenen 2053 yol haritası. Sayılar `shared/src/cityReport.ts` içinde hesaplanır; AI yalnız metin yazar ve listeden eylem seçer.

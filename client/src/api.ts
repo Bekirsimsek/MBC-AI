@@ -22,6 +22,13 @@ export function getSatelliteLayerConfig(health: HealthResponse) {
   return { tileUrl: health.satellite_tile_url, attribution: health.satellite_attribution ?? '', maxNativeZoom: health.satellite_max_native_zoom ?? undefined };
 }
 
+/** Message for a response that is not JSON: a 5xx from the dev proxy means the API server is not running. */
+export function invalidResponseMessage(status: number): string {
+  return status >= 500
+    ? 'Sunucuya ulaşılamadı: API sunucusu (3001 portu) çalışmıyor veya başlarken hata verdi. Terminalde [server] satırlarını kontrol edip "npm run dev" ile yeniden başlatın.'
+    : 'Sunucudan geçerli bir yanıt alınamadı.';
+}
+
 async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   let response: Response;
   try {
@@ -34,7 +41,7 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   try {
     body = await response.json();
   } catch {
-    throw new Error('Sunucudan geçerli bir yanıt alınamadı.');
+    throw new Error(invalidResponseMessage(response.status));
   }
 
   if (!response.ok) {
@@ -57,7 +64,7 @@ async function sendJson<T>(url: string, method: string, body: unknown): Promise<
     throw new Error('Sunucuya ulaşılamadı. Lütfen sunucunun çalıştığını kontrol edip tekrar deneyin.');
   }
   let payload: unknown;
-  try { payload = await response.json(); } catch { throw new Error('Sunucudan geçerli bir yanıt alınamadı.'); }
+  try { payload = await response.json(); } catch { throw new Error(invalidResponseMessage(response.status)); }
   if (!response.ok) {
     const errorBody = payload as { error?: { message_tr?: string } };
     throw new Error(errorBody.error?.message_tr || 'İstek başarısız oldu.');
@@ -154,7 +161,7 @@ export async function uploadPhoto(id: string, file: Blob): Promise<PhotoAnalysis
   try { response = await fetch(`/api/analyses/${encodeURIComponent(id)}/photo`, { method: 'POST', body: form }); }
   catch { throw new Error('Sunucuya ulaşılamadı. Lütfen sunucunun çalıştığını kontrol edip tekrar deneyin.'); }
   let payload: unknown;
-  try { payload = await response.json(); } catch { throw new Error('Sunucudan geçerli bir yanıt alınamadı.'); }
+  try { payload = await response.json(); } catch { throw new Error(invalidResponseMessage(response.status)); }
   if (!response.ok) {
     const errorBody = payload as { error?: { message_tr?: string } };
     throw new Error(errorBody.error?.message_tr || 'Fotoğraf yüklenemedi.');
@@ -200,7 +207,7 @@ export async function saveGeometry(analysisId: string, update: GeometryUpdate): 
   try {
     body = await response.json();
   } catch {
-    throw new Error('Sunucudan geçerli bir yanıt alınamadı.');
+    throw new Error(invalidResponseMessage(response.status));
   }
   if (!response.ok) {
     const errorBody = body as { error?: { message_tr?: string } };
