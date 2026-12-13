@@ -147,15 +147,19 @@ export function createElevationSource(fetcher: typeof fetch = fetch, url = DEFAU
     if (Array.isArray(cached) && cached.length === points.length) return cached as (number | null)[];
     try {
       const response = await fetcher(url + '?' + new URLSearchParams({ latitude, longitude }), { signal: AbortSignal.timeout(timeoutMs) });
-      if (!response.ok) { log(`[land-scan] Open-Meteo yükseklik: HTTP ${response.status} ${(await response.text().catch(() => '')).slice(0, 200)}`); return null; }
+      if (!response.ok) {
+        log(`[land-scan] Open-Meteo yükseklik: HTTP ${response.status}`);
+        await response.body?.cancel();
+        return null;
+      }
       const body = await response.json() as { elevation?: unknown };
       if (!Array.isArray(body.elevation) || body.elevation.length !== points.length) { log('[land-scan] Open-Meteo yükseklik: beklenmeyen yanıt'); return null; }
       // The API uses NaN-like or missing values over the sea; anything not finite is unknown, never 0.
       const values = body.elevation.map((v) => (typeof v === 'number' && Number.isFinite(v) ? v : null));
       await writeCache(directory, key, values);
       return values;
-    } catch (error) {
-      log(`[land-scan] Open-Meteo yükseklik: ${error instanceof Error ? `${error.name}: ${error.message}` : String(error)}`);
+    } catch {
+      log('[land-scan] Open-Meteo yükseklik: istek veya yanıt hatası');
       return null;
     }
   };
