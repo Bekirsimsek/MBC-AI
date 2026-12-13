@@ -1,0 +1,53 @@
+{
+ "id": "gaziantep",
+ "name_tr": "Gaziantep",
+ "admin_id": "TUR.33_1",
+ "location": {
+  "lat": 37.07,
+  "lon": 37.38
+ },
+ "fetched_at": "2026-12-13",
+ "emissions": {
+  "year": 2023,
+  "gas": "co2e_100yr",
+  "asset_count": 237,
+  "by_sector_t": {
+   "cement": 1528610,
+   "road-transportation": 2057101,
+   "residential-onsite-fuel-usage": 1714993,
+   "non-residential-onsite-fuel-usage": 159453,
+   "domestic-aviation": 78200,
+   "net-soil-organic-carbon": 244608,
+   "water-reservoirs": 56445,
+   "domestic-wastewater-treatment-and-discharge": 81721,
+   "bauxite-mining": 49830,
+   "synthetic-fertilizer-application": 100358,
+   "international-aviation": 22124,
+   "forest-land-clearing": 28378,
+   "net-shrubgrass": 54829,
+   "removals": 10694,
+   "net-forest-land": -13991,
+   "solid-waste-disposal": 42243,
+   "textiles-leather-apparel": 60118,
+   "enteric-fermentation-cattle-pasture": 13925,
+   "crop-residues": 8175,
+   "forest-land-fires": 1765,
+   "manure-applied-to-soils": 5077,
+   "manure-left-on-pasture-cattle": 3995,
+   "international-shipping": 868,
+   "cropland-fires": 2772,
+   "enteric-fermentation-cattle-operation": 1243,
+   "shrubgrass-fires": 63,
+   "net-wetland": 15,
+   "manure-management-cattle-operation": 111,
+   "rice-cultivation": 0,
+   "wetland-fires": 0,
+   "forest-land-degradation": 0,
+   "electricity-generation": 0,
+   "domestic-shipping": 0
+  }
+ },
+ "era5": null,
+ "air_quality": null,
+ "cmip6": null
+}

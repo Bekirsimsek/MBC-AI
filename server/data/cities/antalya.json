@@ -1,0 +1,50 @@
+{
+ "id": "antalya",
+ "name_tr": "Antalya",
+ "admin_id": "TUR.8_1",
+ "location": {
+  "lat": 36.89,
+  "lon": 30.71
+ },
+ "fetched_at": "2026-12-13",
+ "emissions": {
+  "year": 2023,
+  "gas": "co2e_100yr",
+  "asset_count": 365,
+  "by_sector_t": {
+   "electricity-generation": 2041690,
+   "international-aviation": 1882808,
+   "road-transportation": 2997872,
+   "non-residential-onsite-fuel-usage": 901924,
+   "residential-onsite-fuel-usage": 1142173,
+   "net-shrubgrass": 931517,
+   "forest-land-clearing": 762453,
+   "domestic-aviation": 186136,
+   "domestic-shipping": 227064,
+   "net-forest-land": 117484,
+   "removals": 179679,
+   "forest-land-fires": 111221,
+   "domestic-wastewater-treatment-and-discharge": 153584,
+   "international-shipping": 64069,
+   "net-soil-organic-carbon": 245747,
+   "synthetic-fertilizer-application": 93684,
+   "solid-waste-disposal": 75803,
+   "enteric-fermentation-cattle-pasture": 33291,
+   "water-reservoirs": 21091,
+   "manure-left-on-pasture-cattle": 9551,
+   "net-wetland": 4693,
+   "crop-residues": 6293,
+   "manure-applied-to-soils": 4823,
+   "cropland-fires": 2578,
+   "enteric-fermentation-cattle-operation": 533,
+   "shrubgrass-fires": 177,
+   "manure-management-cattle-operation": 34,
+   "wetland-fires": 1,
+   "rice-cultivation": 0,
+   "forest-land-degradation": 0
+  }
+ },
+ "era5": null,
+ "air_quality": null,
+ "cmip6": null
+}

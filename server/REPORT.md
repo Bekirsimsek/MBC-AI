@@ -21,6 +21,16 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 11:00 · Şehir karnesi 2053 (şehir durumu + 2053 önerileri)
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-rp6dxb`.
+- **Ne yapıldı:** Seçilen il için açık verilerle (Climate TRACE emisyon, CAMS hava kalitesi, ERA5 iklim, CMIP6 projeksiyon) gösterge kartı ve kapalı eylem listesinden seçilen, kurallarla denetlenen 2053 yol haritası. Sayılar `shared/src/cityReport.ts` içinde hesaplanır; AI yalnız metin yazar ve listeden eylem seçer.
+- **Değişen dosyalar:** `shared/src/cityReport.ts`, `server/src/{routes/cities.ts,services/cityData.ts,services/ai/cityPlan.ts,services/warmCities*.ts,app.ts}`, `server/data/cities/*.json`, `client/src/city/*`, `client/src/App.tsx`, `client/src/api.ts`, `docs/api.md`, `docs/veri-kaynaklari-turkiye.md`.
+- **Testler:** `shared` cityReport (14), `server` cities (7), `client` cityReport (6); tüm `npm test` ve `npm run build` yeşil.
+- **Elle doğrulama:** İlk ekranda "Şehir karnesi 2053" → İstanbul → "2053 önerilerini hazırla" (anahtarsız: etiketli kural planı).
+- **Sözleşme etkisi:** S3'e üç yeni uç nokta eklendi (geriye uyumlu); S1/S2 değişmedi.
+- **Varsayımlar / bilinmeyenler:** Climate TRACE varlık toplamı resmî il envanteri değildir. İl sınırı GADM (ticari olmayan kullanım).
+- **Açık işler / riskler:** Open-Meteo verisi önbellekte eksikse ilgili kartlar "bilinmiyor" görünür; `npm run warm:cities -w server -- all` ile doldurulur.
+
 ### 13 Ara 09:45 · Proxy'li ağda sunucu çökmesi düzeltildi
 - **Yapan:** Bekir (+ Claude Code), `claude/project-thread-80djbf`.
 - **Sorun:** `HTTPS_PROXY` tanımlıyken proxy CONNECT isteğini reddedip bağlantıyı sıfırlayınca, istek zaten hata vermiş olsa da tünel soketinin geç gelen `ECONNRESET` hatasını dinleyen olmadığı için Node süreci kapanıyordu (sonraki tüm istekler 502).

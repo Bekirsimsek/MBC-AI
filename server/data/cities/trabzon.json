@@ -1,0 +1,47 @@
+{
+ "id": "trabzon",
+ "name_tr": "Trabzon",
+ "admin_id": "TUR.75_1",
+ "location": {
+  "lat": 41.0,
+  "lon": 39.72
+ },
+ "fetched_at": "2026-12-13",
+ "emissions": {
+  "year": 2023,
+  "gas": "co2e_100yr",
+  "asset_count": 371,
+  "by_sector_t": {
+   "road-transportation": 1450340,
+   "residential-onsite-fuel-usage": 521434,
+   "net-forest-land": 467974,
+   "domestic-aviation": 108976,
+   "removals": -169122,
+   "international-aviation": 82238,
+   "domestic-shipping": 51739,
+   "solid-waste-disposal": 30617,
+   "forest-land-clearing": 66123,
+   "non-residential-onsite-fuel-usage": 38935,
+   "international-shipping": 18430,
+   "net-soil-organic-carbon": 74928,
+   "domestic-wastewater-treatment-and-discharge": 9448,
+   "synthetic-fertilizer-application": 25032,
+   "enteric-fermentation-cattle-pasture": 5251,
+   "net-shrubgrass": -570387,
+   "manure-left-on-pasture-cattle": 1506,
+   "forest-land-fires": 610,
+   "manure-applied-to-soils": 1290,
+   "crop-residues": 1223,
+   "net-wetland": -34,
+   "manure-management-cattle-operation": 10,
+   "shrubgrass-fires": 10,
+   "cropland-fires": 0,
+   "rice-cultivation": 0,
+   "wetland-fires": 0,
+   "forest-land-degradation": 0
+  }
+ },
+ "era5": null,
+ "air_quality": null,
+ "cmip6": null
+}

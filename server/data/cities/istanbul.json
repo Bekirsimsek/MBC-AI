@@ -1,0 +1,51 @@
+{
+ "id": "istanbul",
+ "name_tr": "İstanbul",
+ "admin_id": "TUR.40_1",
+ "location": {
+  "lat": 41.01,
+  "lon": 28.98
+ },
+ "fetched_at": "2026-12-13",
+ "emissions": {
+  "year": 2023,
+  "gas": "co2e_100yr",
+  "asset_count": 1554,
+  "by_sector_t": {
+   "international-aviation": 10710295,
+   "solid-waste-disposal": 5397900,
+   "electricity-generation": 2554571,
+   "cement": 1055607,
+   "domestic-aviation": 1190271,
+   "road-transportation": 11270984,
+   "domestic-shipping": 834629,
+   "residential-onsite-fuel-usage": 8196642,
+   "domestic-wastewater-treatment-and-discharge": 1106333,
+   "non-residential-onsite-fuel-usage": 1277701,
+   "international-shipping": 98073,
+   "forest-land-clearing": 175061,
+   "net-soil-organic-carbon": 89621,
+   "water-reservoirs": 54698,
+   "food-beverage-tobacco": 24817,
+   "net-forest-land": -98636,
+   "synthetic-fertilizer-application": 40520,
+   "textiles-leather-apparel": 1642932,
+   "net-shrubgrass": 14412,
+   "removals": -256067,
+   "net-wetland": 3350,
+   "manure-applied-to-soils": 2035,
+   "forest-land-fires": 651,
+   "enteric-fermentation-cattle-pasture": 448,
+   "manure-left-on-pasture-cattle": 129,
+   "crop-residues": 8,
+   "shrubgrass-fires": 4,
+   "cropland-fires": 0,
+   "rice-cultivation": 0,
+   "wetland-fires": 0,
+   "forest-land-degradation": 0
+  }
+ },
+ "era5": null,
+ "air_quality": null,
+ "cmip6": null
+}

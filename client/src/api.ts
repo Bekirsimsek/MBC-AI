@@ -12,7 +12,7 @@ export type HealthResponse = {
   };
 };
 
-import type { LandScan, NdviSummary, ScanBBox, SoilSummary } from '@urban2053/shared';
+import type { CityPlan, CityProfile, LandScan, NdviSummary, ScanBBox, SoilSummary } from '@urban2053/shared';
 import type { DemoSummary, EarthFactsRequest, EarthFactsResult, SatelliteRequest, SatelliteResult, Advice, AdviceRequest, Analysis, LineString, MapStreetFacts, RoadWidthEstimate, DesignParams, PlantRecord, StreetUse, FieldMeasurement, Goal, Location, Measurement, PhotoAnalysis, SiteGeometry, UserCorrections } from '@urban2053/shared';
 
 export type GeocodeResult = Pick<Location, 'label' | 'lat' | 'lon'>;
@@ -222,4 +222,17 @@ export function getEarthFacts(request: EarthFactsRequest): Promise<EarthFactsRes
 
 export function checkSatellite(request: SatelliteRequest): Promise<SatelliteResult> {
   return sendJson<SatelliteResult>('/api/satellite', 'POST', request);
+}
+
+export type CityListItem = { id: string; name_tr: string; fetched_at: string };
+/** Cities with cached open data for the city report. */
+export function getCities(): Promise<CityListItem[]> {
+  return getJson<CityListItem[]>('/api/cities');
+}
+export function getCityProfile(id: string): Promise<CityProfile> {
+  return getJson<CityProfile>(`/api/cities/${encodeURIComponent(id)}`);
+}
+/** 2053 plan; the server falls back to labelled rules, so this throws only on a network or server error. */
+export function getCityPlan(id: string): Promise<CityPlan> {
+  return sendJson<CityPlan>(`/api/cities/${encodeURIComponent(id)}/plan`, 'POST', {});
 }

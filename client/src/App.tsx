@@ -21,11 +21,15 @@ const MODE_OPTIONS: { value: GeometryMode; title: string; text: string }[] = [
 
 // Loaded only when the scan section is opened, so the two wizard sections never load its map code.
 const LandScanView = lazy(() => import('./landScan/LandScanView').then((m) => ({ default: m.LandScanView })));
+const CityReportView = lazy(() => import('./city/CityReportView').then((m) => ({ default: m.CityReportView })));
 
 /** Third section: a separate screening tool with its own screen; it never touches the wizard's state. */
 const SCAN_OPTION = { title: SCAN_TITLE_TR, text: 'Haritada bir bölge seçin; su kaynakları, eğim ve iklime göre hangi yerlerin tarıma ya da ağaçlandırmaya uygun olduğunu renkli haritada görün.' };
 
 /** Fourth choice: saved results that open offline, for the jury demo. */
+/** Fifth choice: a city-wide report from open data with a 2053 plan; separate from the wizard. */
+const CITY_OPTION = { title: 'Şehir karnesi 2053', text: 'Bir şehir seçin; karbon emisyonu, hava kirliliği ve iklim verisiyle bugünkü durumunu görün, yapay zekâdan 2053 için sürdürülebilir kent önerileri alın.' };
+
 const DEMO_OPTION = { title: 'Kayıtlı demolar', text: 'Önceden kaydedilmiş bir analizi internet olmadan doğrudan sonuç ekranında açın. Canlı sonuç değildir, öyle etiketlenir.' };
 
 /** Brings the app (below the opening carousel) to the top of the screen. */
@@ -39,6 +43,7 @@ export function App() {
   const [state, dispatch] = useReducer(wizardReducer, initialWizardState);
   const [scanning, setScanning] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [cityReport, setCityReport] = useState(false);
   const [demoEntry, setDemoEntry] = useState<DemoEntry | null>(null);
   const isDemo = state.analysis?.is_demo === true && state.step === 4;
   // The opening carousel sits above the first screen only; once a task is under way the app starts at the top.
@@ -54,7 +59,7 @@ export function App() {
     else if (task) { pickTask('wizard'); dispatch({ type: 'mode', mode: task }); }
     scrollToApp();
   }
-  function pickTask(task: 'wizard' | 'scan' | 'demo') { setScanning(task === 'scan'); setPicking(task === 'demo'); }
+  function pickTask(task: 'wizard' | 'scan' | 'demo' | 'city') { setScanning(task === 'scan'); setPicking(task === 'demo'); setCityReport(task === 'city'); }
   function openDemo(analysis: Analysis, entry: DemoEntry) {
     setDemoEntry(entry); setPicking(false); setScanning(false);
     dispatch({ type: 'demo', analysis });
@@ -144,8 +149,8 @@ export function App() {
       <div className="step-card">
         {state.step === 0 && <section className="wizard-step">
           <p className="product-intro">{PRODUCT_NAME_TR}, mevcut şehir dokusunu yapay zekâ ile analiz eden; iklim, erişilebilirlik ve fiziksel kısıtları birlikte değerlendirerek sürdürülebilir sokak ve boş arazi tasarımları üreten, tarıma ve ağaçlandırmaya uygun arazileri tarayan, alternatifleri karşılaştıran ve geleceğin şehirlerini şematik planlarla görselleştiren bir karar destek sistemidir.</p>
-          <fieldset className="choice-group mode-choice"><legend><h2>Ne yapmak istiyorsunuz?</h2></legend><div className="choice-grid">{MODE_OPTIONS.map((option) => <label key={option.value} className={`choice-card big${!scanning && !picking && state.mode === option.value ? ' selected' : ''}`}><input type="radio" name="analysis-mode" value={option.value} checked={!scanning && !picking && state.mode === option.value} onChange={() => { pickTask('wizard'); dispatch({ type: 'mode', mode: option.value }); }} /><span className="choice-title">{option.title}</span><span className="choice-text">{option.text}</span></label>)}<label className={`choice-card big${scanning ? ' selected' : ''}`}><input type="radio" name="analysis-mode" value="scan" checked={scanning} onChange={() => pickTask('scan')} /><span className="choice-title">{SCAN_OPTION.title}</span><span className="choice-text">{SCAN_OPTION.text}</span></label><label className={`choice-card big demo-choice${picking ? ' selected' : ''}`}><input type="radio" name="analysis-mode" value="demo" checked={picking} onChange={() => pickTask('demo')} /><span className="choice-title">{DEMO_OPTION.title}</span><span className="choice-text">{DEMO_OPTION.text}</span></label></div></fieldset>
-          {picking ? <DemoPicker onOpen={openDemo} /> : scanning ? <Suspense fallback={<p role="status" className="loading-note">Tarama ekranı açılıyor…</p>}><LandScanView onInspectCell={inspectCell} /></Suspense> : <LocationStep selectedPosition={state.location} onPositionSelect={(position) => dispatch({ type: 'location', location: position })} onStreetInfo={(info) => dispatch({ type: 'streetGuess', use: info?.street_use ?? null, evidence: info?.street_use_evidence ?? null, label: info?.label ?? null })} />}</section>}
+          <fieldset className="choice-group mode-choice"><legend><h2>Ne yapmak istiyorsunuz?</h2></legend><div className="choice-grid">{MODE_OPTIONS.map((option) => <label key={option.value} className={`choice-card big${!scanning && !picking && !cityReport && state.mode === option.value ? ' selected' : ''}`}><input type="radio" name="analysis-mode" value={option.value} checked={!scanning && !picking && !cityReport && state.mode === option.value} onChange={() => { pickTask('wizard'); dispatch({ type: 'mode', mode: option.value }); }} /><span className="choice-title">{option.title}</span><span className="choice-text">{option.text}</span></label>)}<label className={`choice-card big${scanning ? ' selected' : ''}`}><input type="radio" name="analysis-mode" value="scan" checked={scanning} onChange={() => pickTask('scan')} /><span className="choice-title">{SCAN_OPTION.title}</span><span className="choice-text">{SCAN_OPTION.text}</span></label><label className={`choice-card big${cityReport ? ' selected' : ''}`}><input type="radio" name="analysis-mode" value="city" checked={cityReport} onChange={() => pickTask('city')} /><span className="choice-title">{CITY_OPTION.title}</span><span className="choice-text">{CITY_OPTION.text}</span></label><label className={`choice-card big demo-choice${picking ? ' selected' : ''}`}><input type="radio" name="analysis-mode" value="demo" checked={picking} onChange={() => pickTask('demo')} /><span className="choice-title">{DEMO_OPTION.title}</span><span className="choice-text">{DEMO_OPTION.text}</span></label></div></fieldset>
+          {cityReport ? <Suspense fallback={<p role="status" className="loading-note">Şehir karnesi açılıyor…</p>}><CityReportView /></Suspense> : picking ? <DemoPicker onOpen={openDemo} /> : scanning ? <Suspense fallback={<p role="status" className="loading-note">Tarama ekranı açılıyor…</p>}><LandScanView onInspectCell={inspectCell} /></Suspense> : <LocationStep selectedPosition={state.location} onPositionSelect={(position) => dispatch({ type: 'location', location: position })} onStreetInfo={(info) => dispatch({ type: 'streetGuess', use: info?.street_use ?? null, evidence: info?.street_use_evidence ?? null, label: info?.label ?? null })} />}</section>}
         {state.step === 1 && state.analysis && <DrawStep key={state.analysis.id} draftSite={state.draftSite} analysisId={state.analysis.id} initialMode={state.mode} lockedMode center={state.location} savedGeometry={state.analysis.geometry} savedMeasurements={state.analysis.measurements} onModeChange={(mode) => dispatch({ type: 'mode', mode })} onSaved={() => { void refresh(state.analysis!.id); }} streetUse={state.params.street_use} />}
         {state.step === 2 && state.analysis && <PhotoStep analysis={state.analysis} onAnalysisChange={(analysis) => dispatch({ type: 'analysis', analysis })} />}
         {state.step === 3 && <PreferencesStep mode={state.mode} goal={state.goal} params={state.params} onGoalChange={(goal) => dispatch({ type: 'goal', goal })} onParamsChange={(params) => dispatch({ type: 'params', params })} onValidityChange={(valid) => dispatch({ type: 'prefsValid', valid })} suitability={suitability} measurements={state.analysis?.measurements ?? []} streetUseSource={state.streetUseSource} streetUseEvidence={state.streetUseEvidence} onStreetUseChange={(use) => dispatch({ type: 'streetUse', use, roadWidth: state.analysis?.measurements.find((m) => m.key === 'road_width')?.value ?? null })} />}
@@ -153,7 +158,7 @@ export function App() {
         {state.error && <p role="alert" className="error-banner">{state.error}</p>}
         {state.loading && <p role="status" className="loading-note">İşlem sürüyor…</p>}
       </div>
-      {isDemo ? <div className="wizard-navigation"><button type="button" className="btn btn-secondary" onClick={leaveDemo}>Demodan çık</button></div> : !scanning && !picking && <div className="wizard-navigation"><button type="button" className="btn btn-secondary" onClick={() => dispatch({ type: 'step', step: prevStep(state.step, state.mode) })} disabled={state.step === 0 || state.loading}>Geri</button>{state.step < 4 && <button type="button" className="btn btn-primary" onClick={() => void next()} disabled={state.loading || !canAdvance}>{primaryLabel}</button>}</div>}
+      {isDemo ? <div className="wizard-navigation"><button type="button" className="btn btn-secondary" onClick={leaveDemo}>Demodan çık</button></div> : !scanning && !picking && !cityReport && <div className="wizard-navigation"><button type="button" className="btn btn-secondary" onClick={() => dispatch({ type: 'step', step: prevStep(state.step, state.mode) })} disabled={state.step === 0 || state.loading}>Geri</button>{state.step < 4 && <button type="button" className="btn btn-primary" onClick={() => void next()} disabled={state.loading || !canAdvance}>{primaryLabel}</button>}</div>}
     </main>
   </div>;
 }
