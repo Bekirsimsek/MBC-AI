@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import streetFixture from '../../../shared/fixtures/street.analysis.json' with { type: 'json' };
 import plantsJson from '../../../server/data/catalog/plants.json' with { type: 'json' };
 import interventionsJson from '../../../server/data/catalog/interventions.json' with { type: 'json' };
-import { AnalysisSchema, buildScenarios, filterPlants, photoFacts, validateCatalog, type Analysis, type ClimateSummary } from '@urban2053/shared';
+import { AnalysisSchema, buildScenarios, filterPlants, photoFacts, streetPlan, validateCatalog, type Analysis, type ClimateSummary } from '@urban2053/shared';
 import { ResultsStep } from '../ResultsStep';
+import { StreetPlanSvg } from '../results/StreetPlanSvg';
 
 const catalog = validateCatalog(plantsJson, interventionsJson);
 if (!catalog.ok) throw new Error('catalog');
@@ -61,5 +62,99 @@ describe('sokağa özel tasarım, alternatifler ve şematik plan', () => {
     expect(html).toContain('ölçekli çizim değildir');
     expect(html).toMatch(/<svg[^>]*class="plan-svg"/);
     expect(html).toContain('Ağaç çukuru');
+  });
+});
+
+const sheet = (analysis: Analysis) => renderToString(<StreetPlanSvg analysis={analysis} />).replaceAll('<!-- -->', '');
+
+describe('peyzaj paftası', () => {
+  it('projects every shared tree and pit at its original station and keeps the chosen scenario', () => {
+    const a = street(true);
+    const plan = streetPlan(a)!;
+    const html = sheet(a);
+    expect(html).toContain(plan.basis);
+    expect(html).toContain(plan.plant_name);
+    expect(html).toContain(`${plan.trees_m.length} ağaç`);
+    expect(html).toContain('Su geçiren kaplama');
+    expect(html).toContain('Ağaç çukuru (en az 1 × 1 m)');
+    const drawing = html.split('</svg>')[0]!;
+    const centres = [...drawing.matchAll(/transform="translate\(([\d.]+) [\d.]+\) scale\([^)]+\)"/g)].map(m => Number(m[1]));
+    const pits = [...drawing.matchAll(/<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)"[^>]*fill="#947055"/g)];
+    expect(centres).toHaveLength(plan.trees_m.length);
+    expect(pits).toHaveLength(plan.trees_m.length);
+    plan.trees_m.forEach((m, i) => {
+      expect((centres[i]! - 36) / 778 * plan.length_m).toBeCloseTo(m, 8);
+      expect(Number(pits[i]![1]) + Number(pits[i]![2]) / 2).toBeCloseTo(centres[i]!, 8);
+      expect(Number(pits[i]![2]) / 778 * plan.length_m).toBeCloseTo(plan.pit_m, 8);
+    });
+    expect(streetPlan(a)).toEqual(plan);
+  });
+
+  it('retains fractional lengths and the unmeasured renewal basis without adding a facade or road width', () => {
+    const a = street(false);
+    a.scenarios = [];
+    for (const m of a.measurements) {
+      if (m.key === 'corridor_length') m.value = 74.25;
+      if (m.key.startsWith('sidewalk_width') || m.key === 'candidate_strip_width') m.value = null;
+    }
+    const html = sheet(a);
+    expect(html).toContain('74,25 m');
+    expect(html).toContain('bugünkü kaldırım ölçülmedi');
+    expect(html).toContain('Taşıt yolu (genişlik bilinmiyor)');
+    expect(html).toContain('Teorik tasarım');
+    expect(html).toContain('Başlangıçtan (m)');
+    expect(html).toContain('Bitkili şerit');
+    expect(html).not.toMatch(/Bina cephesi|Ağaç çukuru|İşaretlenen engeller|≈ /);
+    expect(html.match(/<title>Ağaç · /g)).toHaveLength(streetPlan(a)!.trees_m.length);
+  });
+
+  it('lists only in-range exclusions, and keeps unlocated photo observations out of the drawing', () => {
+    const a = street(true);
+    a.geometry!.excluded_intervals = [
+      { start_m: 4, end_m: 6.5, reason: 'Bina girişi' },
+      { start_m: 19, end_m: 24, reason: 'Durak' },
+      { start_m: 21, end_m: 25, reason: 'Koridor dışında' },
+    ];
+    if (a.photo?.status !== 'ok') throw new Error('fixture');
+    a.photo.obstacles = [{ type: 'direk', description: 'Aydınlatma direği', blocks_pedestrians: 'yes' }];
+    const html = sheet(a);
+    expect(html).toContain('4–6,5 m');
+    expect(html).toContain('19–20 m');
+    expect(html).not.toContain('Koridor dışında');
+    expect(html).toContain('konumları bilinmediği için çizilmedi');
+    expect(html).toContain('Aydınlatma direği');
+    const drawing = html.split('</svg>')[0]!;
+    expect(drawing).not.toContain('Aydınlatma direği');
+    expect(drawing).toContain('<title>Bina girişi</title>');
+    expect(drawing.match(/fill="url\(#[^)]*obstacle\)"/g)).toHaveLength(2);
+  });
+
+  it('keeps the approximate carriageway and its assumptions separate from the building-to-building measurement', () => {
+    const a = street(true);
+    a.measurements.push({ key: 'road_width', value: 12, unit: 'm', method: 'map', source: 'test', uncertainty: null, conflict_with: [] });
+    const html = sheet(a);
+    expect(html).toContain('≈ 5 m');
+    expect(html).toContain('Taşıt yolu yaklaşık 5 m (binadan binaya 12 m eksi iki kaldırım)');
+    expect(html).not.toContain('≈ 12 m');
+  });
+
+  it('draws no green strip or tree key for a narrow sidewalk with no planting option', () => {
+    const a = street(false);
+    a.plant_candidates = [];
+    a.measurements.forEach(m => { if (m.key.startsWith('sidewalk_width')) m.value = 1.2; });
+    a.geometry!.excluded_intervals = [{ start_m: 1, end_m: 2, reason: 'Giriş' }];
+    const html = sheet(a);
+    expect(html).toContain('Mevcut durum');
+    expect(html).toContain('1–2 m');
+    expect(html).not.toMatch(/Önerilen ağaç|Bitkili şerit|Ağaç merkezleri/);
+  });
+
+  it('avoids duplicated SVG ids and omits a drawing without a usable corridor', () => {
+    const a = street(true);
+    const html = renderToString(<><StreetPlanSvg analysis={a} /><StreetPlanSvg analysis={a} /></>);
+    const ids = [...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(sheet({ ...a, measurements: [] })).toBe('');
+    expect(sheet({ ...a, mode: 'polygon' })).toBe('');
   });
 });

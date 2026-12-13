@@ -63,3 +63,4 @@ Geliştirme sırasında ortaya çıkan işler buraya eklenir (`- [ ] açıklama 
 - [x] Hybrid varsayılanı, yüksek yoğunluklu ekranlarda çift piksel yoğunluğu ve standart Hybrid → Satellite yedeği. P2 ile benzetilmiş karo denemesi geçti.
 - [x] MapTiler Satellite uzantısız XYZ adresi ve atıftaki `&copy;` düzeltildi. Güvenli adres ve görünür metin regresyon testleri eklendi.
 - [x] Konum, çizim ve arazi taramada iki 10 m Sentinel-2 altlığını kaldır. Hybrid → Satellite → OpenStreetMap yedeğini ve bağımsız uydu analizini koru.
+- [x] C9 · Kuş bakışı sokak planında hesaplanan ölçü ve merkezleri koruyarak peyzaj sembolleri, engel taraması, senaryo özeti, lejant ve A4 baskı düzeni ekle.

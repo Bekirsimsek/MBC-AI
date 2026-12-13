@@ -21,6 +21,14 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara · C9 · Kuş bakışı sokak planı
+
+- Codex, `p1/c9-sokak-plani`, taban `11145dd`. Yerel çalışma, GitHub'a gönderilmedi.
+- `src/results/StreetPlanSvg.tsx`, `src/results/StreetPlanSymbols.tsx` ve `src/styles.css` içinde ağaç sembolleri, yüzey desenleri, teknik ölçüler, senaryo özeti, engel aralıkları ve baskı lejantı eklendi. `streetPlan` ölçüleri ve merkezleri korundu. Sözleşmeler değişmedi.
+- `src/__tests__/streetDesign.test.tsx` içinde konum, çukur, bilinmeyen ölçü, engel, yaklaşık yol genişliği, dar kaldırım ve SVG kimlikleri için altı test eklendi. `npm test` 694/694 geçti. `npm run build` başarılı. Vite 500 kB paket boyutu uyarısı verdi.
+- Chromium'da 360–1280 piksel arası dört genişlik ve altı A4 çıktısı kontrol edildi. Örnek tam raporda plan ve lejant aynı sayfada. 74,25 m örnekteki on ağacın merkezleri kontrol edildi.
+- Semboller temsilidir. Sık dikimde çakışacak merkez etiketleri gizlenir. Fotoğrafta görülen konumsuz engeller metinde kalır. Bina geometrisi, haritaya oturtma ve yapay zekâyla önce-sonra görselleri kapsam dışı.
+
 ### 13 Ara · Harita katmanlarının sadeleştirilmesi
 
 - Codex, `p1/high-resolution-satellite`, taban `8e418a5`. Ortak harita kataloğundan Sentinel-2 ve Sentinel-2 üzerine OSM bindiren hibrit kaldırıldı. Konum, çizim ve taramada Hybrid → Satellite → OpenStreetMap sırası kullanılıyor. MapTiler yoksa yalnız OpenStreetMap sunuluyor.
