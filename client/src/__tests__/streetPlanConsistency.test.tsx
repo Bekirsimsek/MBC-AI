@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import streetFixture from '../../../shared/fixtures/street.analysis.json' with { type: 'json' };
 import { AnalysisSchema, streetPlan, type Analysis, type StreetPlan } from '@urban2053/shared';
 import { CrossSection, afterBands } from '../results/CrossSection';
-import { HYBRID_OSM_OPACITY, OSM_ATTRIBUTION, OSM_MAX_ZOOM, SATELLITE_HYBRID_NAME, SATELLITE_NAME, satelliteZoomNote } from '../map/mapLayers';
+import { OSM_ATTRIBUTION, OSM_MAX_ZOOM, OSM_TILE_URL } from '../map/mapLayers';
 
 const street = () => AnalysisSchema.parse(structuredClone(streetFixture)) as Analysis;
 const plan = (over: Partial<StreetPlan> = {}): StreetPlan => ({
@@ -39,20 +39,23 @@ describe('harita katmanları', () => {
   it('never zooms OSM past what the tile server serves, and keeps the attribution', () => {
     expect(OSM_MAX_ZOOM).toBe(19);
     expect(OSM_ATTRIBUTION).toBe('© OpenStreetMap contributors');
-    expect(HYBRID_OSM_OPACITY).toBeGreaterThan(0);
-    expect(HYBRID_OSM_OPACITY).toBeLessThan(1);
+    expect(OSM_TILE_URL).toBe('https://tile.openstreetmap.org/{z}/{x}/{y}.png');
   });
-  it('says the satellite image is 10 m and blurry only when it is enlarged past its real detail', () => {
-    expect(SATELLITE_NAME).toContain('10 m');
-    expect(SATELLITE_HYBRID_NAME).toContain('10 m');
-    expect(satelliteZoomNote('Harita', 18, 14)).toBeNull();
-    expect(satelliteZoomNote(SATELLITE_NAME, 14, 14)).toBeNull();
-    expect(satelliteZoomNote(SATELLITE_NAME, 17, 14)).toContain('bulanık');
-    expect(satelliteZoomNote(SATELLITE_HYBRID_NAME, 16, undefined)).toContain('10 m');
+  it('uses the OSM zoom limit even if health advertises a lower resolution image', async () => {
+    const { loadBaseLayers } = await import('../map/layerCatalog');
+    const { layers } = await loadBaseLayers({
+      ok: true, satellite_configured: true, satellite_tile_url: 'https://tiles.example/{z}/{y}/{x}.jpg', satellite_max_native_zoom: 14,
+    });
+    expect(layers).toMatchObject([{ id: 'osm', tileUrl: OSM_TILE_URL, maxNativeZoom: 19, maxZoom: 19 }]);
   });
-
-  it('does not apply the Sentinel-2 10 m limitation to MapTiler imagery', () => {
-    expect(satelliteZoomNote('MapTiler Satellite (yüksek ayrıntı)', 22, 21)).toBeNull();
-    expect(satelliteZoomNote('MapTiler Hybrid (uydu + etiketler)', 22, 21)).toBeNull();
+  it.each(['satellite', 'hybrid'] as const)('keeps the native MapTiler %s zoom independent of Sentinel-2', async (kind) => {
+    const { mapTilerLayer } = await import('../map/layerCatalog');
+    const path = kind === 'satellite' ? 'tiles/satellite-v2' : 'maps/hybrid-v4';
+    const layer = mapTilerLayer({
+      tiles: ['https://api.maptiler.com/' + path + '/{z}/{x}/{y}.jpg?key=test-only'],
+      attribution: '© imagery provider', maxzoom: 20,
+    }, kind, 512);
+    expect(layer).toMatchObject({ maxNativeZoom: 21, maxZoom: 22 });
+    expect(layer?.name).not.toMatch(/Sentinel-2|10 m/);
   });
 });

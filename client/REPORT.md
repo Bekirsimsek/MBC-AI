@@ -21,6 +21,12 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara · Harita katmanlarının sadeleştirilmesi
+
+- Codex, `p1/high-resolution-satellite`, taban `8e418a5`. Ortak harita kataloğundan Sentinel-2 ve Sentinel-2 üzerine OSM bindiren hibrit kaldırıldı. Konum, çizim ve taramada Hybrid → Satellite → OpenStreetMap sırası kullanılıyor. MapTiler yoksa yalnız OpenStreetMap sunuluyor.
+- `src/map/` altında katman seçimi, yedek geçişi ve bildirimler sadeleştirildi. İlgili stiller, üç test dosyası, `MAPTILER.md` ve `TASKS.md` güncellendi. Sonuç ekranındaki uydu analizi, NDVI, sunucu ve S3 sözleşmesi değişmedi.
+- `npm test` 688/688 geçti. `npm run build` başarılı, Vite 500 kB paket boyutu uyarısı verdi. Chromium'da benzetilmiş health ve karo yanıtlarıyla konum seçimi, arazi tarama menüsü, üç katman arasında geçiş, MapTiler 403 hatası ve anahtarsız kullanım denendi. Harita için Sentinel-2 karo isteği oluşmadı. Canlı dış servisler denenmedi.
+
 ### 13 Ara 06:15 · MapTiler denetimi: atıfta "&copy;" görünmesi ve yinelenen atıf
 - **Yapan:** Bekir (+ Claude Code), `claude/project-thread-80djbf`.
 - **Ne yapıldı:** `safeAttribution` HTML varlıklarını (`&copy;` vb.) önce karaktere çeviriyor, böylece atıfta "&copy; MapTiler" yazısı çıkmıyor. TileJSON atfı MapTiler ve OSM bağlantısını zaten içeriyorsa aynı atıf ikinci kez eklenmiyor.

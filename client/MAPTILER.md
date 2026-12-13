@@ -62,15 +62,12 @@ Main'deki [`BaseLayers.tsx`](src/map/BaseLayers.tsx) ortak giriş noktası korun
 Leaflet, Geoman, arama, koordinatlar ve hesap akışı değiştirilmedi. Sonuç ekranındaki Sentinel-2 AI kontrolü de
 bu görsel altlık çalışmasından bağımsızdır; yüksek çözünürlüklü analiz yapılmış gibi etiketlenmez.
 
-- Geçerli MapTiler Hybrid ilk tercihtir. Hybrid yoksa Satellite seçilir. MapTiler yoksa OSM varsayılandır,
-  sunucunun sunduğu Sentinel-2 ve mevcut “Uydu + harita (hibrit, 10 m)” ayrıca seçilebilir.
-  Bu hibrit, Sentinel-2 üzerine %45 saydam OSM bindirir; MapTiler Hybrid'den bağımsızdır ve anahtarsız kalır.
-  Yapılandırılmayan MapTiler seçeneği gösterilmez.
-- OSM ve Sentinel-2 için main'in zoom 19 sınırı korunur. MapTiler seçildiğinde 10 m Sentinel-2 kısıtı uygulanmaz;
-  yalnızca MapTiler TileJSON'ındaki gerçek `maxzoom` değerine göre yakınlaştırma açılır. 512 px MapTiler karolarında
-  Leaflet `tileSize: 512` ve `zoomOffset: -1` kullanır. MapTiler Satellite/Hybrid için 10 m bulanıklık notu
-  gösterilmez; bu not yalnız Sentinel-2 ve mevcut Sentinel-2 + OSM hibrit katmanına aittir. TileJSON'ın doğal ayrıntı
-  seviyesi aşılırsa arayüz bunu “Dijital yakınlaştırma; ek görüntü ayrıntısı sağlamaz” diye açıkça belirtir.
+- Konum, çizim ve arazi tarama haritaları sırasıyla MapTiler Hybrid, MapTiler Satellite ve OpenStreetMap sunar.
+  İlk kullanılabilir seçenek varsayılandır. MapTiler yapılandırılmadığında yalnız OpenStreetMap görünür.
+  Sunucunun Sentinel-2 karo alanları katman listesine eklenmez. Sonuç ekranındaki uydu kontrolü ayrı çalışır.
+- OpenStreetMap en fazla 19. zoom düzeyine çıkar. MapTiler için doğal sınır TileJSON'daki `maxzoom` değerine
+  ve karo boyutuna göre belirlenir. 512 px için Leaflet `tileSize: 512` ve `zoomOffset: -1` kullanır.
+  Doğal ayrıntı seviyesi aşılırsa dijital yakınlaştırma uyarısı gösterilir.
 - `/api/health` ve her yapılandırılmış TileJSON sayfa oturumunda bir kere alınır, StrictMode/ekran geçişleri paylaşır.
   Health ve metadata isteklerinde 5 saniye sınırı vardır. TileJSON, `api.ts` üzerinden doğrudan MapTiler'a gider;
   uygulama backend'iyle iletişim yine yalnız `api.ts` üzerindendir.
@@ -79,9 +76,8 @@ bu görsel altlık çalışmasından bağımsızdır; yüksek çözünürlüklü
 - Metadata 401/403/429/5xx, bozuk yanıt veya ağ hatasında ilgili MapTiler katmanı sunulmaz ve uyarı gösterilir.
   Karo hatasında karar tek `tileerror` ile değil, Leaflet görünümünün tamamlanan `load` döngüsünde verilir.
   Tek hata veya kısmi başarı katmanı kapatmaz; metin uyarısı ve “Katmanı yeniden dene” düğmesi gösterilir.
-  En az üç farklı karo başarısız olur ve hiç karo yüklenmezse otomatik yedek seçilir: Hybrid için önce Satellite, ardından Sentinel-2 ve OSM.
+  En az üç farklı karo başarısız olur ve hiç karo yüklenmezse Hybrid yerine önce Satellite, ardından OpenStreetMap denenir.
   Aynı karonun tekrar eden hataları tek sayılır. Yeni görünümde yükleme sayacı sıfırlanır.
-  Hibritte yalnız OSM bindirmesi başarısızsa çalışan uyduyu korumak için düz Sentinel-2'ye dönülür.
   Başarısız sağlayıcılar yalnız o haritanın otomatik yedek zincirinde atlanır; radyo seçenekleri kaldırılmaz,
   başka haritalara taşınan veya oturumluk bir sağlayıcı yasağı yoktur. Tüm sağlayıcılar hata verirse otomatik
   istek döngüsü yapılmaz; kullanıcı tekrar deneyebilir, çizim/konum korunur.
@@ -117,7 +113,7 @@ uydurulmaz; yerel ayrıntı seviyesinin değişebileceği belirtilir.
 
 MapTiler etkin olduğunda [zorunlu metin atfı ve bağlı logo](https://docs.maptiler.com/guides/map-design/attribution/add-attribution/)
 gösterilir; TileJSON'daki görüntü sağlayıcısı atıfları da korunur. OSM atfı tüm katmanlarda görünür;
-Sentinel-2/EOX atfı kendi katmanında korunur.
+Sonuç ekranındaki uydu analizinde Sentinel-2/EOX atfı korunur.
 [Ücretsiz plan](https://www.maptiler.com/cloud/pricing/) prototip/ticari olmayan kullanım içindir.
 Leaflet gibi üçüncü taraf istemciler istek bazında sayılır; SDK oturum limitleriyle karıştırılmamalıdır.
 Hesap kotası ve uydu kapsamı panelden ayrıca kontrol edilmelidir. Tarayıcı/bellek paylaşımı dışında kalıcı karo
@@ -125,14 +121,14 @@ arşivi veya servis-worker önbelleği eklenmemiştir.
 
 ## Elle doğrulama
 
-1. MapTiler alanı olmayan mevcut sunucuyla konum seç; OSM, Sentinel-2 ve 10 m hibrit seçeneklerini kontrol et.
-   Hibritte OSM opaklığı 0,45 olmalı; doğal Sentinel-2 zoom'u aşılınca 10 m bulanıklık notu görünmeli.
+1. MapTiler yapılandırması yokken yalnız OpenStreetMap görünmeli. Sunucu Sentinel-2 adresi döndürse bile
+   harita bu kaynaktan karo istememeli.
 2. Sokak modunda çizgi; gelişmiş araçlarla yol/kaldırım enkesiti; arazi modunda saha/korunan çokgen çiz, düzenle ve sil.
 3. MapTiler yapılandırılmışken sayfayı yenile. MapTiler Hybrid varsayılan, logo ve sağlayıcı atıfları görünür olmalı;
    MapTiler katmanında 10 m kısıt/notu görünmemeli, yalnız TileJSON doğal zoom sınırı aşılırsa dijital yakınlaştırma notu görünmeli.
-4. Satellite'a geç. Görüntünün yüklendiğini ve atıfta © işaretinin doğru göründüğünü kontrol et. OSM/Sentinel-2'ye geç; konum, çizim ve Geoman araçları korunmalı. Yerel detay/görüntü tarihi uyarısını kontrol et.
+4. Satellite'a geç. Görüntünün yüklendiğini ve atıfta © işaretinin doğru göründüğünü kontrol et. OpenStreetMap'e geç; konum, çizim ve Geoman araçları korunmalı. Yerel detay/görüntü tarihi uyarısını kontrol et.
 5. Tek görünür karoyu engelle: katman ve diğer karolar korunmalı. Sonra görünümdeki tüm karoları engelle:
-   en az üç farklı hata ve sıfır başarılı karo sonrasında MapTiler → Sentinel-2 → OSM geçişini kontrol et.
+   en az üç farklı hata ve sıfır başarılı karo sonrasında Hybrid → Satellite → OpenStreetMap geçişini kontrol et.
    Seçenekler görünür kalmalı; engeli kaldırıp “Katmanı yeniden dene” ile sayfa yenilemeden toparlanmayı dene.
    Network URL'lerini anahtar içerebileceği için kopyalama/loglama. Etkin olmayan katmanlardan karo isteği olmamalı.
 6. Sunucu MapTiler alanını çıkardığında yüksek ayrıntılı seçenekler kaybolmalı, uygulama anahtarsız çalışmalı.

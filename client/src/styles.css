@@ -504,8 +504,6 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .result-export .demo-save-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; }
 .result-export .demo-save label { display: flex; flex-direction: column; gap: 0.25rem; flex: 1 1 14rem; max-width: 22rem; }
 @media print { .no-print { display: none !important; } }
-.map-zoom-note { position: absolute; left: 0.5rem; bottom: 1.6rem; z-index: 1000; max-width: min(22rem, calc(100% - 1rem)); padding: 0.35rem 0.6rem; border-radius: 6px; background: rgb(255 255 255 / 92%); font-size: 0.8rem; box-shadow: 0 1px 3px rgb(0 0 0 / 20%); pointer-events: none; }
-@media print { .map-zoom-note { display: none; } }
 /* Phones: the section links stay on one sideways-scrolling row instead of five wrapped rows. */
 @media (max-width: 640px) {
   .page-nav ul { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.25rem; -webkit-overflow-scrolling: touch; }

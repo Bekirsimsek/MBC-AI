@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getBaseLayers, type BaseLayer } from './layerCatalog';
 
-/** Shared, key-free catalog loader. An old backend still supplies Sentinel-2 and OSM. */
+/** Shared, key-free catalog loader. Without MapTiler configuration only OpenStreetMap is offered. */
 export function useSatelliteLayer() {
   const [catalog, setCatalog] = useState<{ layers: BaseLayer[]; warning: string | null } | null>(null);
   useEffect(() => {
