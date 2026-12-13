@@ -620,20 +620,36 @@ button:active:not(:disabled) { transform: translateY(1px); }
 @media (max-width: 640px) { .brand .brand-name { font-size: 1.15rem; } }
 
 /* Cost and care plan */
+.cost-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.6rem; margin: 0.8rem 0 1rem; }
+.cost-summary > div { background: var(--green-100, #e7f3ea); border-radius: var(--radius-sm, 12px); padding: 0.7rem 0.9rem; }
+.cost-summary dt { font-size: 0.78rem; font-weight: 700; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.03em; }
+.cost-summary dd { margin: 0.15rem 0 0; font-size: 1.15rem; font-weight: 700; }
+.cost-summary dd small { font-size: 0.8rem; font-weight: 500; color: var(--ink-soft); }
+.cost-summary > div > small { display: block; font-size: 0.78rem; color: var(--ink-soft); margin-top: 0.15rem; }
+.cost-summary .cost-total { background: var(--green-900, #14532d); color: #fff; }
+.cost-summary .cost-total dt, .cost-summary .cost-total small, .cost-summary .cost-total dd small { color: rgb(255 255 255 / 80%); }
 .cost-table td:nth-child(2), .cost-table td:nth-child(4) { white-space: nowrap; }
+.cost-table td:nth-child(3) { max-width: 22rem; }
+.cost-table td:nth-child(4) { text-align: right; }
 .cost-table small { display: block; font-size: 0.78rem; color: var(--ink-soft); font-weight: 400; white-space: normal; }
 .cost-table tr.unpriced td:nth-child(4) { color: var(--ink-soft); }
-.price-input { display: inline-flex; align-items: center; gap: 0.35rem; }
-.price-input input { width: 7.5rem; padding: 0.3rem 0.5rem; text-align: right; }
-.cost-total { font-size: 1.05rem; margin: 0.8rem 0 0.3rem; }
-.cost-total small { color: var(--ink-soft); font-size: 0.85rem; }
-.care-years { list-style: none; padding: 0; margin: 0.4rem 0 0; display: grid; gap: 0.6rem; }
-.care-years > li { border-left: 4px solid var(--green-600, #1f8048); padding: 0.2rem 0 0.2rem 0.8rem; }
-.care-years ul { margin: 0.3rem 0 0; padding-left: 1.1rem; }
+.price-input { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }
+.price-input input { width: 7rem; padding: 0.3rem 0.5rem; text-align: right; }
+.price-input input.has-ref::placeholder { color: var(--ink, #1a2b20); opacity: 1; font-weight: 600; }
+.price-print { display: none; }
+.care-years { list-style: none; padding: 0; margin: 0.4rem 0 0.6rem; display: grid; gap: 0.7rem; }
+@media (min-width: 900px) { .care-years { grid-template-columns: repeat(3, 1fr); } }
+.care-years > li { border-top: 4px solid var(--green-600, #1f8048); background: var(--surface-2, #f7f9f7); border-radius: 0 0 var(--radius-sm, 12px) var(--radius-sm, 12px); padding: 0.6rem 0.8rem; }
+.care-years ul { margin: 0.3rem 0 0; padding-left: 1.1rem; font-size: 0.92rem; }
+.care-years li li { margin-bottom: 0.3rem; }
 .care-when { font-weight: 600; }
-.care-src { font-size: 0.78rem; margin-left: 0.2rem; }
+.care-src { font-size: 0.75rem; margin-left: 0.2rem; }
 .care-owner { background: var(--green-100, #e7f3ea); border-radius: var(--radius-sm, 12px); padding: 0.6rem 0.8rem; }
 @media print {
-  .price-input input { border: 0; padding: 0; width: auto; }
-  .price-input input:placeholder-shown { color: #000; }
+  .price-input input { display: none !important; }
+  .price-print { display: inline; font-weight: 600; }
+  .cost-summary .cost-total { background: none; color: inherit; border: 2px solid #14532d; }
+  .cost-summary .cost-total dt, .cost-summary .cost-total small, .cost-summary .cost-total dd small { color: inherit; }
+  .care-years { grid-template-columns: repeat(3, 1fr); }
+  .cost-care { break-inside: auto; page-break-inside: auto; }
 }

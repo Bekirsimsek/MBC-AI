@@ -21,6 +21,16 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 10:45 · Ek · Maliyet ve ilk 3 yıl bakım takvimi
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-l1ybqx`.
+- **Ne yapıldı:** `costPlan.ts`: sokak/arsa tasarımının adetlerinden (streetPlan, defaultLotTree, önerilen seçenek) yaklaşık maliyet satırları ve ilk 3 yılın sulama/budama takvimi. Fidan birim fiyatı OGM Elazığ OBM 2026 fidan satış kataloğu No:43 (686 ₺ + KDV); diğer birim fiyatlar `null` + `TODO(kaynak)`, kullanıcı ekranda girer. Takvim Fremont belediyesi, UMN, CSU ve Illinois rehberlerinden.
+- **Değişen dosyalar:** `shared/src/costPlan.ts`, `shared/src/index.ts`, `shared/src/__tests__/costPlan.test.ts`; arayüz: `client/src/results/CostCarePlan.tsx`, `client/src/ResultsStep.tsx`, `client/src/styles.css`, `client/src/__tests__/costCare.test.tsx`.
+- **Testler:** shared 8, client 3 yeni test; `npm test` ve `npm run build` yeşil.
+- **Elle doğrulama:** sokak ve arsa (ağaçlandırma) sonucunda masaüstü, mobil ve yazdırma görünümü.
+- **Sözleşme etkisi:** yok (S2'ye yeni dışa aktarım eklendi, imza değişmedi).
+- **Varsayımlar / bilinmeyenler:** OGM kataloğunda tür adları görsel; No:43 tür adıyla değil özellikleriyle (saksılı, 2,00–2,50 m, yol ağacı) tanımlandı ve tüm süs ağaçları için temsilî fiyat olarak kullanıldı. Meyve ağacına uygulanmaz.
+- **Açık işler / riskler:** dikim işçiliği, m² bitkilendirme, yağmur bahçesi, geçirgen kaplama ve su tarifesi için kaynaklı fiyat yok (ÇŞB/OGM 2026 birim fiyat PDF'i okunamadı).
+
 ### 13 Ara 04:50 · Katalog · Türkiye aday türleri ve açık coğrafi veri kaynakları
 - **Yapan:** Bekir (+ Claude Code), `claude/project-thread-j3rm0i`.
 - **Ne yapıldı:** Türkiye'ye uygun 11 aday tür (saçlı meşe, gürgen, sedir, kızılağaç, Türk fındığı, zeytin, incir, nar, defne, biberiye, mercanköşk) NCSU/POWO/EUFORGEN/USU kaynaklarından okunup mevcut dönüştürme kurallarıyla `server/data/catalog/candidates/plants-tr.json` dosyasına yazıldı. Dosya sunucu tarafından **yüklenmez**; canlı katalogla birlikte aynı `validateCatalog` testinden geçer. Türkiye geneli açık coğrafi veri kaynak kataloğu `docs/veri-kaynaklari-turkiye.md` olarak eklendi (ham veri yok).

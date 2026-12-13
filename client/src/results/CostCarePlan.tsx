@@ -29,6 +29,13 @@ export function CostCarePlan({ analysis }: { analysis: Analysis }) {
     <h3 id="cost-heading">Maliyet ve bakım takvimi</h3>
     <p className="note">Yaklaşık hesap, ihale bedeli değildir. Adetler {lot ? 'alan' : 'sokak'} planından gelir; birim fiyatlar KDV hariçtir. Kaynağı bulunmayan fiyat boş bırakıldı: belediyenin kendi birim fiyatını yazınca toplam güncellenir.</p>
     {est && <>
+      <dl className="cost-summary">
+        <div className="cost-total"><dt>Fiyatı belli kalemlerin toplamı</dt>
+          <dd>{est.priced_total_try === null ? 'Fiyat girilmedi' : <>{formatTry(est.priced_total_try)} <small>+ KDV</small></>}</dd>
+          {est.unpriced.length > 0 && <small>{est.unpriced.length} kalem fiyatsız, toplama girmedi</small>}</div>
+        {est.trees > 0 && <div><dt>Dikilecek ağaç</dt><dd>{est.trees} adet</dd></div>}
+        {est.year1_water_m3 !== null && <div><dt>1. yıl sulama suyu</dt><dd>en fazla {num(est.year1_water_m3)} m³</dd></div>}
+      </dl>
       <div className="table-scroll" tabIndex={0} role="region" aria-label="Yaklaşık maliyet tablosu">
         <table className="cost-table stack-table">
           <thead><tr><th scope="col">Kalem</th><th scope="col">Miktar</th><th scope="col">Birim fiyat (KDV hariç)</th><th scope="col">Tutar</th></tr></thead>
@@ -38,8 +45,9 @@ export function CostCarePlan({ analysis }: { analysis: Analysis }) {
             <td data-label="Birim fiyat (KDV hariç)">
               <label className="price-input">
                 <span className="sr-only">{l.label_tr} birim fiyatı, ₺</span>
-                <input inputMode="decimal" placeholder={l.unit_price_try !== null && !l.user_price ? num(l.unit_price_try) : 'Fiyat girin'}
+                <input className={l.unit_price_try !== null && !l.user_price ? 'has-ref' : undefined} inputMode="decimal" placeholder={l.unit_price_try !== null && !l.user_price ? num(l.unit_price_try) : 'Fiyat girin'}
                   value={input[l.id] ?? ''} onChange={(e) => setInput({ ...input, [l.id]: e.target.value })} />
+                <span className="price-print" aria-hidden="true">{l.unit_price_try === null ? '—' : num(l.unit_price_try)}</span>
                 <span aria-hidden="true">₺/{UNIT_TR[l.unit]}</span>
               </label>
               {l.basis_tr && <small>{l.source_url ? <a href={l.source_url} target="_blank" rel="noreferrer">{l.basis_tr}</a> : l.basis_tr}</small>}
@@ -48,11 +56,7 @@ export function CostCarePlan({ analysis }: { analysis: Analysis }) {
           </tr>)}</tbody>
         </table>
       </div>
-      <p className="cost-total">
-        {est.priced_total_try === null ? 'Henüz fiyatı belli kalem yok.' : <>Fiyatı belli kalemlerin toplamı: <strong>{formatTry(est.priced_total_try)}</strong> + KDV</>}
-        {est.unpriced.length > 0 && est.priced_total_try !== null && <small> ({est.unpriced.length} kalem fiyatsız, toplama girmedi)</small>}
-      </p>
-      <p className="note">{est.basis_tr}.{est.year1_water_m3 !== null && ` İlk yıl ${est.trees} ağaç için en fazla ${num(est.year1_water_m3)} m³ su gerekir.`}</p>
+      <p className="note">Miktarlar: {est.basis_tr}.{est.year1_water_m3 !== null && ' Su miktarı aşağıdaki 1. yıl takviminden hesaplandı.'}</p>
     </>}
     {care && <>
       <h4>İlk 3 yılın sulama ve budama takvimi</h4>
