@@ -156,21 +156,47 @@ export function parseOsmWidth(value: string | undefined): number | null {
   return v > 0 && v < 100 ? v : null;
 }
 
-function distanceToLine(p: XY, line: XY[]): number {
+function nearestSegment(p: XY, line: XY[]): { d: number; dir: XY | null } {
   let best = Infinity;
+  let dir: XY | null = null;
   for (let i = 0; i < line.length - 1; i++) {
     const a = line[i]!;
     const b = line[i + 1]!;
     const e: XY = [b[0] - a[0], b[1] - a[1]];
     const len2 = e[0] * e[0] + e[1] * e[1];
     const t = len2 > 0 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * e[0] + (p[1] - a[1]) * e[1]) / len2)) : 0;
-    best = Math.min(best, Math.hypot(p[0] - a[0] - t * e[0], p[1] - a[1] - t * e[1]));
+    const d = Math.hypot(p[0] - a[0] - t * e[0], p[1] - a[1] - t * e[1]);
+    if (d < best) { best = d; dir = len2 > 0 ? [e[0] / Math.sqrt(len2), e[1] / Math.sqrt(len2)] : null; }
   }
-  return best;
+  return { d: best, dir };
+}
+
+/** A map way counts as the drawn street only when it runs within this angle of the drawn line (either direction). */
+export const STREET_MATCH_MAX_ANGLE_DEG = 35;
+/** ...and stays within this mean distance of it: half the building search, as for mapped sidewalks. */
+export const STREET_MATCH_MAX_DISTANCE_M = ROAD_WIDTH_SEARCH_M / 2;
+const MATCH_FRACTIONS = [0.25, 0.5, 0.75];
+
+/**
+ * How well a map way follows the drawn line: mean distance at three points along it, or null when it does not run
+ * alongside (a cross street or a neighbouring street at an angle). At least two of the three points must be aligned.
+ */
+function matchDistance(samples: { p: XY; dir: XY }[], way: XY[]): number | null {
+  if (way.length < 2 || samples.length === 0) return null;
+  const cosMax = Math.cos((STREET_MATCH_MAX_ANGLE_DEG * Math.PI) / 180);
+  let sum = 0;
+  let aligned = 0;
+  for (const s of samples) {
+    const n = nearestSegment(s.p, way);
+    sum += n.d;
+    if (n.dir && Math.abs(n.dir[0] * s.dir[0] + n.dir[1] * s.dir[1]) >= cosMax - 1e-9) aligned++;
+  }
+  const mean = sum / samples.length;
+  return aligned >= Math.min(2, samples.length) && mean <= STREET_MATCH_MAX_DISTANCE_M ? mean : null;
 }
 
 /**
- * Reads the street nearest to the drawn line: carriageway width, sidewalk tags, or a mapped sidewalk line's width.
+ * Reads the street that runs alongside the drawn line (aligned within 35°, nearest on average): carriageway width, sidewalk tags, or a mapped sidewalk line's width.
  * Without a sidewalk width tag, and with both the building-to-building width and the carriageway width known, the
  * sidewalk is estimated as half of what the carriageway leaves; front gardens make this too wide.
  */
@@ -179,10 +205,13 @@ export function streetFactsFromMap(street: LineString, highways: { tags: Record<
   const empty: MapStreetFacts = { street_name: null, carriageway_m: null, sidewalk_m: null, sidewalk_source: null, has_sidewalk: 'unknown' };
   if (coords.length < 2) return empty;
   const proj = projector(coords[Math.floor(coords.length / 2)]!);
-  const mid = pointAt(coords.map(proj.to), 0.5)?.p;
-  if (!mid) return empty;
+  const line = coords.map(proj.to);
+  const samples = MATCH_FRACTIONS.map((f) => pointAt(line, f)).filter((x): x is { p: XY; dir: XY } => x !== null);
+  if (samples.length === 0) return empty;
+  // The nearest way at one point can be a cross street or the neighbour: only ways running alongside the line count.
   const ranked = highways
-    .map((h) => ({ ...h, d: distanceToLine(mid, h.coordinates.map(proj.to)) }))
+    .map((h) => ({ ...h, d: matchDistance(samples, h.coordinates.map(proj.to)) }))
+    .filter((h): h is typeof h & { d: number } => h.d !== null)
     .sort((a, b) => a.d - b.d);
   const road = ranked.find((h) => !NON_ROAD.has(h.tags.highway ?? ''));
   const tags = road?.tags ?? {};
@@ -192,7 +221,7 @@ export function streetFactsFromMap(street: LineString, highways: { tags: Record<
     : ['both', 'left', 'right', 'separate', 'yes'].includes(sideTag ?? '') ? 'yes' : 'unknown';
   const tagged = ['sidewalk:both:width', 'sidewalk:left:width', 'sidewalk:right:width', 'sidewalk:width']
     .map((k) => parseOsmWidth(tags[k])).filter((v): v is number => v !== null);
-  const mapped = ranked.filter((h) => h.tags.highway === 'footway' && h.tags.footway === 'sidewalk' && h.d <= ROAD_WIDTH_SEARCH_M / 2)
+  const mapped = ranked.filter((h) => h.tags.highway === 'footway' && h.tags.footway === 'sidewalk')
     .map((h) => parseOsmWidth(h.tags.width)).filter((v): v is number => v !== null);
   let sidewalk: number | null = null;
   let source: string | null = null;

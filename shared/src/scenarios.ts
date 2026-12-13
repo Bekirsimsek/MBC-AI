@@ -7,7 +7,7 @@
 import { freeSegments, plantingCount } from './geometry.js';
 import { conflictTextTr, METHOD_LABEL_TR } from './measurements.js';
 import { DRY_ARIDITY_INDEX } from './plants.js';
-import { TREE_PIT_MIN_M } from './sidewalkStandard.js';
+import { TREE_PIT_MIN_M, treeClearanceM } from './sidewalkStandard.js';
 import type { Result } from './result.js';
 import type {
   Allocation,
@@ -589,7 +589,7 @@ function corridorScenario(goal: Goal, input: ScenarioInput): Scenario {
     const verified = bestPlant(input, strip);
     const plant = verified ?? unverifiedWidthPlant(input);
     if (plant) {
-      const count = plantingCount(segments, input.params.end_clearance_m, plant.spacing_m);
+      const count = plantingCount(segments, plant.type === 'tree' ? treeClearanceM(input.params.end_clearance_m) : input.params.end_clearance_m, plant.spacing_m);
       if (plant.type === 'tree') {
         usages.push({
           allocation: { intervention_id: 'tree_planting', area_m2: null, length_m: round2(le), count, plant_id: plant.id },

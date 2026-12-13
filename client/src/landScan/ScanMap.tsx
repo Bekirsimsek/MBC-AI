@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { LayersControl, MapContainer, Rectangle, TileLayer, Tooltip, useMap } from 'react-leaflet';
+import { MapContainer, Rectangle, Tooltip, useMap } from 'react-leaflet';
 import { useSatelliteLayer } from '../map/useSatelliteLayer';
+import { BaseLayers, OSM_MAX_ZOOM } from '../map/BaseLayers';
 import L, { type LatLngLiteral, type Layer, type Map as LeafletMap } from 'leaflet';
 import '@geoman-io/leaflet-geoman-free';
 import '@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css';
@@ -69,15 +70,8 @@ export function ScanMap({ selection, onSelect, scan, selectedCell, onCellSelect,
         <button type="button" onClick={() => { map?.pm.disableDraw(); onSelect(null); }} disabled={!selection}>Seçimi temizle</button>
       </div>
       <div className="map-wrapper scan-map-wrapper">
-        <MapContainer center={DEFAULT_CENTER} zoom={14} scrollWheelZoom className="map-view scan-map">
-          <LayersControl position="topright">
-            <LayersControl.BaseLayer checked name="Harita">
-              <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="© OpenStreetMap contributors" />
-            </LayersControl.BaseLayer>
-            {satellite && <LayersControl.BaseLayer name="Uydu (Sentinel-2, 10 m)">
-              <TileLayer url={satellite.tileUrl} attribution={satellite.attribution} maxNativeZoom={satellite.maxNativeZoom} maxZoom={19} />
-            </LayersControl.BaseLayer>}
-          </LayersControl>
+        <MapContainer center={DEFAULT_CENTER} zoom={14} scrollWheelZoom maxZoom={OSM_MAX_ZOOM} className="map-view scan-map">
+          <BaseLayers satellite={satellite} />
           <RectangleTool onSelect={onSelect} onReady={onReady} />
           <FlyTo target={flyTo} />
           <FitScan scan={scan} />

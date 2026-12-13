@@ -21,6 +21,13 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 03:40 · Ek iş · Kesit ve plan aynı hesaptan, hibrit harita katmanı
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-6t0hka`.
+- **Ne yapıldı:** `CrossSection` "Sonra" satırı `streetPlan` bantlarından çiziliyor (plan yoksa aynı parametrelerle bugünkü kaldırım). Üç haritada ortak `BaseLayers`: Harita / Uydu / Uydu + harita (hibrit, OSM %45 saydam). OSM için maxZoom = maxNativeZoom = 19, harita en fazla 19'a yakınlaşıyor; uydu sunucunun verdiği maxNativeZoom'dan büyütülüyor.
+- **Testler:** `streetPlanConsistency.test.tsx` (+4); client 120/120, build yeşil.
+- **Elle doğrulama:** Konum haritasında katman seçicide üç seçenek görünüyor, hibritte iki karo katmanı (opaklık 1 ve 0,45). Karolar bu ortamda ağ izni olmadığı için görsel olarak denenmedi.
+- **Açık işler / riskler:** Özel uydu kaynağında (env) maxNativeZoom sunucudan gelmiyor (P2).
+
 ### 13 Ara 02:35 · C10 (P1 tarafı) · Kayıtlı demolar ekranı
 - **Yapan:** Bekir (+ Claude Code)
 - **PR/branch:** claude/project-thread-b2gl6u

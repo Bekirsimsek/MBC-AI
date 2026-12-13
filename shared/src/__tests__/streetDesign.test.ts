@@ -189,3 +189,56 @@ describe('one set of numbers across the result', () => {
     expect(streetPlan(a)!.trees_m).toHaveLength(trees);
   });
 });
+
+describe('audit fixes: road band and tree pits', () => {
+  const withRoad = (a: Analysis, road: number): Analysis => ({ ...a, measurements: [...a.measurements.filter((m) => m.key !== 'road_width'),
+    { key: 'road_width', value: road, unit: 'm', method: 'map', source: 'test', uncertainty: null, conflict_with: [] }] });
+
+  it('never shows the building-to-building width as the carriageway', () => {
+    // 12 m building to building, today's sidewalk 3,5 m on both sides → about 5 m carriageway.
+    const road = streetPlan(withRoad(street({ photo: true }), 12))!.bands.find((b) => b.kind === 'road')!;
+    expect(road.width_m).toBe(5);
+    expect(road.label).toBe('Taşıt yolu yaklaşık 5 m (binadan binaya 12 m eksi iki kaldırım)');
+    expect(road.label).not.toMatch(/Taşıt yolu 12/);
+  });
+
+  it('says when two sidewalks do not fit, and keeps unknown road width unknown', () => {
+    const narrowRoad = streetPlan(withRoad(street({ photo: true }), 6))!.bands.find((b) => b.kind === 'road')!;
+    expect(narrowRoad).toMatchObject({ width_m: null, label: 'Yol binadan binaya 6 m: iki yana 3,5 m kaldırım sığmıyor' });
+    const none = streetPlan(street({ photo: true }))!.bands.find((b) => b.kind === 'road')!;
+    expect(none).toMatchObject({ width_m: null, label: 'Taşıt yolu (genişlik bilinmiyor)' });
+  });
+
+  it('keeps the plan, the table and the widening on the same carriageway', () => {
+    const a = street({ photo: true });
+    const narrow = withRoad({ ...a, measurements: a.measurements.map((m) => (m.key.startsWith('sidewalk_width') ? { ...m, value: 1.6 } : m)) }, 12);
+    const road = streetPlan(narrow)!.bands.find((b) => b.kind === 'road')!;
+    expect(road.width_m).toBe(wideningOption(narrow)!.carriageway_after_m);
+    expect(road.label).toContain('iki kaldırım genişlerse');
+  });
+
+  it('keeps the whole 1 × 1 m tree pit outside every obstacle, even with a zero end clearance', () => {
+    const a = street({ photo: true });
+    const obstacle = { start_m: 6, end_m: 9, reason: 'giriş' };
+    const tight: Analysis = { ...a, params: { ...a.params, end_clearance_m: 0 }, geometry: { ...a.geometry!, excluded_intervals: [obstacle] } };
+    const plan = streetPlan(tight)!;
+    expect(plan.trees_m.length).toBeGreaterThan(0);
+    for (const t of plan.trees_m) {
+      const [lo, hi] = [t - plan.pit_m / 2, t + plan.pit_m / 2];
+      expect(hi <= obstacle.start_m + 1e-9 || lo >= obstacle.end_m - 1e-9).toBe(true);
+      expect(lo).toBeGreaterThanOrEqual(-1e-9);
+      expect(hi).toBeLessThanOrEqual(plan.length_m + 1e-9);
+    }
+  });
+
+  it('counts trees with the same pit-safe clearance in the scenario engine', () => {
+    const base = street({ photo: true });
+    const run = buildScenarios({ mode: 'corridor', goal: 'balanced', params: { ...base.params, end_clearance_m: 0 }, measurements: base.measurements,
+      excluded_intervals: [], climate: base.climate, plant_candidates: base.plant_candidates, interventions, photo_facts: photoFacts(base.photo) });
+    if (!run.ok) throw new Error('scenarios');
+    const trees = run.value.scenarios.find((s) => s.goal === 'balanced')!.allocations.find((x) => x.intervention_id === 'tree_planting')!;
+    const plant = base.plant_candidates.find((p) => p.id === trees.plant_id)!;
+    const length = base.measurements.find((m) => m.key === 'corridor_length')!.value!;
+    expect(trees.count).toBe(plantingCount(length, 0.5, plant.spacing_m));
+  });
+});

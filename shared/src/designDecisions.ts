@@ -1,6 +1,6 @@
 import type { Analysis, PlantCandidate } from './schemas.js';
 import { freeSegments, plantingCount } from './geometry.js';
-import { assessSidewalk, TREE_STRIP_MIN_M, type SidewalkAssessment } from './sidewalkStandard.js';
+import { assessSidewalk, treeClearanceM, TREE_STRIP_MIN_M, type SidewalkAssessment } from './sidewalkStandard.js';
 import { recommendedScenario } from './alternatives.js';
 import { GOAL_TR } from './scenarios.js';
 
@@ -135,7 +135,7 @@ function treesDecision(analysis: Analysis, s: SidewalkAssessment): DesignDecisio
   const strip = renewal ? TREE_STRIP_MIN_M : s.planting_strip_m ?? 0;
   const tree = biggestTreeFitting(analysis.plant_candidates, strip);
   if (!tree) return { id: 'trees', question: q, answer: `${fmt(strip)} m şeride sığan, dikim aralığı bilinen bir ağaç türü katalogda yok.`, detail: [], sources: ['bitki kataloğu'], status: renewal ? 'partial' : 'answered', unlock: renewal ? SIDEWALK_UNLOCK : null };
-  let count = plantingCount(freeSegments(length, analysis.geometry?.excluded_intervals ?? []), analysis.params.end_clearance_m, tree.spacing_m)!;
+  let count = plantingCount(freeSegments(length, analysis.geometry?.excluded_intervals ?? []), treeClearanceM(analysis.params.end_clearance_m), tree.spacing_m)!;
   // Prefer the recommended alternative's own tree count and species, so every section shows the same number.
   const recTrees = renewal ? null : recommendedScenario(analysis)?.allocations.find((a) => a.intervention_id === 'tree_planting' && a.count !== null);
   const recTree = recTrees?.plant_id ? analysis.plant_candidates.find((p) => p.id === recTrees.plant_id) : undefined;
@@ -146,7 +146,7 @@ function treesDecision(analysis: Analysis, s: SidewalkAssessment): DesignDecisio
 function treesAnswer(analysis: Analysis, q: string, count: number, tree: PlantCandidate, renewal: boolean): DesignDecision {
   return { id: 'trees', question: q,
     answer: `${renewal ? 'Kaldırım yönetmeliğe göre yenilenirse ' : ''}${count} ağaç: ${lower(tree.name_tr)}, ${fmt(tree.spacing_m!)} m arayla (bir kaldırım boyunca).`,
-    detail: [`Hesap: engelsiz her aralıkta ⌊(uzunluk − 2 × ${fmt(analysis.params.end_clearance_m)} m) ÷ ${fmt(tree.spacing_m!)} m⌋ + 1. Ağaç çukuru en az 100 × 100 cm olmalı.`,
+    detail: [`Hesap: engelsiz her aralıkta ⌊(uzunluk − 2 × ${fmt(treeClearanceM(analysis.params.end_clearance_m))} m) ÷ ${fmt(tree.spacing_m!)} m⌋ + 1. Ağaç çukuru en az 100 × 100 cm olmalı.`,
       ...(renewal ? ['Bugünkü kaldırım ölçülmediği için bu sayı yenilenmiş kaldırıma göredir.'] : [])],
     sources: ['bitki kataloğu (dikim aralığı, kaynaklı)', 'haritadaki sokak uzunluğu ve engel aralıkları', ...(renewal ? [REG + ', md. 8 ve 10'] : [widthSource(analysis)])],
     status: renewal ? 'partial' : 'answered', unlock: renewal ? SIDEWALK_UNLOCK : null };
