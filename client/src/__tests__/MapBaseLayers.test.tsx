@@ -2,7 +2,6 @@ import { renderToString } from 'react-dom/server';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OSM_LAYER, mapTilerLayer, type BaseLayer } from '../map/layerCatalog';
-import { HYBRID_OSM_OPACITY, SATELLITE_HYBRID_NAME } from '../map/mapLayers';
 
 const state = vi.hoisted(() => ({ catalog: null as { layers: BaseLayer[]; warning: string | null } | null, zoom: 18 }));
 vi.mock('../map/useSatelliteLayer', () => ({ useSatelliteLayer: () => state.catalog }));
@@ -27,13 +26,13 @@ beforeEach(() => { state.catalog = null; state.zoom = 18; });
 
 describe('shared map base layer UI', () => {
   it('shows a loading state before mounting tiles', () => {
-    const html = renderToString(<BaseLayers mapName="OpenStreetMap" />);
+    const html = renderToString(<BaseLayers />);
     expect(html).toContain('Harita katmanları yükleniyor');
     expect(html).not.toContain('data-settings');
   });
   it('hides MapTiler without configuration and keeps OSM available', () => {
     state.catalog = { layers: [OSM_LAYER], warning: null };
-    const html = renderToString(<BaseLayers mapName="OpenStreetMap" />);
+    const html = renderToString(<BaseLayers />);
     expect(html).toContain('data-selected="true" data-layer="OpenStreetMap"');
     expect(html).not.toContain('MapTiler logosu');
   });
@@ -68,23 +67,24 @@ describe('shared map base layer UI', () => {
     expect(html).toContain('MapTiler kullanılamıyor.');
     expect(html).not.toContain('MapTiler logosu');
   });
-  it('preserves the 10 m hybrid with two tile layers and the existing OSM opacity', () => {
-    state.catalog = { layers: [{ ...OSM_LAYER, id: 'sentinel-hybrid', name: SATELLITE_HYBRID_NAME, maxNativeZoom: 14, osmOverlay: true }], warning: null };
+  it('renders only the three supported bases, with one tile source each and Hybrid selected', () => {
+    const hybrid = mapTilerLayer({
+      tiles: ['https://api.maptiler.com/maps/hybrid-v4/{z}/{x}/{y}.jpg?key=test-only'],
+      attribution: '© imagery provider', maxzoom: 20,
+    }, 'hybrid', 512)!;
+    state.catalog = { layers: [hybrid, highDetail, OSM_LAYER], warning: null };
     const html = renderToString(<BaseLayers />);
-    expect(html).toContain(SATELLITE_HYBRID_NAME);
-    expect(html.match(/data-settings=/g)).toHaveLength(2);
-    expect(html).toContain(`&quot;opacity&quot;:${HYBRID_OSM_OPACITY}`);
-    expect(html).toContain('Uydu görüntüsü 10 m çözünürlüklüdür');
-    expect(html).toContain('bulanık görünür');
-    expect(html).not.toContain('MapTiler logosu');
+    expect(html.match(/data-layer=/g)).toHaveLength(3);
+    expect(html.match(/data-settings=/g)).toHaveLength(3);
+    expect(html).toContain('data-selected="true" data-layer="MapTiler Hybrid');
+    expect(html).toContain('data-selected="false" data-layer="MapTiler Satellite');
+    expect(html).toContain('data-selected="false" data-layer="OpenStreetMap"');
+    expect(html).not.toMatch(/Sentinel-2|10 m|bulanık görünür|opacity/);
   });
-  it('uses the 10 m blur note only for Sentinel-2, never for MapTiler', () => {
-    state.catalog = { layers: [{ ...OSM_LAYER, id: 'sentinel', name: 'Uydu (Sentinel-2, 10 m)', maxNativeZoom: 14 }], warning: null };
-    state.zoom = 14;
-    expect(renderToString(<BaseLayers />)).not.toContain('bulanık görünür');
-    state.zoom = 18;
-    expect(renderToString(<BaseLayers />)).toContain('bulanık görünür');
+  it('only warns about digital overzoom on high-detail imagery', () => {
     state.catalog = { layers: [highDetail], warning: null };
+    state.zoom = 18;
+    expect(renderToString(<BaseLayers />)).not.toMatch(/bulanık görünür|Dijital yakınlaştırma/);
     state.zoom = 22;
     const html = renderToString(<BaseLayers />);
     expect(html).not.toContain('10 m çözünürlüklüdür');

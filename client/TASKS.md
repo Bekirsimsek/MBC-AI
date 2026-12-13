@@ -62,3 +62,4 @@ Geliştirme sırasında ortaya çıkan işler buraya eklenir (`- [ ] açıklama 
 - [x] PR #32 geri bildirim düzeltmesi — 10 m Sentinel-2 bulanıklık notu/kısıtı MapTiler Satellite ve Hybrid katmanlarına uygulanmıyor; MapTiler yalnız TileJSON `maxzoom` ve 512 px/`zoomOffset: -1` metadata'sını kullanıyor. Dijital yakınlaştırma ek ayrıntı gibi sunulmuyor; Sentinel-2 hibrit davranışı korunuyor.
 - [x] Hybrid varsayılanı, yüksek yoğunluklu ekranlarda çift piksel yoğunluğu ve standart Hybrid → Satellite yedeği. P2 ile benzetilmiş karo denemesi geçti.
 - [x] MapTiler Satellite uzantısız XYZ adresi ve atıftaki `&copy;` düzeltildi. Güvenli adres ve görünür metin regresyon testleri eklendi.
+- [x] Konum, çizim ve arazi taramada iki 10 m Sentinel-2 altlığını kaldır. Hybrid → Satellite → OpenStreetMap yedeğini ve bağımsız uydu analizini koru.

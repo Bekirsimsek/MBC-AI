@@ -105,8 +105,8 @@ describe('shared base layer catalog and failover', () => {
     vi.stubGlobal('fetch', fetch);
     const { loadBaseLayers } = await import('../map/layerCatalog');
     const result = await loadBaseLayers(sentinel);
-    expect(result.layers.map((layer) => layer.id)).toEqual(['osm', 'sentinel', 'sentinel-hybrid']);
-    expect(result.layers[1]).toMatchObject({ maxNativeZoom: 14, tileSize: 256, zoomOffset: 0 });
+    expect(result.layers.map((layer) => layer.id)).toEqual(['osm']);
+    expect(result.layers[0]).toMatchObject({ name: 'OpenStreetMap', maxNativeZoom: 19, tileSize: 256, zoomOffset: 0 });
     expect(result.warning).toBeNull();
     expect(fetch).not.toHaveBeenCalled();
     expect((await loadBaseLayers({ ok: true })).layers.map((layer) => layer.id)).toEqual(['osm']);
@@ -134,7 +134,7 @@ describe('shared base layer catalog and failover', () => {
     vi.stubGlobal('fetch', fetch);
     const { loadBaseLayers } = await import('../map/layerCatalog');
     const result = await loadBaseLayers(configured);
-    expect(result.layers.map((layer) => layer.id)).toEqual(['maptiler-hybrid', 'maptiler-satellite', 'osm', 'sentinel', 'sentinel-hybrid']);
+    expect(result.layers.map((layer) => layer.id)).toEqual(['maptiler-hybrid', 'maptiler-satellite', 'osm']);
     expect(fetch.mock.calls.map(([url]) => url)).toEqual([hybridUrl, satelliteUrl]);
     const { displayTileUrl, fallbackBaseLayer } = await import('../map/layerCatalog');
     const hybrid = result.layers[0]!;
@@ -142,13 +142,13 @@ describe('shared base layer catalog and failover', () => {
     expect(displayTileUrl(hybrid, 1)).toBe(hybrid.tileUrl);
     expect(displayTileUrl(result.layers[1]!, 2)).toBe(metadata.tiles[0]);
     expect(fallbackBaseLayer(result.layers, new Set(['maptiler-hybrid']))?.id).toBe('maptiler-satellite');
-    expect(fallbackBaseLayer(result.layers, new Set(['maptiler-hybrid', 'maptiler-satellite']))?.id).toBe('sentinel');
+    expect(fallbackBaseLayer(result.layers, new Set(['maptiler-hybrid', 'maptiler-satellite']))?.id).toBe('osm');
   });
   it.each([401, 403, 429, 500])('falls back without rejecting when metadata returns %s', async (status) => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status })));
     const { loadBaseLayers } = await import('../map/layerCatalog');
     const result = await loadBaseLayers(configured);
-    expect(result.layers.map((layer) => layer.id)).toEqual(['osm', 'sentinel', 'sentinel-hybrid']);
+    expect(result.layers.map((layer) => layer.id)).toEqual(['osm']);
     expect(result.warning).toContain('MapTiler');
   });
   it('handles offline, timeout, malformed JSON and invalid metadata', async () => {
@@ -161,7 +161,7 @@ describe('shared base layer catalog and failover', () => {
     ]) {
       vi.stubGlobal('fetch', fetch);
       const result = await loadBaseLayers(configured);
-      expect(result.layers.map((layer) => layer.id)).toEqual(['osm', 'sentinel', 'sentinel-hybrid']);
+      expect(result.layers.map((layer) => layer.id)).toEqual(['osm']);
       expect(result.warning).not.toBeNull();
     }
   });
@@ -179,12 +179,21 @@ describe('shared base layer catalog and failover', () => {
     const { getBaseLayers } = await import('../map/layerCatalog');
     expect(await getBaseLayers()).toMatchObject({ layers: [{ id: 'osm' }], warning: expect.any(String) });
   });
-  it('keeps the legacy hybrid and OSM zoom limit alongside MapTiler', async () => {
+  it('ignores legacy tile settings even when the server still advertises Sentinel-2', async () => {
     const { loadBaseLayers, OSM_LAYER } = await import('../map/layerCatalog');
     const result = await loadBaseLayers(sentinel);
-    const hybrid = result.layers.find((layer) => layer.id === 'sentinel-hybrid')!;
-    expect(hybrid).toMatchObject({ name: 'Uydu + harita (hibrit, 10 m)', tileUrl: sentinel.satellite_tile_url, maxNativeZoom: 14, maxZoom: 19, osmOverlay: true });
+    expect(result.layers).toEqual([OSM_LAYER]);
+    expect(result.layers.map((layer) => layer.tileUrl)).not.toContain(sentinel.satellite_tile_url);
     expect(OSM_LAYER).toMatchObject({ maxNativeZoom: 19, maxZoom: 19 });
+  });
+
+  it('falls back directly to OSM when only Hybrid is configured and its tiles fail', async () => {
+    const tiles = ['https://api.maptiler.com/maps/hybrid-v4/{z}/{x}/{y}.jpg?key=test-only'];
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ ...metadata, tiles })));
+    const { loadBaseLayers, fallbackBaseLayer, OSM_LAYER } = await import('../map/layerCatalog');
+    const { layers } = await loadBaseLayers({ ...sentinel, maptiler: { hybrid: configured.maptiler!.hybrid } });
+    expect(layers.map((layer) => layer.id)).toEqual(['maptiler-hybrid', 'osm']);
+    expect(fallbackBaseLayer(layers, new Set(['maptiler-hybrid']))).toBe(OSM_LAYER);
   });
 
   it('keeps every layer selectable after automatic failover and does not persist a session ban', async () => {
@@ -193,15 +202,15 @@ describe('shared base layer catalog and failover', () => {
     const { layers } = await loadBaseLayers(configured);
     const before = layers.map((layer) => layer.id);
     const failed = new Set<typeof layers[number]['id']>(['maptiler-satellite']);
-    expect(fallbackBaseLayer(layers, failed)?.id).toBe('sentinel');
-    failed.add('sentinel');
     expect(fallbackBaseLayer(layers, failed)?.id).toBe('osm');
+    expect(before).toEqual(['maptiler-satellite', 'osm']);
     failed.add('osm');
     expect(fallbackBaseLayer(layers, failed)).toBeNull();
     expect(layers.map((layer) => layer.id)).toEqual(before);
     expect((await loadBaseLayers(configured)).layers.map((layer) => layer.id)).toEqual(before);
     failed.clear();
-    expect(fallbackBaseLayer(layers, failed)?.id).toBe('sentinel');
+    failed.add('osm');
+    expect(fallbackBaseLayer(layers, failed)?.id).toBe('maptiler-satellite');
   });
 });
 

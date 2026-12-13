@@ -44,7 +44,7 @@ export function MapView({ selectedPosition, onPositionSelect }: MapViewProps) {
   return (
     <div className="map-wrapper">
       <MapContainer center={selectedPosition ?? DEFAULT_CENTER} zoom={13} scrollWheelZoom maxZoom={OSM_MAX_ZOOM} className="map-view">
-        <BaseLayers mapName="OpenStreetMap" />
+        <BaseLayers />
         <CenterOnPosition position={selectedPosition} />
         <ClickHandler onPositionSelect={onPositionSelect} />
         {selectedPosition && (

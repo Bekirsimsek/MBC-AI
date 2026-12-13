@@ -1,10 +1,10 @@
-import { getHealth, getMapTilerTileJson, getSatelliteLayerConfig, type HealthResponse } from '../api';
-import { OSM_MAX_ZOOM, OSM_TILE_URL, SATELLITE_HYBRID_NAME, SATELLITE_NAME } from './mapLayers';
+import { getHealth, getMapTilerTileJson, type HealthResponse } from '../api';
+import { OSM_MAX_ZOOM, OSM_TILE_URL } from './mapLayers';
 
 export const OSM_ATTRIBUTION = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>';
 export const MAPTILER_ATTRIBUTION = '<a href="https://www.maptiler.com/copyright/" target="_blank" rel="noopener noreferrer">© MapTiler</a>';
 export type BaseLayer = {
-  id: 'osm' | 'sentinel' | 'sentinel-hybrid' | 'maptiler-satellite' | 'maptiler-hybrid';
+  id: 'osm' | 'maptiler-satellite' | 'maptiler-hybrid';
   name: string;
   tileUrl: string;
   attribution: string;
@@ -13,10 +13,9 @@ export type BaseLayer = {
   minZoom: number;
   maxNativeZoom: number;
   maxZoom: number;
-  osmOverlay?: boolean;
 };
 export const OSM_LAYER: BaseLayer = {
-  id: 'osm', name: 'Harita', tileUrl: OSM_TILE_URL,
+  id: 'osm', name: 'OpenStreetMap', tileUrl: OSM_TILE_URL,
   attribution: OSM_ATTRIBUTION, tileSize: 256, zoomOffset: 0, minZoom: 0, maxNativeZoom: OSM_MAX_ZOOM, maxZoom: OSM_MAX_ZOOM,
 };
 
@@ -96,16 +95,6 @@ export function displayTileUrl(layer: BaseLayer, pixelRatio: number) {
 }
 
 export async function loadBaseLayers(health: HealthResponse): Promise<{ layers: BaseLayer[]; warning: string | null }> {
-  const layers: BaseLayer[] = [];
-  const satellite = getSatelliteLayerConfig(health);
-  if (satellite) {
-    const sentinel: BaseLayer = {
-      id: 'sentinel', name: SATELLITE_NAME, ...satellite,
-      attribution: `${satellite.attribution} | ${OSM_ATTRIBUTION}`, tileSize: 256, zoomOffset: 0,
-      minZoom: 0, maxNativeZoom: satellite.maxNativeZoom ?? 14, maxZoom: OSM_MAX_ZOOM,
-    };
-    layers.push(sentinel, { ...sentinel, id: 'sentinel-hybrid', name: SATELLITE_HYBRID_NAME, osmOverlay: true });
-  }
   // Only two small metadata requests, once per page session. Inactive layers never request tiles.
   const results = await Promise.all((['hybrid', 'satellite'] as const).map(async (kind) => {
     const config = health.maptiler?.[kind];
@@ -114,9 +103,9 @@ export async function loadBaseLayers(health: HealthResponse): Promise<{ layers: 
       return mapTilerLayer(await getMapTilerTileJson(config.tilejson_url), kind, config.tile_size);
     } catch { return null; }
   }));
-  for (const layer of results) if (layer) layers.push(layer);
+  const layers = results.filter((layer): layer is BaseLayer => layer != null);
   return {
-    layers: [...layers.filter((layer) => layer.id.startsWith('maptiler')), OSM_LAYER, ...layers.filter((layer) => layer.id.startsWith('sentinel'))],
+    layers: [...layers, OSM_LAYER],
     warning: results.includes(null) ? 'MapTiler katmanlarından biri kullanılamıyor; kullanılabilir haritalarla devam edebilirsiniz.' : null,
   };
 }
@@ -153,9 +142,6 @@ export function fallbackBaseLayer(layers: BaseLayer[], failed: ReadonlySet<BaseL
     const satellite = layers.find((layer) => layer.id === 'maptiler-satellite');
     if (satellite) return satellite;
   }
-  const maptilerFailed = [...failed].some((id) => id.startsWith('maptiler'));
-  const sentinelFailed = [...failed].some((id) => id.startsWith('sentinel'));
-  const available = layers.filter((layer) => !failed.has(layer.id) &&
-    !(maptilerFailed && layer.id.startsWith('maptiler')) && !(sentinelFailed && layer.id.startsWith('sentinel')));
-  return available.find((layer) => layer.id === 'sentinel') ?? available.find((layer) => layer.id === 'osm') ?? available[0] ?? null;
+  return layers.find((layer) => layer.id === 'osm' && !failed.has(layer.id))
+    ?? layers.find((layer) => !failed.has(layer.id)) ?? null;
 }
