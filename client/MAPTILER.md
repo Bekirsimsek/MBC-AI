@@ -13,7 +13,7 @@ MAPTILER_HYBRID_TILE_SIZE=512
 
 Ekibin doğruladığı Satellite kaynağı için `MAPTILER_SATELLITE_ID=satellite-v2` ve
 `MAPTILER_SATELLITE_TILE_SIZE=512` ayarlayın. Sunucuyu yeniden başlatıp sayfayı yenileyin.
-Katman seçicisinde “MapTiler Hybrid (uydu + etiketler)” seçili olmalı. Anahtarı paylaşmayın.
+Hybrid görüntüsü için katman seçicisinde “Uydu - Varsayılan”ı seçin. Anahtarı paylaşmayın.
 Tarayıcıda görünen bu anahtarı yalnız izin verilen origin'lerle kullanın.
 
 ## P2 yanıt örneği
@@ -62,8 +62,9 @@ Main'deki [`BaseLayers.tsx`](src/map/BaseLayers.tsx) ortak giriş noktası korun
 Leaflet, Geoman, arama, koordinatlar ve hesap akışı değiştirilmedi. Sonuç ekranındaki Sentinel-2 AI kontrolü de
 bu görsel altlık çalışmasından bağımsızdır; yüksek çözünürlüklü analiz yapılmış gibi etiketlenmez.
 
-- Konum, çizim ve arazi tarama haritaları sırasıyla MapTiler Hybrid, MapTiler Satellite ve OpenStreetMap sunar.
-  İlk kullanılabilir seçenek varsayılandır. MapTiler yapılandırılmadığında yalnız OpenStreetMap görünür.
+- Konum, çizim ve arazi tarama haritaları “Varsayılan” (OpenStreetMap) seçili olarak açılır.
+  İkinci seçenek “Uydu - Varsayılan” (MapTiler Hybrid), üçüncü seçenek “Uydu” (MapTiler Satellite).
+  MapTiler yapılandırılmadığında yalnız “Varsayılan” görünür.
   Sunucunun Sentinel-2 karo alanları katman listesine eklenmez. Sonuç ekranındaki uydu kontrolü ayrı çalışır.
 - OpenStreetMap en fazla 19. zoom düzeyine çıkar. MapTiler için doğal sınır TileJSON'daki `maxzoom` değerine
   ve karo boyutuna göre belirlenir. 512 px için Leaflet `tileSize: 512` ve `zoomOffset: -1` kullanır.
@@ -121,12 +122,12 @@ arşivi veya servis-worker önbelleği eklenmemiştir.
 
 ## Elle doğrulama
 
-1. MapTiler yapılandırması yokken yalnız OpenStreetMap görünmeli. Sunucu Sentinel-2 adresi döndürse bile
+1. MapTiler yapılandırması yokken yalnız “Varsayılan” görünmeli. Sunucu Sentinel-2 adresi döndürse bile
    harita bu kaynaktan karo istememeli.
 2. Sokak modunda çizgi; gelişmiş araçlarla yol/kaldırım enkesiti; arazi modunda saha/korunan çokgen çiz, düzenle ve sil.
-3. MapTiler yapılandırılmışken sayfayı yenile. MapTiler Hybrid varsayılan, logo ve sağlayıcı atıfları görünür olmalı;
+3. MapTiler yapılandırılmışken sayfayı yenile. “Varsayılan” seçili olmalı. “Uydu - Varsayılan”ı seçince MapTiler logosu ve sağlayıcı atıfları görünmeli;
    MapTiler katmanında 10 m kısıt/notu görünmemeli, yalnız TileJSON doğal zoom sınırı aşılırsa dijital yakınlaştırma notu görünmeli.
-4. Satellite'a geç. Görüntünün yüklendiğini ve atıfta © işaretinin doğru göründüğünü kontrol et. OpenStreetMap'e geç; konum, çizim ve Geoman araçları korunmalı. Yerel detay/görüntü tarihi uyarısını kontrol et.
+4. “Uydu”ya geç. Görüntünün yüklendiğini ve atıfta © işaretinin doğru göründüğünü kontrol et. “Varsayılan”a dön; konum, çizim ve Geoman araçları korunmalı. Yerel detay/görüntü tarihi uyarısını kontrol et.
 5. Tek görünür karoyu engelle: katman ve diğer karolar korunmalı. Sonra görünümdeki tüm karoları engelle:
    en az üç farklı hata ve sıfır başarılı karo sonrasında Hybrid → Satellite → OpenStreetMap geçişini kontrol et.
    Seçenekler görünür kalmalı; engeli kaldırıp “Katmanı yeniden dene” ile sayfa yenilemeden toparlanmayı dene.

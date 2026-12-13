@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "start": "concurrently -k -n server,client -c blue,green \"npm --prefix ../server run start\" \"vite --mode fullstack --strictPort\"",
     "build": "tsc -p tsconfig.json && vite build",
     "preview": "vite preview",
     "test": "vitest run",
