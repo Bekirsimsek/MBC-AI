@@ -135,3 +135,19 @@ arşivi veya servis-worker önbelleği eklenmemiştir.
 6. Sunucu MapTiler alanını çıkardığında yüksek ayrıntılı seçenekler kaybolmalı, uygulama anahtarsız çalışmalı.
 
 Sunucu bu yapılandırmayı `/api/health` üzerinden sunar. Canlı görüntü kontrolü için izin verilen bir origin ve geçerli tarayıcı anahtarı gerekir.
+
+## Sonuç ekranında uydu önizlemesi
+
+Arazi sonuçlarında “Uydu görüntüsüyle kontrol et” düğmesi, seçili harita katmanından bağımsız olarak
+“Uydu” katmanının doğrulanmış MapTiler Satellite kaynağını açar. Ek bir anahtar gerekmez. Görüntü,
+çizilen alanı ve yakın çevresini kapsar. Tarayıcı yalnız bu görünüm için gereken karoları ister
+(deneme başına en fazla 16). Görüntü sağlayıcının doğal yakınlaştırma düzeyini aşmaz.
+Önizleme sunucuya gönderilmez ve uygulama tarafından kalıcı olarak saklanmaz.
+
+MapTiler karoları alınamazsa mevcut Sentinel-2 görüntüsü kaynağıyla gösterilir. Karo hatasında
+“MapTiler görüntüsünü yeniden dene” yalnızca önizlemeyi yeniler. Modelin değerlendirdiği Sentinel-2
+görüntüsü ve ayrıntı notu, MapTiler yüklendiğinde ayrı başlık altında açılabilir. NDVI ve SoilGrids
+kaynakları değişmez. İki uydu görüntüsü farklı tarihlerden gelebilir.
+
+Canlı kontrol için küçük bir arazi çizin. Sonuç ekranında düğmeye basıp aynı noktadaki “Uydu”
+katmanıyla karşılaştırın. Sarı dış sınırı, varsa turuncu iç sınırları, logo ve atıfları kontrol edin.

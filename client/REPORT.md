@@ -21,6 +21,15 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara · C9 · MapTiler Satellite ile arazi önizlemesi
+
+- Codex, `p1/c9-maptiler-onizleme`, taban `9df4e90`. Arazi sonuçlarında çizilen çokgenin sınırları “Uydu” katmanındaki karolarla aynı piksel koordinatlarında gösteriliyor. MapTiler görüntüsü tarayıcıda kalıyor. Sentinel-2 görseli, model yorumu ve bitki örtüsü ölçümü ayrı tutuluyor. API ve hesaplama sözleşmeleri değişmedi.
+- `src/results/SatelliteCheck.tsx`, `SatelliteFigure.tsx`, `satelliteViewport.ts`, `src/styles.css`, `src/__tests__/satelliteViewport.test.tsx`, `MAPTILER.md` ve `TASKS.md` güncellendi.
+- Altı yeni testle `npm test` 721/721 geçti. `npm run build` başarılı. Vite paket boyutu uyarısı sürüyor.
+- Chromium'da benzetilmiş karolarla 256 ve 512 piksel, anahtarsız kullanım, 429 yanıtı sonrası yedek ve tekrar deneme, analiz servisinin kesilmesi, alan değişimi, mobil görünüm ve A4 baskı denendi. Harita sorgusunu yinelemek yeni bir yapay zekâ isteği oluşturmadı.
+- Canlı MapTiler kapsamı ve bölgesel ayrıntı doğrulanmadı. Görüntü tarihleri farklı olabilir.
+
+
 ### 13 Ara · C9 · Kuş bakışı sokak planı
 
 - Codex, `p1/c9-sokak-plani`, taban `11145dd`.

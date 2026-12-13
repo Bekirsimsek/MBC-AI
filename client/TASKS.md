@@ -66,3 +66,4 @@ Geliştirme sırasında ortaya çıkan işler buraya eklenir (`- [ ] açıklama 
 - [x] C9 · Kuş bakışı sokak planında hesaplanan ölçü ve merkezleri koruyarak peyzaj sembolleri, engel taraması, senaryo özeti, lejant ve A4 baskı düzeni ekle.
 - [x] Ortak harita menüsünü “Varsayılan”, “Uydu - Varsayılan”, “Uydu” sırasına getir ve ilk açılışta OpenStreetMap göster.
 - [x] Tek terminalden `npm start -w client` ile Express ve Vite başlatma, API hazırlık kontrolü ve birlikte kapanış.
+- [x] C9 · Arazi sonucunun ana görselini “Uydu” katmanından oluştur, Sentinel-2 analiz kaynağını ayrı göster ve kesintide yedek görseli koru.

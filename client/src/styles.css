@@ -549,3 +549,18 @@ button:active:not(:disabled) { transform: translateY(1px); }
   .street-key svg { width: 6mm; height: 5mm; }
   .street-plan li { break-inside: avoid; }
 }
+
+/* A print-safe, fixed MapTiler viewport with the lot boundary in the same pixel space. */
+.satellite-preview { max-width: 52rem; }
+.satellite-viewport { position: relative; overflow: hidden; border-radius: 8px; background: var(--green-50); }
+.satellite-viewport canvas { display: block; width: 100%; height: auto; }
+.satellite-viewport span { position: absolute; inset: 0; display: grid; place-items: center; }
+.satellite-viewport a { position: absolute; left: .5rem; bottom: .5rem; padding: 2px 5px; background: white; border-radius: 4px; }
+.satellite-viewport img { display: block; }
+.satellite-preview figcaption { overflow-wrap: anywhere; }
+.satellite-source { margin: .65rem 0; }
+.satellite-source summary { cursor: pointer; color: var(--green-700); font-size: .9rem; }
+@media print {
+  .satellite-preview { max-width: 150mm; }
+  .satellite-source:not([open]) { display: none; }
+}
