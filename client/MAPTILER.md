@@ -1,7 +1,8 @@
 # MapTiler yüksek ayrıntılı uydu — P1 entegrasyonu
 
 Branch: `p1/high-resolution-satellite`. Yalnız P1 dosyaları değiştirildi. İlk inceleme tesliminde commit/push yapılmadı;
-kullanıcının sonraki isteğiyle bu branch'e commit/push ve PR açılması yetkilendirildi. Merge yapılmaz.
+kullanıcının sonraki isteğiyle bu branch'e commit/push ve PR açılması yetkilendirildi.
+Main'e birleştirme yapılmaz; `origin/main` güncellemeleri yalnız görev branch'ine alınır.
 
 ## Mevcut durum ve P2 görevi
 
@@ -52,24 +53,37 @@ P2 kabul ölçütleri:
 
 ## Katman davranışı
 
-[`MapBaseLayers.tsx`](src/map/MapBaseLayers.tsx), konum, çizim ve arazi tarama haritalarında ortak kullanılır.
+Main'deki [`BaseLayers.tsx`](src/map/BaseLayers.tsx) ortak giriş noktası korunur;
+[`MapBaseLayers.tsx`](src/map/MapBaseLayers.tsx) ve [`layerCatalog.ts`](src/map/layerCatalog.ts) konum, çizim ve arazi tarama haritalarında ortak kullanılır.
 Leaflet, Geoman, arama, koordinatlar ve hesap akışı değiştirilmedi. Sonuç ekranındaki Sentinel-2 AI kontrolü de
 bu görsel altlık çalışmasından bağımsızdır; yüksek çözünürlüklü analiz yapılmış gibi etiketlenmez.
 
 - Geçerli MapTiler Satellite varsa ilk tercih odur; yalnız Hybrid varsa o seçilir. MapTiler yoksa OSM varsayılandır,
-  sunucunun sunduğu Sentinel-2 ayrıca seçilebilir. Yapılandırılmayan MapTiler seçeneği gösterilmez.
+  sunucunun sunduğu Sentinel-2 ve mevcut “Uydu + harita (hibrit, 10 m)” ayrıca seçilebilir.
+  Bu hibrit, Sentinel-2 üzerine %45 saydam OSM bindirir; MapTiler Hybrid'den bağımsızdır ve anahtarsız kalır.
+  Yapılandırılmayan MapTiler seçeneği gösterilmez.
+- OSM ve Sentinel-2 için main'in zoom 19 sınırı korunur. MapTiler seçildiğinde yalnız onun metadata sınırına
+  uygun yakınlaştırma açılır; OSM'ye dönünce harita yeniden en fazla 19'a getirilir. Sentinel-2 ve mevcut hibrit
+  doğal ayrıntısının üzerinde “Uydu görüntüsü 10 m çözünürlüklüdür; bu yakınlıkta bulanık görünür” notunu korur.
 - `/api/health` ve her yapılandırılmış TileJSON sayfa oturumunda bir kere alınır, StrictMode/ekran geçişleri paylaşır.
   Health ve metadata isteklerinde 5 saniye sınırı vardır. TileJSON, `api.ts` üzerinden doğrudan MapTiler'a gider;
   uygulama backend'iyle iletişim yine yalnız `api.ts` üzerindendir.
 - Yalnız etkin katmanın görünen karoları yüklenir. Retina çoğaltma ve ekran dışı karo tamponu kapalıdır;
   hareket/zoom bitene kadar yeni karo isteği ertelenir. Ön indirme, toplu indirme veya tile proxy yoktur.
 - Metadata 401/403/429/5xx, bozuk yanıt veya ağ hatasında ilgili MapTiler katmanı sunulmaz ve uyarı gösterilir.
-  Bir etkin MapTiler karosu hata verirse iki MapTiler stili de sayfa oturumu boyunca devre dışı kalır;
-  önce mevcut Sentinel-2, sonra OSM seçilir. Sentinel-2 hata verirse OSM seçilir. Tüm sağlayıcılar hata verirse
-  tekrar döngüsüne girilmez; çizim/konum ve hata açıklaması korunur.
+  Karo hatasında karar tek `tileerror` ile değil, Leaflet görünümünün tamamlanan `load` döngüsünde verilir.
+  Tek hata veya kısmi başarı katmanı kapatmaz; metin uyarısı ve “Katmanı yeniden dene” düğmesi gösterilir.
+  En az üç farklı karo başarısız olur ve hiç karo yüklenmezse otomatik yedek seçilir: önce Sentinel-2, sonra OSM.
+  Aynı karonun tekrar eden hataları tek sayılır. Yeni görünümde yükleme sayacı sıfırlanır.
+  Hibritte yalnız OSM bindirmesi başarısızsa çalışan uyduyu korumak için düz Sentinel-2'ye dönülür.
+  Başarısız sağlayıcılar yalnız o haritanın otomatik yedek zincirinde atlanır; radyo seçenekleri kaldırılmaz,
+  başka haritalara taşınan veya oturumluk bir sağlayıcı yasağı yoktur. Tüm sağlayıcılar hata verirse otomatik
+  istek döngüsü yapılmaz; kullanıcı tekrar deneyebilir, çizim/konum korunur.
 - HTML görüntü hatası HTTP durum kodunu güvenilir biçimde sunmadığından, UI **kota dolduğunu kesin olarak iddia etmez**;
-  erişim, kota veya ağ hatası olabileceğini söyler. Geçici tek karo hatası da korumacı failover başlatır.
-- Yeni anahtar/kota düzeltmesi sonrası tekrar denemek için sayfa yenilenir. Public anahtar tarayıcı Network panelinde
+  erişim, kota veya ağ hatası olabileceğini söyler. Geçici tek karo hatası failover başlatmaz.
+- Karo erişimi düzeldikten sonra katman tekrar seçilebilir veya “Katmanı yeniden dene” düğmesine basılabilir;
+  tekrar deneme otomatik yedek geçmişini temizler ve sadece seçilen görünümü yeniden yükler.
+  Health'teki anahtar/metadata yapılandırması değiştiyse sayfa yenilenir. Public anahtar tarayıcı Network panelinde
   görülebilir; bu nedenle doğru origin kısıtlaması gerekir. İstemci bu anahtarı saklamaz veya loglamaz.
 
 ## Karo özellikleri ve doğrulama sınırı
@@ -100,11 +114,14 @@ arşivi veya servis-worker önbelleği eklenmemiştir.
 
 ## Elle doğrulama
 
-1. MapTiler alanı olmayan mevcut sunucuyla konum seç; OSM ve Sentinel-2 seçeneklerinin çalıştığını kontrol et.
+1. MapTiler alanı olmayan mevcut sunucuyla konum seç; OSM, Sentinel-2 ve 10 m hibrit seçeneklerini kontrol et.
+   Hibritte OSM opaklığı 0,45 olmalı; doğal uydu zoom'u aşılınca 10 m bulanıklık notu görünmeli.
 2. Sokak modunda çizgi; gelişmiş araçlarla yol/kaldırım enkesiti; arazi modunda saha/korunan çokgen çiz, düzenle ve sil.
 3. P2 uzantısı yayınlandığında sayfayı yenile. MapTiler Satellite varsayılan, logo ve sağlayıcı atıfları görünür olmalı.
 4. Hybrid'e ve OSM/Sentinel-2'ye geç; konum, çizim ve Geoman araçları korunmalı. Yerel detay/görüntü tarihi uyarısını kontrol et.
-5. Network panelinden etkin sağlayıcının karolarını engelle: MapTiler → Sentinel-2 → OSM geçişini ve uyarıyı kontrol et.
+5. Tek görünür karoyu engelle: katman ve diğer karolar korunmalı. Sonra görünümdeki tüm karoları engelle:
+   en az üç farklı hata ve sıfır başarılı karo sonrasında MapTiler → Sentinel-2 → OSM geçişini kontrol et.
+   Seçenekler görünür kalmalı; engeli kaldırıp “Katmanı yeniden dene” ile sayfa yenilemeden toparlanmayı dene.
    Network URL'lerini anahtar içerebileceği için kopyalama/loglama. Etkin olmayan katmanlardan karo isteği olmamalı.
 6. Sunucu MapTiler alanını çıkardığında yüksek ayrıntılı seçenekler kaybolmalı, uygulama anahtarsız çalışmalı.
 

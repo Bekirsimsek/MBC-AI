@@ -52,6 +52,16 @@ describe('sonuçtaki sokak yorumu', () => {
   });
 });
 
+describe('önerilerin dayanağı', () => {
+  it('labels each recommendation with its data, and an unbacked one as a guess', async () => {
+    const { AdviceList } = await import('../results/StreetAdvice');
+    const advice = { source: 'ai' as const, model: 'g', comment_tr: 'Yorum', recommendations_tr: ['Direği taşıyın.', 'Gölgelik düşünün.'], recommendations_basis: ['photo' as const, 'general' as const], fallback_reason_tr: null };
+    const html = renderToString(<AdviceList advice={advice} />).replaceAll('<!-- -->', '');
+    expect(html).toContain('Dayanak: fotoğraftaki gözlem');
+    expect(html).toContain('Tahmin');
+  });
+});
+
 describe('genişlik tahminleri', () => {
   it('shows the photo width estimate with its basis and low confidence', async () => {
     const photo = { ...live(), width_estimates: { sidewalk_m: 2, road_m: 11.5, basis: 'Kapıya göre' } };

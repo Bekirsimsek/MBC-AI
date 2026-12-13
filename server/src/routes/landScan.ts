@@ -1,12 +1,16 @@
 import { Router } from 'express';
-import { LandScanRequestSchema, buildScanGrid, checkScanArea, scanLand, type ClimateSummary, type Location } from '@urban2053/shared';
+import { LandScanRequestSchema, buildScanGrid, checkScanArea, scanLand, type ClimateSummary, type Location, type Polygon } from '@urban2053/shared';
 import type { ElevationSource, ScanMapSource } from '../services/landScan.js';
+import { offNdviSource, offSoilSource, type NdviSource, type SoilSource } from '../services/earthData.js';
 import { apiError } from '../errors.js';
 
 export interface LandScanSources {
   map: ScanMapSource;
   elevation: ElevationSource;
   climate: (location: Location) => Promise<ClimateSummary | null>;
+  /** Optional extras shown beside the scan; they never change the cell classes. */
+  ndvi?: NdviSource;
+  soil?: SoilSource;
 }
 
 export function createLandScanRouter(sources: LandScanSources) {
@@ -23,10 +27,13 @@ export function createLandScanRouter(sources: LandScanSources) {
     if (!area.ok) { apiError(res, 400, 'SCAN_AREA', area.message_tr); return; }
     const centers = buildScanGrid(bbox).cells.map((c) => c.center);
     const center: Location = { lat: (bbox.south + bbox.north) / 2, lon: (bbox.west + bbox.east) / 2, label: null };
-    const [features, elevations, climate] = await Promise.all([
+    const region: Polygon = { type: 'Polygon', coordinates: [[[bbox.west, bbox.south], [bbox.east, bbox.south], [bbox.east, bbox.north], [bbox.west, bbox.north], [bbox.west, bbox.south]]] };
+    const [features, elevations, climate, ndvi, soil] = await Promise.all([
       sources.map(bbox).catch(() => null),
       sources.elevation(centers).catch(() => null),
       sources.climate(center).catch(() => null),
+      (sources.ndvi ?? offNdviSource)(region).catch(() => null),
+      (sources.soil ?? offSoilSource)(center).catch(() => null),
     ]);
     const result = scanLand({ bbox, features, elevations, climate });
     if (!result.ok) {
@@ -34,7 +41,7 @@ export function createLandScanRouter(sources: LandScanSources) {
       apiError(res, unavailable ? 503 : 400, result.errors[0]?.code ?? 'SCAN_FAILED', result.errors[0]?.message_tr ?? 'Tarama yapılamadı.');
       return;
     }
-    res.json({ scan: result.value, warnings: result.warnings });
+    res.json({ scan: result.value, warnings: result.warnings, ndvi, soil });
   });
   return router;
 }

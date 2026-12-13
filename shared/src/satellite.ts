@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { polygonAreaM2 } from './geometry.js';
 import { PolygonSchema, type Polygon } from './schemas.js';
 import { hasDigits } from './advice.js';
+import { NdviSummarySchema } from './ndvi.js';
+import { SoilSummarySchema } from './soil.js';
 
 /**
  * Satellite check of a drawn lot. The image is EOX Sentinel-2 cloudless (open, CC BY-NC-SA 4.0, about 10 m per pixel).
@@ -52,6 +54,10 @@ export const SatelliteRequestSchema = z.strictObject({
 });
 export type SatelliteRequest = z.infer<typeof SatelliteRequestSchema>;
 
+/** Only the drawn lot: measured vegetation and modelled soil are fetched without the image or an AI reading. */
+export const EarthFactsRequestSchema = SatelliteRequestSchema.pick({ polygon: true });
+export type EarthFactsRequest = z.infer<typeof EarthFactsRequestSchema>;
+
 export const SatelliteResultSchema = z.object({
   status: z.enum(['ok', 'failed']),
   image: z.object({ data_url: z.string(), bbox_3857: z.tuple([z.number(), z.number(), z.number(), z.number()]), width_px: z.number(), height_px: z.number() }).nullable(),
@@ -63,6 +69,12 @@ export const SatelliteResultSchema = z.object({
   reading_source: z.enum(['ai', 'mock', 'off', 'failed']),
   model: z.string().nullable(),
   message_tr: z.string().nullable(),
+  /** Measured NDVI over the lot (Sentinel-2 L2A); optional so older results stay valid. */
+  ndvi: NdviSummarySchema.nullable().optional(),
+  /** Modelled topsoil at the lot centre (SoilGrids 250 m). */
+  soil: SoilSummarySchema.nullable().optional(),
+  /** Server-side checks of the reading against the measurements, in plain Turkish. */
+  checks_tr: z.array(z.string()).optional(),
 });
 export type SatelliteResult = z.infer<typeof SatelliteResultSchema>;
 
@@ -110,3 +122,9 @@ export function satelliteFactLines(req: SatelliteRequest): string[] {
     req.photo_notes_tr.length ? `Saha fotoğrafından gözlemler: ${req.photo_notes_tr.join('; ')}` : 'Saha fotoğrafı yok.',
   ];
 }
+
+export const EarthFactsResultSchema = z.object({
+  ndvi: NdviSummarySchema.nullable(),
+  soil: SoilSummarySchema.nullable(),
+});
+export type EarthFactsResult = z.infer<typeof EarthFactsResultSchema>;

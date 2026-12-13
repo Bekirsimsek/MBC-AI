@@ -66,6 +66,18 @@ describe('street facts from OpenStreetMap tags', () => {
     expect(f).toMatchObject({ carriageway_m: 6, sidewalk_m: 2.5, sidewalk_source: SIDEWALK_DERIVED_SOURCE, has_sidewalk: 'yes' });
   });
 
+  it('skips a cross street that is nearer to the middle of the line, and takes the street running alongside', () => {
+    const cross = { tags: { highway: 'residential', name: 'Çapraz Sokak', width: '9' }, coordinates: [P(30, -30), P(30, 30)] };
+    const along = way({ highway: 'residential', name: 'Kale Sokak', width: '6' }, 4);
+    expect(streetFactsFromMap(street, [cross, along], 11)).toMatchObject({ street_name: 'Kale Sokak', carriageway_m: 6 });
+  });
+
+  it('gives unknown rather than a wrong neighbour when no street runs alongside the line', () => {
+    const cross = { tags: { highway: 'residential', name: 'Çapraz Sokak', width: '9' }, coordinates: [P(30, -30), P(30, 30)] };
+    const neighbour = way({ highway: 'residential', name: 'Komşu Sokak', width: '8' }, 30);
+    expect(streetFactsFromMap(street, [cross, neighbour], 11)).toMatchObject({ street_name: null, carriageway_m: null, sidewalk_m: null });
+  });
+
   it('gives no sidewalk without tags, without a road width, or where the map says there is none', () => {
     expect(streetFactsFromMap(street, [way({ highway: 'residential' })], 11).sidewalk_m).toBeNull();
     expect(streetFactsFromMap(street, [way({ highway: 'residential', width: '6' })], null).sidewalk_m).toBeNull();

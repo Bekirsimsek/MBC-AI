@@ -12,8 +12,8 @@ export type HealthResponse = {
   };
 };
 
-import type { LandScan, ScanBBox } from '@urban2053/shared';
-import type { SatelliteRequest, SatelliteResult, Advice, AdviceRequest, Analysis, LineString, MapStreetFacts, RoadWidthEstimate, DesignParams, PlantRecord, StreetUse, FieldMeasurement, Goal, Location, Measurement, PhotoAnalysis, SiteGeometry, UserCorrections } from '@urban2053/shared';
+import type { LandScan, NdviSummary, ScanBBox, SoilSummary } from '@urban2053/shared';
+import type { DemoSummary, EarthFactsRequest, EarthFactsResult, SatelliteRequest, SatelliteResult, Advice, AdviceRequest, Analysis, LineString, MapStreetFacts, RoadWidthEstimate, DesignParams, PlantRecord, StreetUse, FieldMeasurement, Goal, Location, Measurement, PhotoAnalysis, SiteGeometry, UserCorrections } from '@urban2053/shared';
 
 export type GeocodeResult = Pick<Location, 'label' | 'lat' | 'lon'>;
 
@@ -133,6 +133,16 @@ export async function getDemo(name: string): Promise<Analysis> {
   return analysis;
 }
 
+/** Demos saved on this computer's server (local files only). */
+export function listDemos(): Promise<DemoSummary[]> {
+  return getJson<DemoSummary[]>('/api/demo');
+}
+
+/** Saves the current live analysis as a labelled demo snapshot on this computer's server. */
+export function saveAsDemo(id: string, name: string): Promise<Analysis> {
+  return sendJson<Analysis>(`/api/analyses/${encodeURIComponent(id)}/demo/${encodeURIComponent(name)}`, 'POST', {});
+}
+
 export function getAnalysis(id: string): Promise<Analysis> {
   return getJson<Analysis>(`/api/analyses/${encodeURIComponent(id)}`);
 }
@@ -200,11 +210,16 @@ export async function saveGeometry(analysisId: string, update: GeometryUpdate): 
 }
 
 /** Uygun arazi taraması: one scan of a drawn rectangle (map, elevation and climate are fetched by the server). */
-export function requestLandScan(bbox: ScanBBox): Promise<{ scan: LandScan; warnings: string[] }> {
-  return sendJson<{ scan: LandScan; warnings: string[] }>('/api/land-scan', 'POST', { bbox });
+export type LandScanAnswer = { scan: LandScan; warnings: string[]; ndvi?: NdviSummary | null; soil?: SoilSummary | null };
+export function requestLandScan(bbox: ScanBBox): Promise<LandScanAnswer> {
+  return sendJson<LandScanAnswer>('/api/land-scan', 'POST', { bbox });
 }
 
 /** Sentinel-2 view of the drawn lot and, when an AI key is set, the model's land-cover reading (user-triggered, one request). */
+export function getEarthFacts(request: EarthFactsRequest): Promise<EarthFactsResult> {
+  return sendJson<EarthFactsResult>('/api/satellite/earth', 'POST', request);
+}
+
 export function checkSatellite(request: SatelliteRequest): Promise<SatelliteResult> {
   return sendJson<SatelliteResult>('/api/satellite', 'POST', request);
 }

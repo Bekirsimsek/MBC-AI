@@ -1,28 +1,54 @@
 import { useEffect, useRef, useState } from 'react';
 import { DomEvent } from 'leaflet';
-import { LayersControl, TileLayer, useMapEvents } from 'react-leaflet';
-import { failBaseLayer, OSM_ATTRIBUTION, type BaseLayer } from './baseLayers';
+import { LayerGroup, LayersControl, TileLayer, useMapEvents } from 'react-leaflet';
+import { createTileLoadCycle, fallbackBaseLayer, OSM_ATTRIBUTION, OSM_LAYER, recordTileResult, shouldFallback, type BaseLayer, type TileLoadCycle } from './layerCatalog';
+import { HYBRID_OSM_OPACITY, satelliteZoomNote } from './mapLayers';
 import { useSatelliteLayer } from './useSatelliteLayer';
 import './baseLayers.css';
 
+/** A batch is complete only when all its tiles have either loaded or failed. */
+function MonitoredTiles({ layer, owner, overlay = false, onComplete }: {
+  layer: BaseLayer; owner: BaseLayer['id']; overlay?: boolean;
+  onComplete: (id: BaseLayer['id'], cycle: TileLoadCycle, overlay: boolean) => void;
+}) {
+  const cycle = useRef(createTileLoadCycle());
+  return <TileLayer url={layer.tileUrl} attribution={layer.attribution} tileSize={layer.tileSize}
+    zoomOffset={layer.zoomOffset} minZoom={layer.minZoom} maxNativeZoom={layer.maxNativeZoom} maxZoom={layer.maxZoom}
+    opacity={overlay ? HYBRID_OSM_OPACITY : 1}
+    detectRetina={false} updateWhenIdle updateWhenZooming={false} keepBuffer={0}
+    eventHandlers={{
+      loading: () => { cycle.current = createTileLoadCycle(); },
+      tileload: (event) => recordTileResult(cycle.current, event.tile, true),
+      tileerror: (event) => recordTileResult(cycle.current, event.tile, false),
+      load: () => onComplete(owner, cycle.current, overlay),
+    }} />;
+}
+
 function ReadyLayers({ initial }: { initial: { layers: BaseLayer[]; warning: string | null } }) {
-  const [layers, setLayers] = useState(initial.layers);
-  const [selected, setSelected] = useState(initial.layers[0]?.id);
-  const [warning, setWarning] = useState(initial.warning);
+  const layers = initial.layers;
+  const [selected, setSelected] = useState(layers[0]?.id);
+  const selectedRef = useRef(selected);
+  const [tileWarning, setTileWarning] = useState<string | null>(null);
+  const [retryTarget, setRetryTarget] = useState<BaseLayer['id'] | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const failedAttempts = useRef(new Set<BaseLayer['id']>());
   const [zoom, setZoom] = useState<number | null>(null);
   const information = useRef<HTMLDivElement>(null);
   const map = useMapEvents({
     baselayerchange: (event) => {
       const layer = layers.find((candidate) => candidate.name === event.name);
-      if (layer) setSelected(layer.id);
+      if (layer) { selectedRef.current = layer.id; setSelected(layer.id); }
     },
     zoomend: () => setZoom(map.getZoom()),
   });
   const active = layers.find((layer) => layer.id === selected);
   const maptiler = active?.id.startsWith('maptiler');
+  const blurryNote = active ? satelliteZoomNote(active.name, zoom ?? map.getZoom(), active.maxNativeZoom) : null;
 
   useEffect(() => {
-    // Active layers carry this credit; keep it visible even if every tile provider fails.
+    if (active) map.setMaxZoom(active.maxZoom);
+  }, [map, active]);
+  useEffect(() => {
     if (active) return;
     map.attributionControl.addAttribution(OSM_ATTRIBUTION);
     return () => { map.attributionControl.removeAttribution(OSM_ATTRIBUTION); };
@@ -34,44 +60,67 @@ function ReadyLayers({ initial }: { initial: { layers: BaseLayer[]; warning: str
     }
   }, []);
 
-  const handleFailure = (id: BaseLayer['id']) => {
-    if (selected !== id) return;
-    const next = failBaseLayer(layers, id);
-    setLayers(next.layers);
-    setSelected(next.fallback?.id);
-    setWarning(next.fallback
-      ? `Seçilen katmana erişilemiyor (erişim, kota veya ağ hatası). ${next.fallback.name} katmanına geçildi.`
-      : 'Harita karolarına erişilemiyor. Konum ve çizimler korunuyor; bağlantınızı kontrol edin.');
+  const completeCycle = (id: BaseLayer['id'], cycle: TileLoadCycle, overlay: boolean) => {
+    if (selectedRef.current !== id) return;
+    if (cycle.failed.size === 0) {
+      if (retryTarget === id) { setTileWarning(null); setRetryTarget(null); }
+      return;
+    }
+    setRetryTarget(id);
+    if (!shouldFallback(cycle)) {
+      setTileWarning('Bazı harita karoları yüklenemedi; katman korunuyor. İsterseniz yeniden deneyebilirsiniz.');
+      return;
+    }
+    // A failed OSM overlay must not discard a working Sentinel-2 image.
+    if (!overlay) failedAttempts.current.add(id);
+    const fallback = overlay ? layers.find((layer) => layer.id === 'sentinel') ?? null
+      : fallbackBaseLayer(layers, failedAttempts.current);
+    if (fallback) { selectedRef.current = fallback.id; setSelected(fallback.id); }
+    setTileWarning(fallback
+      ? `Bu görünümün karoları yüklenemedi (erişim, kota veya ağ hatası). ${fallback.name} katmanına geçildi. Önceki katmanı yeniden deneyebilirsiniz.`
+      : 'Bu görünümün karoları yüklenemedi. Konum ve çizimler korunuyor; yeniden deneyebilir veya başka katman seçebilirsiniz.');
+  };
+
+  const retry = () => {
+    if (!retryTarget) return;
+    failedAttempts.current.clear();
+    selectedRef.current = retryTarget;
+    setSelected(retryTarget);
+    setAttempt((value) => value + 1);
+    setTileWarning(null);
+    setRetryTarget(null);
   };
 
   return <>
     <LayersControl position="topright">
       {layers.map((layer) => <LayersControl.BaseLayer key={layer.id} checked={selected === layer.id} name={layer.name}>
-        <TileLayer url={layer.tileUrl} attribution={layer.attribution} tileSize={layer.tileSize}
-          zoomOffset={layer.zoomOffset} minZoom={layer.minZoom} maxNativeZoom={layer.maxNativeZoom} maxZoom={layer.maxZoom}
-          detectRetina={false} updateWhenIdle updateWhenZooming={false} keepBuffer={0}
-          eventHandlers={{ tileerror: () => handleFailure(layer.id) }} />
+        <LayerGroup key={`${layer.id}-${attempt}`}>
+          <MonitoredTiles layer={layer} owner={layer.id} onComplete={completeCycle} />
+          {layer.osmOverlay && <MonitoredTiles layer={OSM_LAYER} owner={layer.id} overlay onComplete={completeCycle} />}
+        </LayerGroup>
       </LayersControl.BaseLayer>)}
     </LayersControl>
     <div ref={information} className="leaflet-bottom leaflet-left map-layer-information">
-      {maptiler && <a className="leaflet-control maptiler-logo" href="https://www.maptiler.com/" target="_blank" rel="noopener noreferrer"
-        onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
+      {maptiler && <a className="leaflet-control maptiler-logo" href="https://www.maptiler.com/" target="_blank" rel="noopener noreferrer">
         <img src="https://api.maptiler.com/resources/logo.svg" alt="MapTiler logosu" width="100" height="30" />
       </a>}
       <div className="leaflet-control map-layer-note" role="status" aria-live="polite">
-        {warning && <span>{warning}</span>}
+        {initial.warning && <span>{initial.warning}</span>}
+        {tileWarning && <span>{tileWarning}</span>}
         {active && <span>{active.name}</span>}
+        {blurryNote && <span>{blurryNote}</span>}
         {active && active.id !== 'osm' && <span>Görüntü tarihi ve yerel ayrıntı düzeyi değişebilir; sınır kadastro parseli değildir.</span>}
         {active && (zoom ?? map.getZoom()) > active.maxNativeZoom && <span>Dijital yakınlaştırma; ek görüntü ayrıntısı sağlamaz.</span>}
       </div>
+      {retryTarget && <button className="leaflet-control map-layer-retry" type="button" onClick={retry}>Katmanı yeniden dene</button>}
     </div>
   </>;
 }
 
-export function BaseLayers() {
+export function BaseLayers({ mapName = 'Harita' }: { mapName?: string }) {
   const catalog = useSatelliteLayer();
-  // Wait for metadata before mounting any tiles, avoiding an unnecessary OSM view before MapTiler.
-  return catalog ? <ReadyLayers initial={catalog} /> : <div className="leaflet-bottom leaflet-left">
+  const initial = catalog && { ...catalog, layers: catalog.layers.map((layer) => layer.id === 'osm' ? { ...layer, name: mapName } : layer) };
+  return initial ? <ReadyLayers initial={initial} /> : <div className="leaflet-bottom leaflet-left">
     <div className="leaflet-control map-layer-note" role="status">Harita katmanları yükleniyor…</div>
   </div>;
 }

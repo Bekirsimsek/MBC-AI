@@ -21,6 +21,37 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 04:50 · Katalog · Türkiye aday türleri ve açık coğrafi veri kaynakları
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-j3rm0i`.
+- **Ne yapıldı:** Türkiye'ye uygun 11 aday tür (saçlı meşe, gürgen, sedir, kızılağaç, Türk fındığı, zeytin, incir, nar, defne, biberiye, mercanköşk) NCSU/POWO/EUFORGEN/USU kaynaklarından okunup mevcut dönüştürme kurallarıyla `server/data/catalog/candidates/plants-tr.json` dosyasına yazıldı. Dosya sunucu tarafından **yüklenmez**; canlı katalogla birlikte aynı `validateCatalog` testinden geçer. Türkiye geneli açık coğrafi veri kaynak kataloğu `docs/veri-kaynaklari-turkiye.md` olarak eklendi (ham veri yok).
+- **Değişen dosyalar:** `server/data/catalog/candidates/plants-tr.json`, `server/data/catalog/candidates/README.md`, `shared/src/__tests__/catalogCandidates.test.ts`, `docs/veri-kaynaklari-turkiye.md`.
+- **Testler:** yeni 4 test; tüm repo shared 259, server 168, client 128 geçti; build yeşil.
+- **Sözleşme etkisi:** yok (şema aynı, canlı katalog değişmedi).
+- **Varsayımlar / bilinmeyenler:** değerler insan incelemesi bekliyor; bilinmeyenler `null`/`unknown` ve `TODO(kaynak)` (candidates/README.md).
+- **Açık işler / riskler:** canlıya almak için `docs/plan.md` 12–20 kayıt sınırının artırılması gerekir; CORINE 2018 ve GLO-30 için Türkiye kapsamı doğrulanmalı; EOX 2018+ mozaiği CC BY-NC-SA.
+
+### 13 Ara 05:00 · Denetim 3 düzeltmeleri (P3 tarafı)
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-80djbf`.
+- **Ne yapıldı:** Arazi taraması notundaki "Toprak verisi yok" cümlesi, gösterilen toprak kartıyla çelişiyordu; not artık parça sınıfının topraksız belirlendiğini ve toprak bilgisinin bölge geneli model tahmini olduğunu söylüyor. `EarthFactsRequestSchema` / `EarthFactsResultSchema` (yalnız NDVI ve toprak) ve `DemoSummarySchema` (demo listesi) eklendi.
+- **Değişen dosyalar:** `shared/src/landScan.ts`, `shared/src/satellite.ts`, `shared/src/schemas.ts`.
+- **Testler:** shared 255/255 (şemalar sunucu ve arayüz testlerinde kullanılıyor).
+- **Sözleşme etkisi:** S3'e iki yeni uç için şema eklendi (`POST /api/satellite/earth`, `GET /api/demo`); mevcut şemalar değişmedi.
+- **Varsayımlar:** yok. **Açık işler:** yok.
+
+### 13 Ara 03:40 · Ek iş · Sokak planı denetim bulguları (P3)
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-6t0hka`.
+- **Ne yapıldı:** (1) `streetPlan` yol bandı artık binadan binaya genişliği taşıt yolu diye göstermiyor; taşıt yolu yalnız iki kaldırım çıkarılabiliyorsa "yaklaşık" yazılıyor, sığmıyorsa söyleniyor. (2) `treeClearanceM`: ağaç merkezi engelden ve sokak ucundan en az yarım çukur (0,5 m) uzakta; plan, senaryo motoru, tasarım tablosu ve kararlar aynı payı kullanıyor. (3) `streetFactsFromMap` tek orta noktaya en yakın yolu değil, çizgi boyunca 3 noktada ortalama en yakın ve yönü ≤35° uyan yolu seçiyor; uyan yol yoksa "bilinmiyor".
+- **Testler:** `streetDesign.test.ts` (+5), `roadWidth.test.ts` (+2); shared 253/253.
+- **Sözleşme etkisi:** yok (imza değişmedi; `treeClearanceM` ve `STREET_MATCH_*` sabitleri eklendi).
+- **Açık işler / riskler:** `end_clearance_m` 0,5'ten küçük verilirse ağaç sayısı azalabilir (arayüz bu değeri değiştirmiyor, varsayılan 1 m).
+
+### 13 Ara 01:30 · Ek iş · Kanıt denetimi, NDVI ve toprak çekirdeği
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-sq91j7`.
+- **Ne yapıldı:** `grounding.ts` (fotoğraf/öneri kanıt denetimi, bitki adı denetimi), `ndvi.ts` (USGS sınıf sınırları, NDVI–yorum çelişki denetimi), `soil.ts` (SoilGrids özeti, USDA doku üçgeni, USDA pH sınıfları). `AiAdviceSchema` önerileri artık `{ text, basis }`; `AdviceSchema.recommendations_basis` ve `SatelliteResultSchema.ndvi/soil/checks_tr` isteğe bağlı eklendi.
+- **Testler:** `earthData.test.ts`, `grounding.test.ts` (14 yeni); shared 246/246.
+- **Sözleşme etkisi:** S1 ekleme (isteğe bağlı alanlar), `CONTRACT_VERSION` değişmedi. AI öneri yanıt şeması (S4 içi) değişti.
+- **Varsayımlar:** NDVI eşikleri USGS'den; doku ve pH sınıfları USDA NRCS'ten. Bitki adı listesi kataloğun dışında sık önerilen türleri kapsar, tam değildir.
+
 ### 12 Ara 00:09 · Arazi taraması: yapılaşmış parça eşiği
 - **Yapan:** Bekir (+ Claude Code)
 - **PR/branch:** claude/project-thread-80djbf

@@ -49,7 +49,7 @@ describe('MapTiler metadata API boundary', () => {
 
 describe('TileJSON to Leaflet configuration', () => {
   it('uses the metadata URL, provider credit and source zoom rather than invented settings', async () => {
-    const { mapTilerLayer } = await import('../map/baseLayers');
+    const { mapTilerLayer } = await import('../map/layerCatalog');
     expect(mapTilerLayer(metadata, 'satellite', 512)).toMatchObject({
       id: 'maptiler-satellite', tileUrl: metadata.tiles[0], tileSize: 512, zoomOffset: -1,
       minZoom: 1, maxNativeZoom: 21, maxZoom: 22,
@@ -60,12 +60,12 @@ describe('TileJSON to Leaflet configuration', () => {
     expect(attribution).toContain('© OpenStreetMap contributors');
   });
   it('supports 256px without a zoom offset and updated tileset versions from metadata', async () => {
-    const { mapTilerLayer } = await import('../map/baseLayers');
+    const { mapTilerLayer } = await import('../map/layerCatalog');
     expect(mapTilerLayer({ ...metadata, tiles: [metadata.tiles[0]!.replace('satellite-v2', 'satellite-v4')], maxzoom: 19 }, 'satellite', 256))
       .toMatchObject({ tileSize: 256, zoomOffset: 0, minZoom: 0, maxNativeZoom: 19 });
   });
   it('supports rendered hybrid raster tiles, not vector styles', async () => {
-    const { mapTilerLayer } = await import('../map/baseLayers');
+    const { mapTilerLayer } = await import('../map/layerCatalog');
     expect(mapTilerLayer({ ...metadata, tiles: ['https://api.maptiler.com/maps/hybrid-v4/{z}/{x}/{y}.jpg?key=test-only'] }, 'hybrid', 512))
       .toMatchObject({ id: 'maptiler-hybrid', name: 'MapTiler Hybrid (uydu + etiketler)' });
     expect(mapTilerLayer(metadata, 'hybrid', 512)).toBeNull();
@@ -80,7 +80,7 @@ describe('TileJSON to Leaflet configuration', () => {
     { ...metadata, tiles: ['https://api.maptiler.com/tiles/satellite-v2/1/2/3.jpg'] },
     { ...metadata, tiles: ['not a URL'] },
   ])('rejects incomplete or unsafe metadata %#', async (invalid) => {
-    const { mapTilerLayer } = await import('../map/baseLayers');
+    const { mapTilerLayer } = await import('../map/layerCatalog');
     expect(mapTilerLayer(invalid, 'satellite', 512)).toBeNull();
   });
 });
@@ -89,9 +89,9 @@ describe('shared base layer catalog and failover', () => {
   it('works without MapTiler and makes no external metadata requests', async () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
-    const { loadBaseLayers } = await import('../map/baseLayers');
+    const { loadBaseLayers } = await import('../map/layerCatalog');
     const result = await loadBaseLayers(sentinel);
-    expect(result.layers.map((layer) => layer.id)).toEqual(['osm', 'sentinel']);
+    expect(result.layers.map((layer) => layer.id)).toEqual(['osm', 'sentinel', 'sentinel-hybrid']);
     expect(result.layers[1]).toMatchObject({ maxNativeZoom: 14, tileSize: 256, zoomOffset: 0 });
     expect(result.warning).toBeNull();
     expect(fetch).not.toHaveBeenCalled();
@@ -101,20 +101,20 @@ describe('shared base layer catalog and failover', () => {
     const fetch = vi.fn().mockImplementation(async (url: string) => new Response(JSON.stringify(url === hybridUrl
       ? { ...metadata, tiles: ['https://api.maptiler.com/maps/hybrid-v4/{z}/{x}/{y}.jpg?key=test-only'] } : metadata)));
     vi.stubGlobal('fetch', fetch);
-    const { loadBaseLayers } = await import('../map/baseLayers');
+    const { loadBaseLayers } = await import('../map/layerCatalog');
     const result = await loadBaseLayers(configured);
-    expect(result.layers.map((layer) => layer.id)).toEqual(['maptiler-satellite', 'maptiler-hybrid', 'osm', 'sentinel']);
+    expect(result.layers.map((layer) => layer.id)).toEqual(['maptiler-satellite', 'maptiler-hybrid', 'osm', 'sentinel', 'sentinel-hybrid']);
     expect(fetch.mock.calls.map(([url]) => url)).toEqual([satelliteUrl, hybridUrl]);
   });
   it.each([401, 403, 429, 500])('falls back without rejecting when metadata returns %s', async (status) => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status })));
-    const { loadBaseLayers } = await import('../map/baseLayers');
+    const { loadBaseLayers } = await import('../map/layerCatalog');
     const result = await loadBaseLayers(configured);
-    expect(result.layers.map((layer) => layer.id)).toEqual(['osm', 'sentinel']);
+    expect(result.layers.map((layer) => layer.id)).toEqual(['osm', 'sentinel', 'sentinel-hybrid']);
     expect(result.warning).toContain('MapTiler');
   });
   it('handles offline, timeout, malformed JSON and invalid metadata', async () => {
-    const { loadBaseLayers } = await import('../map/baseLayers');
+    const { loadBaseLayers } = await import('../map/layerCatalog');
     for (const fetch of [
       vi.fn().mockRejectedValue(new TypeError('offline')),
       vi.fn().mockRejectedValue(new DOMException('timeout', 'TimeoutError')),
@@ -123,14 +123,14 @@ describe('shared base layer catalog and failover', () => {
     ]) {
       vi.stubGlobal('fetch', fetch);
       const result = await loadBaseLayers(configured);
-      expect(result.layers.map((layer) => layer.id)).toEqual(['osm', 'sentinel']);
+      expect(result.layers.map((layer) => layer.id)).toEqual(['osm', 'sentinel', 'sentinel-hybrid']);
       expect(result.warning).not.toBeNull();
     }
   });
   it('shares a single health/metadata request across mounts', async () => {
     const fetch = vi.fn().mockImplementation(async (url: string) => new Response(JSON.stringify(url === '/api/health' ? configured : metadata)));
     vi.stubGlobal('fetch', fetch);
-    const { getBaseLayers } = await import('../map/baseLayers');
+    const { getBaseLayers } = await import('../map/layerCatalog');
     const first = getBaseLayers();
     expect(getBaseLayers()).toBe(first);
     await first;
@@ -138,18 +138,80 @@ describe('shared base layer catalog and failover', () => {
   });
   it('keeps OSM available when health is offline', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
-    const { getBaseLayers } = await import('../map/baseLayers');
+    const { getBaseLayers } = await import('../map/layerCatalog');
     expect(await getBaseLayers()).toMatchObject({ layers: [{ id: 'osm' }], warning: expect.any(String) });
   });
-  it('disables both MapTiler styles after tile failure, then Sentinel-2, without retry loops', async () => {
+  it('keeps the legacy hybrid and OSM zoom limit alongside MapTiler', async () => {
+    const { loadBaseLayers, OSM_LAYER } = await import('../map/layerCatalog');
+    const result = await loadBaseLayers(sentinel);
+    const hybrid = result.layers.find((layer) => layer.id === 'sentinel-hybrid')!;
+    expect(hybrid).toMatchObject({ name: 'Uydu + harita (hibrit, 10 m)', tileUrl: sentinel.satellite_tile_url, maxNativeZoom: 14, maxZoom: 19, osmOverlay: true });
+    expect(OSM_LAYER).toMatchObject({ maxNativeZoom: 19, maxZoom: 19 });
+  });
+
+  it('keeps every layer selectable after automatic failover and does not persist a session ban', async () => {
     vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => new Response(JSON.stringify(metadata))));
-    const { loadBaseLayers, failBaseLayer, availableBaseLayers } = await import('../map/baseLayers');
+    const { loadBaseLayers, fallbackBaseLayer } = await import('../map/layerCatalog');
     const { layers } = await loadBaseLayers(configured);
-    const first = failBaseLayer(layers, 'maptiler-satellite');
-    expect(first.layers.map((layer) => layer.id)).toEqual(['osm', 'sentinel']);
-    expect(first.fallback?.id).toBe('sentinel');
-    expect(availableBaseLayers(layers)).toEqual(first.layers);
-    expect(failBaseLayer(layers, 'sentinel').fallback?.id).toBe('osm');
-    expect(failBaseLayer(layers, 'osm')).toEqual({ layers: [], fallback: null });
+    const before = layers.map((layer) => layer.id);
+    const failed = new Set<typeof layers[number]['id']>(['maptiler-satellite']);
+    expect(fallbackBaseLayer(layers, failed)?.id).toBe('sentinel');
+    failed.add('sentinel');
+    expect(fallbackBaseLayer(layers, failed)?.id).toBe('osm');
+    failed.add('osm');
+    expect(fallbackBaseLayer(layers, failed)).toBeNull();
+    expect(layers.map((layer) => layer.id)).toEqual(before);
+    expect((await loadBaseLayers(configured)).layers.map((layer) => layer.id)).toEqual(before);
+    failed.clear();
+    expect(fallbackBaseLayer(layers, failed)?.id).toBe('sentinel');
+  });
+});
+
+describe('completed visible tile batches', () => {
+  it('does not fall back for an isolated missing tile', async () => {
+    const { createTileLoadCycle, recordTileResult, shouldFallback } = await import('../map/layerCatalog');
+    const cycle = createTileLoadCycle();
+    recordTileResult(cycle, {}, false);
+    expect(shouldFallback(cycle)).toBe(false);
+    recordTileResult(cycle, {}, true);
+    expect(shouldFallback(cycle)).toBe(false);
+  });
+  it('retains a partially loaded view even when several tiles fail', async () => {
+    const { createTileLoadCycle, recordTileResult, shouldFallback } = await import('../map/layerCatalog');
+    const cycle = createTileLoadCycle();
+    for (let i = 0; i < 8; i++) recordTileResult(cycle, {}, false);
+    recordTileResult(cycle, {}, true);
+    expect(shouldFallback(cycle)).toBe(false);
+  });
+  it('falls back only when at least three distinct visible tiles fail and none load', async () => {
+    const { createTileLoadCycle, recordTileResult, shouldFallback } = await import('../map/layerCatalog');
+    const cycle = createTileLoadCycle();
+    recordTileResult(cycle, {}, false);
+    recordTileResult(cycle, {}, false);
+    expect(shouldFallback(cycle)).toBe(false);
+    recordTileResult(cycle, {}, false);
+    expect(shouldFallback(cycle)).toBe(true);
+  });
+  it('does not count repeated errors for one tile as multiple tile failures', async () => {
+    const { createTileLoadCycle, recordTileResult, shouldFallback } = await import('../map/layerCatalog');
+    const cycle = createTileLoadCycle();
+    const tile = {};
+    for (let i = 0; i < 5; i++) recordTileResult(cycle, tile, false);
+    expect(cycle.failed.size).toBe(1);
+    expect(shouldFallback(cycle)).toBe(false);
+  });
+  it('recovers a failed tile and starts a new pan or retry batch without old failures', async () => {
+    const { createTileLoadCycle, recordTileResult, shouldFallback } = await import('../map/layerCatalog');
+    const cycle = createTileLoadCycle();
+    const tile = {};
+    recordTileResult(cycle, tile, false);
+    recordTileResult(cycle, tile, true);
+    expect(cycle.failed.size).toBe(0);
+    expect(cycle.loaded.size).toBe(1);
+    expect(shouldFallback(cycle)).toBe(false);
+    const nextView = createTileLoadCycle();
+    expect(nextView.loaded.size).toBe(0);
+    expect(nextView.failed.size).toBe(0);
+    expect(shouldFallback(nextView)).toBe(false);
   });
 });

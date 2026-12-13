@@ -429,7 +429,7 @@ export function scanLand(input: ScanInput): Result<LandScan> {
   for (const cell of cells) counts[cell.class]++;
   const notes = [
     ...(mapMissing ? ['Harita verisi (OpenStreetMap) alınamadı. Sonuç yalnız eğim ve iklime dayanıyor: binalar, yollar, su yüzeyleri ve ormanlar ayrılmadı, su kaynaklarına uzaklık bilinmiyor. Biraz sonra yeniden tarayın.'] : []),
-    'Ön tarama, kesin tespit değil. Toprak verisi yok: toprak derinliği, verimi, tuzluluk, mülkiyet ve imar durumu sahada kontrol edilmeli.',
+    'Ön tarama, kesin tespit değil. Parçaların sınıfı yalnız eğim, su, iklim ve bugünkü kullanıma göre belirlendi; toprak bilgisi (gösteriliyorsa) bölge geneli için model tahminidir. Toprak derinliği, verimi, tuzluluk, mülkiyet ve imar durumu sahada kontrol edilmeli.',
     "Su kaynakları OpenStreetMap'te işaretli olanlardır; kayıtsız kuyu ve kaynaklar görünmez.",
     elevations
       ? `Eğim, ${grid.cell_size_m} m arayla hücre merkezlerinin yükseklik farkından hesaplandı (Copernicus DEM 90 m, Open-Meteo); hücre içindeki küçük yamaçlar görünmez.`

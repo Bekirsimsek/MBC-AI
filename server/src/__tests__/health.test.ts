@@ -16,7 +16,7 @@ describe('GET /api/health', () => {
     const res = await fetch(baseUrl + '/api/health');
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, contract_version: CONTRACT_VERSION,
-      ai_configured: false, ai_mode: 'mock', satellite_configured: true,
+      ai_configured: false, ai_mode: 'mock', satellite_configured: true, earth_data: true,
       satellite_tile_url: SATELLITE_TILE_URL, satellite_attribution: SATELLITE_ATTRIBUTION_TR, satellite_max_native_zoom: 14 });
   });
   it('reports photo analysis as off when gemini has no key', async () => {

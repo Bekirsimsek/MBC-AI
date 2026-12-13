@@ -1,9 +1,10 @@
 import { getHealth, getMapTilerTileJson, getSatelliteLayerConfig, type HealthResponse } from '../api';
+import { OSM_MAX_ZOOM, OSM_TILE_URL, SATELLITE_HYBRID_NAME, SATELLITE_NAME } from './mapLayers';
 
 export const OSM_ATTRIBUTION = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>';
 export const MAPTILER_ATTRIBUTION = '<a href="https://www.maptiler.com/copyright/" target="_blank" rel="noopener noreferrer">© MapTiler</a>';
 export type BaseLayer = {
-  id: 'osm' | 'sentinel' | 'maptiler-satellite' | 'maptiler-hybrid';
+  id: 'osm' | 'sentinel' | 'sentinel-hybrid' | 'maptiler-satellite' | 'maptiler-hybrid';
   name: string;
   tileUrl: string;
   attribution: string;
@@ -12,10 +13,11 @@ export type BaseLayer = {
   minZoom: number;
   maxNativeZoom: number;
   maxZoom: number;
+  osmOverlay?: boolean;
 };
 export const OSM_LAYER: BaseLayer = {
-  id: 'osm', name: 'OpenStreetMap', tileUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-  attribution: OSM_ATTRIBUTION, tileSize: 256, zoomOffset: 0, minZoom: 0, maxNativeZoom: 19, maxZoom: 22,
+  id: 'osm', name: 'Harita', tileUrl: OSM_TILE_URL,
+  attribution: OSM_ATTRIBUTION, tileSize: 256, zoomOffset: 0, minZoom: 0, maxNativeZoom: OSM_MAX_ZOOM, maxZoom: OSM_MAX_ZOOM,
 };
 
 /** TileJSON is authoritative for URLs, attribution and source zooms. No API key is constructed here. */
@@ -51,11 +53,14 @@ export function mapTilerLayer(metadata: unknown, kind: 'satellite' | 'hybrid', t
 export async function loadBaseLayers(health: HealthResponse): Promise<{ layers: BaseLayer[]; warning: string | null }> {
   const layers: BaseLayer[] = [];
   const satellite = getSatelliteLayerConfig(health);
-  if (satellite) layers.push({
-    id: 'sentinel', name: 'Uydu (Sentinel-2, 10 m)', ...satellite,
-    attribution: `${satellite.attribution} | ${OSM_ATTRIBUTION}`, tileSize: 256, zoomOffset: 0,
-    minZoom: 0, maxNativeZoom: satellite.maxNativeZoom ?? 14, maxZoom: 22,
-  });
+  if (satellite) {
+    const sentinel: BaseLayer = {
+      id: 'sentinel', name: SATELLITE_NAME, ...satellite,
+      attribution: `${satellite.attribution} | ${OSM_ATTRIBUTION}`, tileSize: 256, zoomOffset: 0,
+      minZoom: 0, maxNativeZoom: satellite.maxNativeZoom ?? 14, maxZoom: OSM_MAX_ZOOM,
+    };
+    layers.push(sentinel, { ...sentinel, id: 'sentinel-hybrid', name: SATELLITE_HYBRID_NAME, osmOverlay: true });
+  }
   // Only two small metadata requests, once per page session. Inactive layers never request tiles.
   const results = await Promise.all((['satellite', 'hybrid'] as const).map(async (kind) => {
     const config = health.maptiler?.[kind];
@@ -66,7 +71,7 @@ export async function loadBaseLayers(health: HealthResponse): Promise<{ layers: 
   }));
   for (const layer of results) if (layer) layers.push(layer);
   return {
-    layers: [...layers.filter((layer) => layer.id.startsWith('maptiler')), OSM_LAYER, ...layers.filter((layer) => layer.id === 'sentinel')],
+    layers: [...layers.filter((layer) => layer.id.startsWith('maptiler')), OSM_LAYER, ...layers.filter((layer) => layer.id.startsWith('sentinel'))],
     warning: results.includes(null) ? 'MapTiler katmanlarından biri kullanılamıyor; kullanılabilir haritalarla devam edebilirsiniz.' : null,
   };
 }
@@ -80,17 +85,28 @@ export function getBaseLayers() {
   return catalog;
 }
 
-const failed = new Set<BaseLayer['id']>();
-export function availableBaseLayers(layers: BaseLayer[]) {
-  return layers.filter((layer) => !failed.has(layer.id));
+export type TileLoadCycle = { loaded: Set<unknown>; failed: Set<unknown> };
+
+export function createTileLoadCycle(): TileLoadCycle {
+  return { loaded: new Set(), failed: new Set() };
 }
 
-/** A quota/auth failure also disables the other MapTiler style for this page session. */
-export function failBaseLayer(layers: BaseLayer[], id: BaseLayer['id']) {
-  if (id.startsWith('maptiler')) {
-    failed.add('maptiler-satellite');
-    failed.add('maptiler-hybrid');
-  } else failed.add(id);
-  const available = availableBaseLayers(layers);
-  return { layers: available, fallback: available.find((layer) => layer.id === 'sentinel') ?? available.find((layer) => layer.id === 'osm') ?? available[0] ?? null };
+/** Count distinct tiles; a late successful retry removes the earlier failure. */
+export function recordTileResult(cycle: TileLoadCycle, tile: unknown, loaded: boolean) {
+  (loaded ? cycle.failed : cycle.loaded).delete(tile);
+  (loaded ? cycle.loaded : cycle.failed).add(tile);
+}
+
+/** Evaluate only at Leaflet's completed `load` event, never at the first tileerror. */
+export function shouldFallback(cycle: TileLoadCycle) {
+  return cycle.failed.size >= 3 && cycle.loaded.size === 0;
+}
+
+/** Skip failed providers only for automatic fallback; never remove layers or persist a session ban. */
+export function fallbackBaseLayer(layers: BaseLayer[], failed: ReadonlySet<BaseLayer['id']>) {
+  const maptilerFailed = [...failed].some((id) => id.startsWith('maptiler'));
+  const sentinelFailed = [...failed].some((id) => id.startsWith('sentinel'));
+  const available = layers.filter((layer) => !failed.has(layer.id) &&
+    !(maptilerFailed && layer.id.startsWith('maptiler')) && !(sentinelFailed && layer.id.startsWith('sentinel')));
+  return available.find((layer) => layer.id === 'sentinel') ?? available.find((layer) => layer.id === 'osm') ?? available[0] ?? null;
 }

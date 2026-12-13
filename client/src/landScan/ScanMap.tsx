@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MapContainer, Rectangle, Tooltip, useMap } from 'react-leaflet';
-import { BaseLayers } from '../map/MapBaseLayers';
+import { BaseLayers, OSM_MAX_ZOOM } from '../map/BaseLayers';
 import L, { type LatLngLiteral, type Layer, type Map as LeafletMap } from 'leaflet';
 import '@geoman-io/leaflet-geoman-free';
 import '@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css';
@@ -68,7 +68,7 @@ export function ScanMap({ selection, onSelect, scan, selectedCell, onCellSelect,
         <button type="button" onClick={() => { map?.pm.disableDraw(); onSelect(null); }} disabled={!selection}>Seçimi temizle</button>
       </div>
       <div className="map-wrapper scan-map-wrapper">
-        <MapContainer center={DEFAULT_CENTER} zoom={14} scrollWheelZoom className="map-view scan-map">
+        <MapContainer center={DEFAULT_CENTER} zoom={14} scrollWheelZoom maxZoom={OSM_MAX_ZOOM} className="map-view scan-map">
           <BaseLayers />
           <RectangleTool onSelect={onSelect} onReady={onReady} />
           <FlyTo target={flyTo} />

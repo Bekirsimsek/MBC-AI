@@ -4,3 +4,4 @@
 .maptiler-logo img { display: block; }
 .map-layer-note { padding: 4px 7px; background: rgb(255 255 255 / 94%); color: #183226; border-radius: 4px; font: 11px/1.35 system-ui, sans-serif; pointer-events: none; }
 .map-layer-note span { display: block; }
+.map-layer-retry { pointer-events: auto; padding: 4px 7px; font-size: 12px; }

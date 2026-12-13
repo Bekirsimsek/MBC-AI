@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { MapContainer, Marker, Popup, useMap, useMapEvents } from 'react-leaflet';
 import L, { type LatLngLiteral } from 'leaflet';
-import { BaseLayers } from './MapBaseLayers';
+import { BaseLayers, OSM_MAX_ZOOM } from './BaseLayers';
 import 'leaflet/dist/leaflet.css';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
@@ -43,8 +43,8 @@ function CenterOnPosition({ position }: { position: LatLngLiteral | null }) {
 export function MapView({ selectedPosition, onPositionSelect }: MapViewProps) {
   return (
     <div className="map-wrapper">
-      <MapContainer center={selectedPosition ?? DEFAULT_CENTER} zoom={13} scrollWheelZoom className="map-view">
-        <BaseLayers />
+      <MapContainer center={selectedPosition ?? DEFAULT_CENTER} zoom={13} scrollWheelZoom maxZoom={OSM_MAX_ZOOM} className="map-view">
+        <BaseLayers mapName="OpenStreetMap" />
         <CenterOnPosition position={selectedPosition} />
         <ClickHandler onPositionSelect={onPositionSelect} />
         {selectedPosition && (

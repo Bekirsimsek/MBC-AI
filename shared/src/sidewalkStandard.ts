@@ -45,6 +45,13 @@ export const NARROW_ROAD_OTHER_SIDE: SidewalkBands = { property_m: 0, net_walk_m
 export const TREE_STRIP_MIN_M = 1.0;
 /** Regulation art. 10: a tree pit is at least 100 × 100 cm of open soil. */
 export const TREE_PIT_MIN_M = 1.0;
+/**
+ * End clearance for a tree: the tree stands at the pit's centre, so the gap to an obstacle or a street end must be at
+ * least half a pit, or the pit itself would reach into the obstacle. Larger user clearances are kept.
+ */
+export function treeClearanceM(endClearanceM: number): number {
+  return Math.max(endClearanceM, TREE_PIT_MIN_M / 2);
+}
 /** md. 4(14): a safety strip wider than 50 cm is planted on at least half its width. */
 export const PLANTED_SAFETY_STRIP_MIN_M = 0.5;
 /** md. 5 (and the Ministry's announcement): even on the narrowest street the net walking area is at least 1.5 m. Used as the wheelchair threshold. */

@@ -8,7 +8,7 @@ import { createApp } from '../app.js';
 import { createClimateService } from '../services/openMeteo.js';
 import { createGeocoder } from '../services/nominatim.js';
 import { validatedAnalyzer } from '../services/ai/index.js';
-import { saveDemo, loadDemo } from '../services/demo.js';
+import { saveDemo, loadDemo, listDemos } from '../services/demo.js';
 import { warmDemoClimate } from '../services/warmDemoClimate.js';
 
 const offline = vi.fn<typeof fetch>(async () => { throw new Error('Offline'); });
@@ -69,6 +69,7 @@ describe('C10 offline backend and snapshots', () => {
     expect(snapshot).toEqual({ ...live, is_demo: true });
     expect(await (await send('/api/demo/offline-test')).json()).toEqual(snapshot);
     expect(await loadDemo('offline-test', dir)).toEqual(snapshot);
+    expect(await (await send('/api/demo')).json()).toEqual([{ name: 'offline-test', label: live.location.label ?? null, mode: 'polygon', fixture: false, created_at: live.created_at }]);
     expect(AnalysisSchema.parse(await (await send(path)).json()).is_demo).toBe(false);
     await error(await send(path + '/demo/offline-test', 'POST'), 409, 'DEMO_EXISTS');
   });
@@ -76,6 +77,7 @@ describe('C10 offline backend and snapshots', () => {
     const example = await loadDemo('ornek-arazi');
     expect(example?.is_demo).toBe(true); expect(example?.warnings[0]).toContain('gerçek saha analizi değildir');
     expect(example?.photo).toMatchObject({ model: 'mock' });
+    expect(await listDemos()).toContainEqual(expect.objectContaining({ name: 'ornek-arazi', fixture: true }));
   });
   it('warms only selected saved demo locations and verifies offline cache', async () => {
     const analysis = await create();

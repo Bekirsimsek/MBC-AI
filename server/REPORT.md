@@ -21,6 +21,32 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 03:54 · Ek iş · Earth Data önbellek güvenilirliği
+- **Yapan** P2 (Codex), `p2/fix-earth-cache`. İlk inceleme `8fb5e33`, son taban PR #26 dahil `7eaeb5a`.
+- **Değişiklik** Sağlık bilgisi ve servisler aynı açık/kapalı ayarını kullanıyor. `satellite-v4` anahtarı modu ve EOX katmanını ayırıyor. UTC ayı değişince NDVI yeniden sorgulanabiliyor. Geçerli görüntü ve toprak bilgisi korunuyor. Önceki uydu ve `soil-v1` dosyaları silinmeden devre dışı bırakıldı.
+- **SoilGrids** Beş özellik ve üç derinliğin tamamında açıkça null gelen sonuçlar `no_data` olarak 24 saat saklanıyor. Maskeler genellikle kalıcı olduğundan gün içinde tekrarlı sorgu yapılmıyor. İlk toprak yanıtından bir gün sonra ilk istekte yeniden doğrulama yapılıyor. Uydu kaydı süreyi uzatmıyor. Geçici hatalar ve eksik veya bozuk yanıtlar `unavailable` dönüyor ve saklanmıyor. Eşzamanlı aynı sorgular servis örneği içinde birleştiriliyor. SoilGrids kuyruğu ve saniyede en çok bir istek sınırı korunuyor.
+- **Dosyalar** `src/app.ts`, `src/services/{cache,earthData,satellite}.ts`, `src/__tests__/earthCache.test.ts`, `REPORT.md`, `TASKS.md`. S1–S4 ve bağımlılıklar değişmedi.
+- **Testler** Son tabanda düzeltme öncesinde 12 yeni testin 10'u başarısızdı. Düzeltme sonrası 12/12 geçti. `npm test` 551/551 (shared 255, server 168, client 128). Typecheck ve build başarılı. Vite 500 kB üzeri paket uyarısı verdi.
+- **Canlı doğrulama** Node 24.22.3, test sürecinde ortam proxy'si, AI kapalı. Konya'da [32.719, 37.623, 32.721, 37.625] kutusuyla aynı önbelleği kullanan üç ayrı sunucuda `POST /api/satellite` HTTP 200 döndü. İlk açık istek 2944 ms, dört dış çağrı, 02.09.2026 tarihli NDVI medyanı 0,65 ve SoilGrids pH 7,4. Kapalı istek 522 ms, yalnız EOX, ölçümler null. Yeniden açık istek 30 ms, sıfır dış çağrı ve ilk yanıtla aynı içerik. Her adımda `/api/satellite/earth`, demo listesi ve `ornek-arazi` ek dış çağrı olmadan 200 döndü.
+- **Sınırlar** Ay geçişi ve 24 saatlik süre enjekte edilen saatle sınandı. Gerçek Gemini çağrısı yapılmadı. Başarılı toprak sonuçlarının mevcut süresiz saklama politikası korunuyor. Birden fazla süreç arasında sorgu birleştirme yok.
+
+### 13 Ara 05:00 · Denetim 3 düzeltmeleri (sunucu)
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-80djbf`.
+- **Ne yapıldı:** `POST /api/satellite/earth` yalnız NDVI ve SoilGrids özetini döndürür (görüntü yok, yapay zekâ yok; iki kaynak kendi önbelleğinde). `GET /api/demo` diskteki geçerli demoları listeler. Örnek demo dosyasında "fixture", "C7 motoru" gibi geliştirici ifadeleri kullanıcıya görünen metinlerden çıkarıldı (kimlikler aynı). Eski PR 1 (C10) içeriği `main`'de olduğu için kapatıldı.
+- **Değişen dosyalar:** `routes/{satellite,demo}.ts`, `services/{satellite,demo}.ts`, `data/demo/ornek-arazi.json`, `README.md`; testler `satellite`, `grounding`, `resilience`.
+- **Testler:** server 156/156.
+- **Sözleşme etkisi:** S3'e iki yeni uç (geriye uyumlu).
+- **Açık işler / riskler:** `/api/satellite/earth` canlı NDVI/SoilGrids ile bu ortamdan denenemedi (dış ağ kapalı).
+
+### 13 Ara 01:30 · Ek iş · Yapay zekâ doğruluğu: kanıta bağlama, sunucu doğrulaması, NDVI ve toprak
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-sq91j7`.
+- **Ne yapıldı:** Fotoğraf yanıtı sayısal metin, kanıtsız sorun, tutarsız genişlik ve tekrar eden müdahale için denetlenir; bir kez gerekçeyle yeniden sorulur, sonra yalnız kanıtlı kısım tutulur. Sokak önerileri her madde için dayanak (`basis`) taşır; olmayan veriye dayandırma ve önerilmeyen bitki adı reddedilir. Uydu yorumu Planetary Computer'dan ölçülen Sentinel-2 NDVI ile karşılaştırılır; çelişki bir kez yeniden sorulur, sürerse güven düşürülür ve ekranda belirtilir. SoilGrids 0–30 cm toprak verisi uydu kontrolüne ve arazi taramasına eklendi (sınıflamayı değiştirmez).
+- **Değişen dosyalar:** `server/src/services/earthData.ts` (yeni), `services/satellite.ts`, `services/ai/index.ts`, `services/ai/advice.ts`, `routes/landScan.ts`, `app.ts`, `.env.example` (`EARTH_DATA`).
+- **Testler:** `server/src/__tests__/grounding.test.ts` (8 yeni), land-scan testine NDVI/toprak; tümü yeşil (sunucu 155/155).
+- **Elle doğrulama:** Planetary Computer STAC + istatistik ve SoilGrids uç noktaları tarayıcıdan canlı denendi (Ankara çevresi: NDVI ortanca ≈0,10, killi tın, pH 7,6). Tam sunucu akışı bu ortamdan dış ağa çıkamadığı için canlı denenmedi.
+- **Sözleşme etkisi:** S3'e ek alanlar: `/api/satellite` → `ndvi`, `soil`, `checks_tr`; `/api/land-scan` → `ndvi`, `soil`; `/api/health` → `earth_data`; advice → `recommendations_basis`. Hepsi isteğe bağlı, geriye uyumlu.
+- **Açık işler / riskler:** NDVI tek tarihlidir (en az bulutlu sahne), mevsime göre değişir. SoilGrids yapılaşmış alanlarda değer vermez. Dış servis sorun çıkarırsa `EARTH_DATA=off`.
+
 ### 13 Ara 01:46 · Ek iş · Yol genişliği için canlı Overpass doğrulaması
 - **Yapan** P2 (Codex), `p2/fix-overpass-road-width`, başlangıç `78f7529`.
 - **Teşhis** Bu çalışma ortamında `server/.env` yoktu ve süreçte `OVERPASS_URL` tanımlı değildi. Node 24.22.3 varsayılan fetch ile ortamın HTTPS proxy'sini kullanmadı. İki bağlantı HTTP yanıtı almadan ECONNREFUSED verdi (5018 ve 5077 ms). Uygulama 10160 ms'de 503 MAP_DATA_UNAVAILABLE döndürdü.

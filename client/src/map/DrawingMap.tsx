@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MapContainer, Polyline, useMap } from 'react-leaflet';
-import { BaseLayers } from './MapBaseLayers';
+import { BaseLayers, OSM_MAX_ZOOM } from './BaseLayers';
 import L, { type Layer, type LatLngLiteral, type Map as LeafletMap } from 'leaflet';
 import '@geoman-io/leaflet-geoman-free';
 import '@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css';
@@ -149,7 +149,7 @@ export function DrawingMap({ mode, layers, onLayersChange, center = null, advanc
     <div className="drawing-map-block">
       {map && <Controls map={map} mode={mode} pendingRole={pendingRole} advanced={advanced} />}
       <div className="drawing-map-wrapper">
-        <MapContainer center={center ?? DEFAULT_CENTER} zoom={center ? SITE_ZOOM : DEFAULT_ZOOM} scrollWheelZoom className="drawing-map">
+        <MapContainer center={center ?? DEFAULT_CENTER} zoom={center ? SITE_ZOOM : DEFAULT_ZOOM} scrollWheelZoom maxZoom={OSM_MAX_ZOOM} className="drawing-map">
           <BaseLayers />
           <CenterOnLocation center={center} />
           {estimatedSection && <Polyline positions={estimatedSection.coordinates.map(([lon, lat]) => [lat, lon] as [number, number])} pathOptions={{ color: '#c2410c', dashArray: '3 6', weight: 3, interactive: false, pmIgnore: true } as L.PathOptions} />}

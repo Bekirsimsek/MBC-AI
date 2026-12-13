@@ -320,6 +320,7 @@ thead th { font-size: 0.82rem; color: var(--ink-soft); text-transform: uppercase
 .swatch.paving { background: #e6efe1; border: 1px dotted #8aa37d; }
 .swatch.obstacle { background: repeating-linear-gradient(45deg, #f3d9d3 0 3px, #b5523c 3px 5px); }
 .product-intro { font-size: 1.02rem; margin: 0 0 1rem; padding: 0.8rem 1rem; background: var(--green-50); border-radius: var(--radius-sm); border-left: 4px solid var(--green-700); }
+.plan-label-box { fill: rgb(255 255 255 / 92%); stroke: rgb(0 0 0 / 15%); }
 .plan-label.halo { paint-order: stroke; stroke: rgb(255 255 255 / 85%); stroke-width: 3px; }
 
 /* Narrow screens: tables become stacked cards, the plan scrolls sideways at a readable size */
@@ -486,3 +487,27 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .demo-notice { margin: 0.5rem 0 0.75rem; padding: 0.75rem 1rem; border: 1px solid #c79a2a; border-left-width: 5px; border-radius: 10px; background: var(--amber-100); color: var(--amber-800); }
 .demo-notice p { margin: 0.15rem 0; }
 .mode-banner .badge { margin-right: 0.5rem; vertical-align: middle; }
+
+/* Evidence labels: data-backed basis vs guess, and measured earth data. */
+.badge.badge-basis { border-color: #5b8f6a; background: #e8f3ec; color: #24543a; font-weight: 600; }
+.badge.badge-guess { border-color: #b4532a; background: #fdebe1; color: #8a3a17; }
+.advice-list .badge { margin-left: 0.25rem; font-size: 0.72rem; vertical-align: middle; }
+.earth-facts { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); margin: 0.75rem 0; }
+.earth-fact { border: 1px solid #d9e2dc; border-radius: 0.6rem; padding: 0.75rem 0.9rem; background: #fbfdfb; }
+.earth-fact h4 { margin: 0 0 0.35rem; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.earth-fact p { margin: 0 0 0.35rem; }
+.earth-fact small { color: #4b5563; }
+
+/* Result export and demo save */
+.result-export .demo-save { margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid rgb(0 0 0 / 8%); }
+.result-export .demo-save h4 { margin: 0 0 0.25rem; }
+.result-export .demo-save-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; }
+.result-export .demo-save label { display: flex; flex-direction: column; gap: 0.25rem; flex: 1 1 14rem; max-width: 22rem; }
+@media print { .no-print { display: none !important; } }
+.map-zoom-note { position: absolute; left: 0.5rem; bottom: 1.6rem; z-index: 1000; max-width: min(22rem, calc(100% - 1rem)); padding: 0.35rem 0.6rem; border-radius: 6px; background: rgb(255 255 255 / 92%); font-size: 0.8rem; box-shadow: 0 1px 3px rgb(0 0 0 / 20%); pointer-events: none; }
+@media print { .map-zoom-note { display: none; } }
+/* Phones: the section links stay on one sideways-scrolling row instead of five wrapped rows. */
+@media (max-width: 640px) {
+  .page-nav ul { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.25rem; -webkit-overflow-scrolling: touch; }
+  .page-nav li { flex: 0 0 auto; }
+}

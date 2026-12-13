@@ -16,7 +16,7 @@ export const DEMOS: DemoEntry[] = [
   {
     name: 'ornek-arazi',
     title: 'Örnek boş arazi (İstanbul)',
-    text: 'Yaklaşık 600 m² boş arazi, içinde korunan bir bölüm. Sonuç kartlarını ve şemaları ağ olmadan göstermek için.',
+    text: 'Yaklaşık 600 m² boş arazi, içinde korunan bir bölüm. Sonuç kartlarını ve şemaları ağ olmadan göstermek için; iklim verisi içermez.',
     fixture: true,
   },
 ];
@@ -32,6 +32,6 @@ export function isFixtureDemo(analysis: Analysis, entry: DemoEntry | null): bool
 /** Plain sentences shown on top of a saved demo's result, so it is never mistaken for a live result. */
 export function demoNotice(analysis: Analysis, entry: DemoEntry | null): string[] {
   const lines = ['Bu sonuç önceden kaydedilmiş bir analizdir; şu an canlı hesaplanmadı. Açılırken harita, iklim, yapay zekâ ve uydu servisleri çağrılmadı.'];
-  if (isFixtureDemo(analysis, entry)) lines.push('Örnek veri (fixture): gerçek bir saha analizi değildir, yalnız ekranları göstermek içindir.');
+  if (isFixtureDemo(analysis, entry)) lines.push('Örnek veri: gerçek bir saha analizi değildir, yalnız ekranları göstermek içindir. İklim ve uydu bilgisi içermez.');
   return lines;
 }
