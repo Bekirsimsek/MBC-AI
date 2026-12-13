@@ -21,3 +21,15 @@ export async function writeCache(directory: string, key: string, value: unknown)
     // Cache failures must not prevent a live analysis.
   } finally { await unlink(temporary).catch(() => undefined); }
 }
+
+/** Share only overlapping loads within one service, including cache reads and failed attempts. */
+export function singleFlight<T>() {
+  const pending = new Map<string, Promise<T>>();
+  return (key: string, load: () => Promise<T>): Promise<T> => {
+    const existing = pending.get(key);
+    if (existing) return existing;
+    const task = load().finally(() => pending.delete(key));
+    pending.set(key, task);
+    return task;
+  };
+}

@@ -1,11 +1,11 @@
 import {
-  AiSatelliteReadingSchema, SATELLITE_ATTRIBUTION_TR, ndviConflict, ndviFactLines, soilFactLines, SATELLITE_PROMPT, aiSatelliteReadingJsonSchema, readingHasNoDigits,
+  AiSatelliteReadingSchema, SatelliteResultSchema, SATELLITE_ATTRIBUTION_TR, SATELLITE_LAYER, ndviConflict, ndviFactLines, soilFactLines, SATELLITE_PROMPT, aiSatelliteReadingJsonSchema, readingHasNoDigits,
   satelliteDetail, satelliteFactLines, satelliteFrame, satelliteImageUrl,
   type AiSatelliteReading, type SatelliteRequest, type SatelliteResult, type SatelliteFrame, type EarthFactsRequest, type EarthFactsResult,
 } from '@urban2053/shared';
-import { cacheDirectory, cacheKey, readCache, writeCache } from './cache.js';
+import { cacheDirectory, cacheKey, readCache, singleFlight, writeCache } from './cache.js';
 import { postJson } from './ai/index.js';
-import { offNdviSource, offSoilSource, polygonCenter, type NdviSource, type SoilSource } from './earthData.js';
+import { ndviMonth, offNdviSource, offSoilSource, polygonCenter, type NdviSource, type SoilSource } from './earthData.js';
 
 type Provider = 'gemini' | 'groq' | 'mock';
 export type SatelliteImage = { bytes: Buffer; mime: 'image/jpeg' | 'image/png' };
@@ -127,33 +127,47 @@ export interface SatelliteService {
   earth?(req: EarthFactsRequest): Promise<EarthFactsResult | null>;
 }
 
-/** Image and reading for a drawn lot; null when the lot is too large. Results are cached per lot and inputs. */
-export interface EarthSources { ndvi: NdviSource; soil: SoilSource }
-const OFF_EARTH: EarthSources = { ndvi: offNdviSource, soil: offSoilSource };
+export interface EarthSources {
+  /** Existing callers supplying both sources default to on. Omitting the whole argument disables them. */
+  mode?: 'on' | 'off';
+  ndvi: NdviSource;
+  soil: SoilSource;
+  now?: () => Date;
+}
+const OFF_EARTH: EarthSources = { mode: 'off', ndvi: offNdviSource, soil: offSoilSource };
+
+function cachedImage(dataUrl: string): SatelliteImage | null {
+  const match = /^data:(image\/(?:jpeg|png));base64,(.+)$/.exec(dataUrl);
+  if (!match) return null;
+  return { mime: match[1] === 'image/png' ? 'image/png' : 'image/jpeg', bytes: Buffer.from(match[2]!, 'base64') };
+}
 
 export function createSatelliteService(fetchImage: FetchImage, reader: SatelliteReader, directory = cacheDirectory, earth: EarthSources = OFF_EARTH): SatelliteService {
-  return { async earth(req) {
-    if (!satelliteFrame(req.polygon)) return null;
-    const [ndvi, soil] = await Promise.all([
-      earth.ndvi(req.polygon).catch(() => null),
-      earth.soil(polygonCenter(req.polygon)).catch(() => null),
-    ]);
-    return { ndvi, soil };
-  },
-  async check(req) {
+  const { mode = 'on', now = () => new Date() } = earth;
+  const sources = mode === 'off' ? OFF_EARTH : earth;
+  const once = singleFlight<SatelliteResult | null>();
+  async function load(key: string, req: SatelliteRequest, month: string | null): Promise<SatelliteResult | null> {
     const frame = satelliteFrame(req.polygon);
     if (!frame) return null;
     const { detail, note_tr } = satelliteDetail(req.polygon);
-    const key = cacheKey(JSON.stringify(['satellite-v3', reader.name, reader.model, earth === OFF_EARTH, req]));
-    const cached = await readCache(directory, key);
-    if (cached) return cached as SatelliteResult;
+    const entry = await readCache(directory, key) as { month?: string | null; result?: unknown } | null;
+    const parsed = entry && SatelliteResultSchema.safeParse(entry.result);
+    const cached = parsed?.success && parsed.data.status === 'ok' && parsed.data.image ? parsed.data : null;
+    const currentNdvi = entry?.month === month && cached?.ndvi?.status === 'ok';
+    if (cached && (mode === 'off' || (currentNdvi && cached.soil?.status === 'ok'))) return cached;
+
+    // The soil source owns the original negative expiry, even if another polygon populated it earlier.
+    // Reuse this EOX layer and still-current measurements when only one source needs refreshing.
     const base = { outline_3857: frame.outline, attribution_tr: SATELLITE_ATTRIBUTION_TR, detail, detail_note_tr: note_tr, model: reader.model };
-    // The image, the measured NDVI and the soil model are independent: fetch them together; each may fail alone.
-    const [image, ndvi, soil] = await Promise.all([
-      fetchImage(satelliteImageUrl(frame)),
-      earth.ndvi(req.polygon).catch(() => null),
-      earth.soil(polygonCenter(req.polygon)).catch(() => null),
+    const [ndvi, soil, freshImage] = await Promise.all([
+      currentNdvi && cached?.ndvi ? cached.ndvi : sources.ndvi(req.polygon).catch(() => null),
+      cached?.soil?.status === 'ok' ? cached.soil : sources.soil(polygonCenter(req.polygon)).catch(() => null),
+      cached ? null : fetchImage(satelliteImageUrl(frame)),
     ]);
+    if (cached && currentNdvi && soil?.status === 'no_data' && cached.soil?.status === 'no_data') return cached;
+    const image = cached?.image
+      ? cachedImage(cached.image.data_url) ?? await fetchImage(satelliteImageUrl(frame))
+      : freshImage;
     const measured = { ndvi, soil };
     if (!image) {
       return { ...base, ...measured, status: 'failed', image: null, reading: null, reading_source: 'off',
@@ -166,8 +180,23 @@ export function createSatelliteService(fetchImage: FetchImage, reader: Satellite
       message_tr: source === 'off' ? 'Yapay zekâ anahtarı tanımlı olmadığı için görüntü yorumlanmadı; yalnız uydu görünümü gösteriliyor.'
         : source === 'failed' ? 'Yapay zekâ görüntüyü yorumlayamadı veya yanıtı kurallara uymadı; yalnız uydu görünümü gösteriliyor.' : null };
     // A missing measurement is retried next time instead of being cached with the reading.
-    const measuredMissing = earth !== OFF_EARTH && (ndvi?.status !== 'ok' || soil?.status === 'unavailable' || !soil);
-    if (source !== 'failed' && !measuredMissing) await writeCache(directory, key, result);
+    const measuredMissing = mode === 'on' && (ndvi?.status !== 'ok' || soil?.status === 'unavailable' || !soil);
+    if (source !== 'failed' && !measuredMissing) await writeCache(directory, key, { month, result });
     return result;
-  } };
+  }
+  return {
+    async earth(req) {
+      if (!satelliteFrame(req.polygon)) return null;
+      const [ndvi, soil] = await Promise.all([
+        sources.ndvi(req.polygon).catch(() => null),
+        sources.soil(polygonCenter(req.polygon)).catch(() => null),
+      ]);
+      return { ndvi, soil };
+    },
+    check(req) {
+      const month = mode === 'on' ? ndviMonth(now()) : null;
+      const key = cacheKey(JSON.stringify(['satellite-v4', SATELLITE_LAYER, reader.name, reader.model, mode, req]));
+      return once(key + month, () => load(key, req, month));
+    },
+  };
 }

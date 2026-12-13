@@ -21,6 +21,15 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 03:54 · Ek iş · Earth Data önbellek güvenilirliği
+- **Yapan** P2 (Codex), `p2/fix-earth-cache`. İlk inceleme `8fb5e33`, son taban PR #26 dahil `7eaeb5a`.
+- **Değişiklik** Sağlık bilgisi ve servisler aynı açık/kapalı ayarını kullanıyor. `satellite-v4` anahtarı modu ve EOX katmanını ayırıyor. UTC ayı değişince NDVI yeniden sorgulanabiliyor. Geçerli görüntü ve toprak bilgisi korunuyor. Önceki uydu ve `soil-v1` dosyaları silinmeden devre dışı bırakıldı.
+- **SoilGrids** Beş özellik ve üç derinliğin tamamında açıkça null gelen sonuçlar `no_data` olarak 24 saat saklanıyor. Maskeler genellikle kalıcı olduğundan gün içinde tekrarlı sorgu yapılmıyor. İlk toprak yanıtından bir gün sonra ilk istekte yeniden doğrulama yapılıyor. Uydu kaydı süreyi uzatmıyor. Geçici hatalar ve eksik veya bozuk yanıtlar `unavailable` dönüyor ve saklanmıyor. Eşzamanlı aynı sorgular servis örneği içinde birleştiriliyor. SoilGrids kuyruğu ve saniyede en çok bir istek sınırı korunuyor.
+- **Dosyalar** `src/app.ts`, `src/services/{cache,earthData,satellite}.ts`, `src/__tests__/earthCache.test.ts`, `REPORT.md`, `TASKS.md`. S1–S4 ve bağımlılıklar değişmedi.
+- **Testler** Son tabanda düzeltme öncesinde 12 yeni testin 10'u başarısızdı. Düzeltme sonrası 12/12 geçti. `npm test` 551/551 (shared 255, server 168, client 128). Typecheck ve build başarılı. Vite 500 kB üzeri paket uyarısı verdi.
+- **Canlı doğrulama** Node 24.22.3, test sürecinde ortam proxy'si, AI kapalı. Konya'da [32.719, 37.623, 32.721, 37.625] kutusuyla aynı önbelleği kullanan üç ayrı sunucuda `POST /api/satellite` HTTP 200 döndü. İlk açık istek 2944 ms, dört dış çağrı, 02.09.2026 tarihli NDVI medyanı 0,65 ve SoilGrids pH 7,4. Kapalı istek 522 ms, yalnız EOX, ölçümler null. Yeniden açık istek 30 ms, sıfır dış çağrı ve ilk yanıtla aynı içerik. Her adımda `/api/satellite/earth`, demo listesi ve `ornek-arazi` ek dış çağrı olmadan 200 döndü.
+- **Sınırlar** Ay geçişi ve 24 saatlik süre enjekte edilen saatle sınandı. Gerçek Gemini çağrısı yapılmadı. Başarılı toprak sonuçlarının mevcut süresiz saklama politikası korunuyor. Birden fazla süreç arasında sorgu birleştirme yok.
+
 ### 13 Ara 05:00 · Denetim 3 düzeltmeleri (sunucu)
 - **Yapan:** Bekir (+ Claude Code), `claude/project-thread-80djbf`.
 - **Ne yapıldı:** `POST /api/satellite/earth` yalnız NDVI ve SoilGrids özetini döndürür (görüntü yok, yapay zekâ yok; iki kaynak kendi önbelleğinde). `GET /api/demo` diskteki geçerli demoları listeler. Örnek demo dosyasında "fixture", "C7 motoru" gibi geliştirici ifadeleri kullanıcıya görünen metinlerden çıkarıldı (kimlikler aynı). Eski PR 1 (C10) içeriği `main`'de olduğu için kapatıldı.
