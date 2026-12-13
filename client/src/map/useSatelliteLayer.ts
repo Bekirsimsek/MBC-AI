@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
-import { getHealth, getSatelliteLayerConfig } from '../api';
+import { getBaseLayers, type BaseLayer } from './layerCatalog';
 
-/** The satellite base layer the server offers (open Sentinel-2 by default); null while unknown or unavailable. */
+/** Shared, key-free catalog loader. An old backend still supplies Sentinel-2 and OSM. */
 export function useSatelliteLayer() {
-  const [satellite, setSatellite] = useState<ReturnType<typeof getSatelliteLayerConfig>>(null);
+  const [catalog, setCatalog] = useState<{ layers: BaseLayer[]; warning: string | null } | null>(null);
   useEffect(() => {
     let active = true;
-    getHealth().then((health) => { if (active) setSatellite(getSatelliteLayerConfig(health)); })
-      .catch(() => { /* The OSM layer stays usable when health is unavailable. */ });
+    getBaseLayers().then((result) => { if (active) setCatalog(result); });
     return () => { active = false; };
   }, []);
-  return satellite;
+  return catalog;
 }

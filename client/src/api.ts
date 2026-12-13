@@ -5,6 +5,11 @@ export type HealthResponse = {
   satellite_tile_url?: string;
   satellite_attribution?: string;
   satellite_max_native_zoom?: number | null;
+  /** Proposed optional P2 extension; only origin-restricted public MapTiler URLs belong here. */
+  maptiler?: {
+    satellite?: { tilejson_url: string; tile_size: 256 | 512 };
+    hybrid?: { tilejson_url: string; tile_size: 256 | 512 };
+  };
 };
 
 import type { LandScan, NdviSummary, ScanBBox, SoilSummary } from '@urban2053/shared';
@@ -17,10 +22,10 @@ export function getSatelliteLayerConfig(health: HealthResponse) {
   return { tileUrl: health.satellite_tile_url, attribution: health.satellite_attribution ?? '', maxNativeZoom: health.satellite_max_native_zoom ?? undefined };
 }
 
-async function getJson<T>(url: string): Promise<T> {
+async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(url);
+    response = signal ? await fetch(url, { signal }) : await fetch(url);
   } catch {
     throw new Error('Sunucuya ulaşılamadı. Lütfen sunucunun çalıştığını kontrol edip tekrar deneyin.');
   }
@@ -60,8 +65,20 @@ async function sendJson<T>(url: string, method: string, body: unknown): Promise<
   return payload as T;
 }
 
-export function getHealth(): Promise<HealthResponse> {
-  return getJson<HealthResponse>('/api/health');
+export function getHealth(signal?: AbortSignal): Promise<HealthResponse> {
+  return getJson<HealthResponse>('/api/health', signal);
+}
+
+/** Read metadata, not tiles. Never forward credentials to an arbitrary host or log URLs/errors. */
+export async function getMapTilerTileJson(url: string): Promise<unknown> {
+  const parsed = new URL(url);
+  if (parsed.origin !== 'https://api.maptiler.com' || parsed.username || parsed.password ||
+      !/^\/(tiles\/satellite-v\d+|maps\/hybrid(?:-v\d+)?)\/(?:256\/)?tiles\.json$/.test(parsed.pathname)) {
+    throw new Error('MapTiler yapılandırması geçersiz.');
+  }
+  const response = await fetch(url, { signal: AbortSignal.timeout(5000), credentials: 'omit' });
+  if (!response.ok) throw new Error('MapTiler katmanına erişilemiyor.');
+  return response.json();
 }
 
 export function geocode(query: string): Promise<GeocodeResult[]> {

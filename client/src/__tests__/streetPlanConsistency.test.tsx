@@ -50,4 +50,9 @@ describe('harita katmanları', () => {
     expect(satelliteZoomNote(SATELLITE_NAME, 17, 14)).toContain('bulanık');
     expect(satelliteZoomNote(SATELLITE_HYBRID_NAME, 16, undefined)).toContain('10 m');
   });
+
+  it('does not apply the Sentinel-2 10 m limitation to MapTiler imagery', () => {
+    expect(satelliteZoomNote('MapTiler Satellite (yüksek ayrıntı)', 22, 21)).toBeNull();
+    expect(satelliteZoomNote('MapTiler Hybrid (uydu + etiketler)', 22, 21)).toBeNull();
+  });
 });

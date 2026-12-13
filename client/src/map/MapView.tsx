@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { MapContainer, Marker, Popup, useMap, useMapEvents } from 'react-leaflet';
 import L, { type LatLngLiteral } from 'leaflet';
-import { getHealth, getSatelliteLayerConfig } from '../api';
 import { BaseLayers, OSM_MAX_ZOOM } from './BaseLayers';
 import 'leaflet/dist/leaflet.css';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
@@ -42,26 +41,10 @@ function CenterOnPosition({ position }: { position: LatLngLiteral | null }) {
 }
 
 export function MapView({ selectedPosition, onPositionSelect }: MapViewProps) {
-  const [satellite, setSatellite] = useState<ReturnType<typeof getSatelliteLayerConfig>>(null);
-
-  useEffect(() => {
-    let active = true;
-    getHealth()
-      .then((health) => {
-        if (active) setSatellite(getSatelliteLayerConfig(health));
-      })
-      .catch(() => {
-        // The normal OSM layer remains usable when health is unavailable.
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
   return (
     <div className="map-wrapper">
       <MapContainer center={selectedPosition ?? DEFAULT_CENTER} zoom={13} scrollWheelZoom maxZoom={OSM_MAX_ZOOM} className="map-view">
-        <BaseLayers satellite={satellite} mapName="OpenStreetMap" />
+        <BaseLayers mapName="OpenStreetMap" />
         <CenterOnPosition position={selectedPosition} />
         <ClickHandler onPositionSelect={onPositionSelect} />
         {selectedPosition && (
