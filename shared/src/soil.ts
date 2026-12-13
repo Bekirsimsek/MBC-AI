@@ -122,3 +122,16 @@ export function soilFactLines(soil: SoilSummary | null): string[] {
   if (!soil || soil.status !== 'ok') return ['Toprak verisi: yok.'];
   return [`Model toprak verisi (SoilGrids, 250 m, 0–30 cm): doku sınıfı "${soil.texture_tr}"${soil.ph_class_tr ? `, tepkime "${soil.ph_class_tr}"` : ''}. Bu bir modeldir, saha ölçümü değildir.`];
 }
+
+/** What the texture means for planting, in plain Turkish, from the general behaviour of the USDA texture groups. */
+export function soilMeaningTr(soil: SoilSummary): string | null {
+  if (soil.status !== 'ok' || !soil.texture) return null;
+  const t = soil.texture;
+  const base = t === 'sand' || t === 'loamy_sand' ? 'Kumlu, suyu hızlı geçiren bir toprak; sık sulama ister, kuraklığa dayanıklı türler daha uygun.'
+    : t === 'sandy_clay' || t === 'silty_clay' || t === 'clay' ? 'Ağır killi bir toprak; suyu yavaş süzer, dikimde drenaj ve kök havalanması önemli.'
+    : t === 'sandy_clay_loam' || t === 'clay_loam' || t === 'silty_clay_loam' ? 'Killi tınlı, suyu iyi tutan bir toprak; çoğu bitki için uygun, fazla sulamada su birikebilir.'
+    : 'Dengeli, işlenmesi kolay bir toprak; çoğu bitki için uygun.';
+  const ph = soil.ph === null ? '' : soil.ph >= 7.9 ? ' Toprak kireçli (bazik); kireci seven ya da tolere eden türler seçilmeli.'
+    : soil.ph < 5.6 ? ' Toprak asidik; asidik toprağı seven türler seçilmeli.' : '';
+  return base + ph;
+}

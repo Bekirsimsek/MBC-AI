@@ -34,9 +34,8 @@ export function ScanResult({ scan, warnings, selected, onCellSelect, onInspectCe
         <summary>Uygun parçaların listesi ({good.length})</summary>
         <div className="details-body"><ul className="scan-cell-list">{good.map((c) => <li key={`${c.row}-${c.col}`}><button type="button" aria-pressed={c.row === selected?.row && c.col === selected?.col} onClick={() => onCellSelect({ row: c.row, col: c.col })}>Parça {c.row + 1}-{c.col + 1} · {CLASS_LABEL_TR[c.class]}</button></li>)}</ul></div>
       </details>}
-      {(ndvi || soil) && <div className="scan-notes">
+      {(ndvi?.status === 'ok' || soil?.status === 'ok') && <div className="scan-notes">
         <h3>Bölgenin bitki örtüsü ve toprağı</h3>
-        <p className="note">Parça renkleri bu verilerle değişmez; bölge geneli için ek bilgidir.</p>
         <EarthFacts ndvi={ndvi} soil={soil} scope="region" />
       </div>}
       <div className="scan-notes">
@@ -103,7 +102,7 @@ export function LandScanView({ onInspectCell }: { onInspectCell?: InspectCell } 
       <div>
         <h2 id="scan-heading">Hangi bölgeyi tarayalım?</h2>
         <p>Haritada en fazla 2 km × 2 km bir dikdörtgen seçin. Bölgeyi küçük parçalara böler; her parça için su kaynaklarına uzaklık, eğim, iklim ve bugünkü kullanıma bakarak <strong>tarıma</strong> mı <strong>ağaçlandırmaya</strong> mı uygun olduğunu gösteririz.</p>
-        <p className="prototype-note">Bu bir ön taramadır, kesin tespit değildir. Parçalar toprak verisi olmadan sınıflanır; bölge için uydudan ölçülen bitki örtüsü ve 250 m'lik model toprak bilgisi ayrıca gösterilir. Karar vermeden önce toprak analizi ve saha incelemesi gerekir.</p>
+        <p className="prototype-note">Bu bir ön taramadır, kesin tespit değildir. Parçalar toprak verisi olmadan sınıflanır; bölgenin bitki örtüsü ve toprağı hakkında kısa bilgi ayrıca gösterilir. Karar vermeden önce toprak analizi ve saha incelemesi gerekir.</p>
       </div>
       <div className="location-search">
         <label htmlFor="scan-query">Yer ara</label>

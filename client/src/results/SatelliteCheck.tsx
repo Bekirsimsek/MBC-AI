@@ -38,7 +38,7 @@ export function SatelliteCheck({ analysis, landUseTr, initial = null }: { analys
   const r = result?.reading ?? null;
   return <section className="result-card satellite-check" aria-labelledby="satellite-heading" aria-busy={busy}>
     <h3 id="satellite-heading">Uydu görüntüsüyle kontrol</h3>
-    <p className="note">Alanın açık kaynaklı Sentinel-2 uydu görüntüsü alınır, bitki örtüsü (NDVI) uydu verisinden ölçülür ve model toprak verisi eklenir. Yapay zekâ görüntüde gördüklerini bu ölçümlerle, sizin seçiminizle ve fotoğraftaki gözlemlerle karşılaştırır; ölçümle çelişen yorum işaretlenir. Ölçü ve adetler yine hesap motorundan gelir; uydu yorumu sayı üretmez.</p>
+    <p className="note">Alanın uydu görüntüsü alınır; bitki örtüsü uydudan ölçülür ve toprak hakkında kısa bilgi eklenir. Yapay zekâ görüntüde gördüklerini bunlarla, sizin seçiminizle ve fotoğraftaki gözlemlerle karşılaştırır; ölçümle çelişen yorum işaretlenir.</p>
     {!result && <button type="button" className="secondary" onClick={run} disabled={busy}>{busy ? 'Uydu görüntüsü alınıyor…' : 'Uydu görüntüsüyle kontrol et'}</button>}
     {error && <p role="alert" className="note">{error}</p>}
     {result && <>
