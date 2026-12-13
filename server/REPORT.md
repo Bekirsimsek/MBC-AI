@@ -21,6 +21,15 @@ Planlanan işler burada değil `TASKS.md` içindedir.
 
 ## Kayıtlar
 
+### 13 Ara 01:30 · Ek iş · Yapay zekâ doğruluğu: kanıta bağlama, sunucu doğrulaması, NDVI ve toprak
+- **Yapan:** Bekir (+ Claude Code), `claude/project-thread-sq91j7`.
+- **Ne yapıldı:** Fotoğraf yanıtı sayısal metin, kanıtsız sorun, tutarsız genişlik ve tekrar eden müdahale için denetlenir; bir kez gerekçeyle yeniden sorulur, sonra yalnız kanıtlı kısım tutulur. Sokak önerileri her madde için dayanak (`basis`) taşır; olmayan veriye dayandırma ve önerilmeyen bitki adı reddedilir. Uydu yorumu Planetary Computer'dan ölçülen Sentinel-2 NDVI ile karşılaştırılır; çelişki bir kez yeniden sorulur, sürerse güven düşürülür ve ekranda belirtilir. SoilGrids 0–30 cm toprak verisi uydu kontrolüne ve arazi taramasına eklendi (sınıflamayı değiştirmez).
+- **Değişen dosyalar:** `server/src/services/earthData.ts` (yeni), `services/satellite.ts`, `services/ai/index.ts`, `services/ai/advice.ts`, `routes/landScan.ts`, `app.ts`, `.env.example` (`EARTH_DATA`).
+- **Testler:** `server/src/__tests__/grounding.test.ts` (8 yeni), land-scan testine NDVI/toprak; tümü yeşil (sunucu 155/155).
+- **Elle doğrulama:** Planetary Computer STAC + istatistik ve SoilGrids uç noktaları tarayıcıdan canlı denendi (Ankara çevresi: NDVI ortanca ≈0,10, killi tın, pH 7,6). Tam sunucu akışı bu ortamdan dış ağa çıkamadığı için canlı denenmedi.
+- **Sözleşme etkisi:** S3'e ek alanlar: `/api/satellite` → `ndvi`, `soil`, `checks_tr`; `/api/land-scan` → `ndvi`, `soil`; `/api/health` → `earth_data`; advice → `recommendations_basis`. Hepsi isteğe bağlı, geriye uyumlu.
+- **Açık işler / riskler:** NDVI tek tarihlidir (en az bulutlu sahne), mevsime göre değişir. SoilGrids yapılaşmış alanlarda değer vermez. Dış servis sorun çıkarırsa `EARTH_DATA=off`.
+
 ### 13 Ara 01:46 · Ek iş · Yol genişliği için canlı Overpass doğrulaması
 - **Yapan** P2 (Codex), `p2/fix-overpass-road-width`, başlangıç `78f7529`.
 - **Teşhis** Bu çalışma ortamında `server/.env` yoktu ve süreçte `OVERPASS_URL` tanımlı değildi. Node 24.22.3 varsayılan fetch ile ortamın HTTPS proxy'sini kullanmadı. İki bağlantı HTTP yanıtı almadan ECONNREFUSED verdi (5018 ve 5077 ms). Uygulama 10160 ms'de 503 MAP_DATA_UNAVAILABLE döndürdü.

@@ -1,5 +1,5 @@
 import {
-  ADVICE_PROMPT, AiAdviceSchema, aiAdviceJsonSchema, adviceFactLines, hasDigits, ruleAdvice,
+  ADVICE_PROMPT, AiAdviceSchema, aiAdviceJsonSchema, adviceFactLines, checkAdvice, ruleAdvice,
   type Advice, type AdviceFacts,
 } from '@urban2053/shared';
 import { postJson } from './index.js';
@@ -17,14 +17,18 @@ const FAILED_REASON = 'Yapay zekâ yanıt veremedi veya yanıtı kurallara uymad
 
 function rules(facts: AdviceFacts, reason: string): Advice {
   const r = ruleAdvice(facts);
-  return { source: 'rules', model: null, comment_tr: r.comment, recommendations_tr: r.recommendations, fallback_reason_tr: reason };
+  return { source: 'rules', model: null, comment_tr: r.comment, recommendations_tr: r.recommendations.map((x) => x.text),
+    recommendations_basis: r.recommendations.map((x) => x.basis), fallback_reason_tr: reason };
 }
 
 export function rulesAdviceWriter(): AdviceWriter {
   return { name: 'off', async write(facts) { return rules(facts, OFF_REASON); } };
 }
 
-/** Model text is accepted only if it fits the schema and holds no digit, so every number stays with the engines. */
+/**
+ * Model text is accepted only if it fits the schema, holds no digit (every number stays with the engines), names only the
+ * plants recommended for this place and backs each recommendation with a fact that exists.
+ */
 export function validatedAdviceWriter(name: Provider, model: string, generate: Generate, timeoutMs = 30_000): AdviceWriter {
   return { name, async write(facts) {
     const signal = AbortSignal.timeout(timeoutMs);
@@ -34,16 +38,19 @@ export function validatedAdviceWriter(name: Provider, model: string, generate: G
       `Bölge standardının kaynak doğrulaması: ${facts.street_use_verified ? 'doğrulanmış bölge kategorisi' : 'resmi ek ile karşılaştırılmamış bölge kategorisi'}.`,
       ...(facts.photo.unknowns.length ? [`Fotoğraftan anlaşılamayanlar: ${facts.photo.unknowns.join('; ')}.`] : []),
     ].join('\n');
+    let reasons: string[] = [];
     for (let attempt = 0; attempt < 2 && !signal.aborted; attempt++) {
       try {
-        const prompt = ADVICE_PROMPT + '\nMevcut genişlik bilinmiyorsa kaldırımın uygun veya uygunsuz olduğunu kesin söyleme; yenileme hedefini mevcut durumdan ayır. Fotoğraftaki dar görünümü ölçüm sayma. Görünür hasar, duvar, yamaç, elektrik hattı ve mevcut bitki örtüsü varsa bunların korunması veya yerinde incelenmesini öncele; doğrulanmamış bölgelerde kesin dikim, genişletme veya altyapı müdahalesi önerme. Bölge standardı doğrulanmamışsa kesin mevzuat uygunluğu iddia etme. Verilen bilinmeyenleri koru.' + (attempt ? '\nÖnceki yanıtta rakam vardı veya şemaya uymuyordu; hiç rakam yazmadan şemaya tam uy.' : '');
+        const prompt = ADVICE_PROMPT + '\nMevcut genişlik bilinmiyorsa kaldırımın uygun veya uygunsuz olduğunu kesin söyleme; yenileme hedefini mevcut durumdan ayır. Fotoğraftaki dar görünümü ölçüm sayma. Görünür hasar, duvar, yamaç, elektrik hattı ve mevcut bitki örtüsü varsa bunların korunması veya yerinde incelenmesini öncele; doğrulanmamış bölgelerde kesin dikim, genişletme veya altyapı müdahalesi önerme. Bölge standardı doğrulanmamışsa kesin mevzuat uygunluğu iddia etme. Verilen bilinmeyenleri koru.' + (attempt ? '\nÖnceki yanıt kurallara uymuyordu; hiç rakam yazmadan şemaya tam uy.' + (reasons.length ? ' Düzeltilmesi gerekenler: ' + reasons.join(' ') : '') : '');
         const output = await generate(prompt, text, signal);
         if (signal.aborted) break;
         const parsed = AiAdviceSchema.safeParse(typeof output === 'string' ? JSON.parse(output) : output);
-        if (!parsed.success) continue;
+        if (!parsed.success) { reasons = ['Yanıt JSON şemasına uymuyordu.']; continue; }
+        reasons = checkAdvice(parsed.data, facts);
+        if (reasons.length) continue;
         const { comment, recommendations } = parsed.data;
-        if ([comment, ...recommendations].some(hasDigits)) continue;
-        return { source: name === 'mock' ? 'mock' : 'ai', model, comment_tr: comment, recommendations_tr: recommendations, fallback_reason_tr: null };
+        return { source: name === 'mock' ? 'mock' : 'ai', model, comment_tr: comment, recommendations_tr: recommendations.map((r) => r.text),
+          recommendations_basis: recommendations.map((r) => r.basis), fallback_reason_tr: null };
       } catch { /* Never log provider payloads or credentials. */ }
     }
     return rules(facts, FAILED_REASON);
@@ -78,7 +85,7 @@ export function groqAdviceWriter(key: string, model: string, fetcher: typeof fet
 
 export const mockAdvice = {
   comment: 'Deneme metni: bu yorum yapay zekâ tarafından yazılmadı. Gerçek yorum için sunucuda yapay zekâ anahtarı tanımlayın.',
-  recommendations: ['Deneme metni: kaldırımdaki engelsiz yürüme alanını koruyun.'],
+  recommendations: [{ text: 'Deneme metni: kaldırımdaki engelsiz yürüme alanını koruyun.', basis: 'regulation' as const }],
 };
 
 export function createAdviceWriter(env: NodeJS.ProcessEnv = process.env): AdviceWriter {

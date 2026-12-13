@@ -36,8 +36,8 @@ describe('rule-based advice', () => {
   it('never recommends plants for a sidewalk that cannot be planted', () => {
     const narrow = { ...street, measurements: street.measurements.map((m) => m.key === 'sidewalk_width_min' ? { ...m, value: 1.2 } : m) };
     const advice = ruleAdvice(adviceFacts(narrow)!);
-    expect(advice.recommendations.join(' ')).toContain('bitki dikilmemeli');
-    expect(advice.recommendations.join(' ')).not.toContain('türler');
+    expect(advice.recommendations.map((r) => r.text).join(' ')).toContain('bitki dikilmemeli');
+    expect(advice.recommendations.map((r) => r.text).join(' ')).not.toContain('türler');
   });
 });
 

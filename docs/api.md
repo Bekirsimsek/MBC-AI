@@ -121,3 +121,10 @@ Yükseklik veya iklim alınamazsa tarama yine döner; `data_status` ilgili alan�
 | 400 | `INVALID_BBOX` | Taranacak bölgeyi kontrol edin. |
 | 400 | `SCAN_AREA` | Bölge 4 km²'den büyük veya 0,01 km²'den küçük (mesaj alanı söyler). |
 | 503 | `MAP_DATA_UNAVAILABLE` | Harita verisi alınamadı; arazi kullanımı bilinmeden tarama yapılamaz. |
+
+## Kanıt ve ölçüm ekleri (13 Aralık, eklendi)
+
+- `POST /api/satellite` yanıtına isteğe bağlı `ndvi` (Sentinel-2 L2A NDVI özeti: `status`, `scene_date`, `median`, `mean`, `p2`, `p98`, `class`, `class_tr`, `note_tr`), `soil` (SoilGrids 0–30 cm: `status` `ok|no_data|unavailable`, `clay_pct`, `sand_pct`, `silt_pct`, `ph`, `organic_carbon_g_per_kg`, `texture_tr`, `ph_class_tr`) ve `checks_tr` (yorumun ölçümle çeliştiği durumlar) eklendi.
+- `POST /api/land-scan` yanıtına `ndvi` ve `soil` eklendi (bölge geneli; parça sınıflarını değiştirmez).
+- `POST /api/analyses/:id/advice` yanıtına `recommendations_basis` eklendi: her öneri için `photo | map | regulation | plant_catalog | user_input | general` (`general` ekranda "Tahmin").
+- `GET /api/health` yanıtına `earth_data` (NDVI ve toprak servisleri açık mı; `EARTH_DATA=off` ile kapanır) eklendi.

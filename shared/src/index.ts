@@ -144,3 +144,6 @@ export function validateCatalog(
   return { ok: true, value: { plants: plantResult.data, interventions: interventionResult.data }, warnings: [] };
 }
 export * from './satellite.js';
+export * from './ndvi.js';
+export * from './soil.js';
+export * from './grounding.js';

@@ -7,7 +7,7 @@ export type HealthResponse = {
   satellite_max_native_zoom?: number | null;
 };
 
-import type { LandScan, ScanBBox } from '@urban2053/shared';
+import type { LandScan, NdviSummary, ScanBBox, SoilSummary } from '@urban2053/shared';
 import type { SatelliteRequest, SatelliteResult, Advice, AdviceRequest, Analysis, LineString, MapStreetFacts, RoadWidthEstimate, DesignParams, PlantRecord, StreetUse, FieldMeasurement, Goal, Location, Measurement, PhotoAnalysis, SiteGeometry, UserCorrections } from '@urban2053/shared';
 
 export type GeocodeResult = Pick<Location, 'label' | 'lat' | 'lon'>;
@@ -183,8 +183,9 @@ export async function saveGeometry(analysisId: string, update: GeometryUpdate): 
 }
 
 /** Uygun arazi taraması: one scan of a drawn rectangle (map, elevation and climate are fetched by the server). */
-export function requestLandScan(bbox: ScanBBox): Promise<{ scan: LandScan; warnings: string[] }> {
-  return sendJson<{ scan: LandScan; warnings: string[] }>('/api/land-scan', 'POST', { bbox });
+export type LandScanAnswer = { scan: LandScan; warnings: string[]; ndvi?: NdviSummary | null; soil?: SoilSummary | null };
+export function requestLandScan(bbox: ScanBBox): Promise<LandScanAnswer> {
+  return sendJson<LandScanAnswer>('/api/land-scan', 'POST', { bbox });
 }
 
 /** Sentinel-2 view of the drawn lot and, when an AI key is set, the model's land-cover reading (user-triggered, one request). */
